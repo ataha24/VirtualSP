@@ -16,15 +16,8 @@ The system separates:
 ## Quick Start
 
 ```bash
-# Install dependencies
-pip install -r requirements.txt
-
-# Copy and configure environment
-cp .env.example .env
-# Edit .env with your API keys
-
-# Run the server
-python -m uvicorn src.api.main:app --reload
+# Quick Start (Mac/Linux)
+./run.sh
 
 # Open http://localhost:8000
 ```
@@ -82,7 +75,7 @@ Metrics tracked:
 ## Project Structure
 
 ```
-BMDS2026/
+VirtualSP/
 ├── src/
 │   ├── models/         # PatientState, Case definitions
 │   ├── engine/         # DialogueEngine, ResponseGenerator
