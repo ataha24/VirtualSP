@@ -15,14 +15,18 @@ The system separates:
 
 ## Quick Start
 
+## Quick Start
+
+**Prerequisites**: Python 3.9+, OpenAI API Key.
+
 ```bash
 # Quick Start (Mac/Linux)
 ./run.sh
-
-# Open http://localhost:8000
-
-> For Windows, troubleshooting, or manual setup, see the **[Detailed Setup Guide](docs/setup.md)**.
 ```
+
+> **Note**: This script sets up a virtual environment and installs dependencies automatically.
+>
+> For Windows, troubleshooting, or manual setup, see the **[Detailed Setup Guide](docs/setup.md)**.
 
 ## System Architecture
 
