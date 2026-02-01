@@ -1,0 +1,135 @@
+{
+    "case_id": "bell_palsy",
+    "diagnosis": "Bell's Palsy (Idiopathic Facial Nerve Palsy)",
+    "localization": "peripheral_cranial_nerve_7",
+    "display_category": "Facial Symptoms",
+    "display_presentation": "Middle-aged patient with sudden facial changes",
+    "chief_complaint": "I woke up and my face looks crooked, I can't close my eye",
+    "chief_complaint_variations": [
+        "My face feels weird and my coffee keeps dribbling out of my mouth",
+        "Something's wrong with half my face, it's not moving right"
+    ],
+    "symptoms": [
+        {
+            "name": "facial_weakness_unilateral",
+            "layperson_description": "The whole right side of my face is drooping, I can't move it",
+            "medical_term": "peripheral facial nerve palsy",
+            "onset": "noticed upon waking, 6 hours ago",
+            "severity": 0.8,
+            "localization_value": 0.95,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "incomplete_eye_closure",
+            "layperson_description": "I can't close my right eye all the way",
+            "medical_term": "lagophthalmos",
+            "onset": "6 hours ago",
+            "severity": 0.7,
+            "localization_value": 0.95,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "hyperacusis",
+            "layperson_description": "Sounds are really loud in my right ear, it's bothering me",
+            "medical_term": "hyperacusis",
+            "onset": "6 hours ago",
+            "severity": 0.4,
+            "localization_value": 0.9,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "taste_changes",
+            "layperson_description": "Food tastes weird, kind of metallic on one side",
+            "medical_term": "dysgeusia",
+            "onset": "noticed at breakfast",
+            "severity": 0.3,
+            "localization_value": 0.85,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "retroauricular_pain",
+            "layperson_description": "I had some pain behind my ear yesterday",
+            "medical_term": "retroauricular pain",
+            "onset": "started yesterday",
+            "severity": 0.4,
+            "localization_value": 0.7,
+            "requires_trust": 0.3,
+            "requires_specific_question": true
+        },
+        {
+            "name": "positive_forehead",
+            "layperson_description": "I can't raise my eyebrow on that side, see?",
+            "medical_term": "forehead involvement",
+            "onset": "6 hours ago",
+            "severity": 0.5,
+            "localization_value": 0.99,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        }
+    ],
+    "red_flags": [
+        "distinguish_from_stroke",
+        "forehead_involvement_key",
+        "unilateral_complete"
+    ],
+    "persona": {
+        "name": "Jennifer Martinez",
+        "age": 42,
+        "gender": "female",
+        "occupation": "marketing manager",
+        "initial_trust": 0.55,
+        "health_literacy": 0.65,
+        "emotional_volatility": 0.5,
+        "defensiveness": 0.25,
+        "anxiety_baseline": 0.7,
+        "sdoh_stressors": [
+            "work_stress",
+            "single_parent"
+        ],
+        "support_system": "sister and parents nearby",
+        "sensitive_topics": [
+            "appearance_anxiety"
+        ]
+    },
+    "expected_questions": [
+        "Can you raise both eyebrows?",
+        "Any arm or leg weakness?",
+        "Any trouble speaking or understanding?",
+        "Any recent illness or cold?",
+        "Any rash near your ear?",
+        "History of diabetes?"
+    ],
+    "key_findings": [
+        "Complete unilateral facial weakness",
+        "Forehead involved",
+        "No limb weakness",
+        "Hyperacusis present"
+    ],
+    "difficulty": 5,
+    "hints": [
+        "Forehead involvement is key to localization",
+        "Ask about symptoms that would suggest central cause",
+        "Recent viral illness may be relevant",
+        "Rule out concerning features"
+    ],
+    "briefing": {
+        "setting": "Urgent Care Clinic",
+        "vitals": {
+            "bp": "128/82 mmHg",
+            "hr": "76 bpm",
+            "rr": "14/min",
+            "temp": "36.5°C",
+            "o2_sat": "99% RA"
+        },
+        "instructions": [
+            "Differentiate peripheral from central facial weakness",
+            "Check for forehead involvement",
+            "Rule out stroke symptoms",
+            "Assess for alternative causes"
+        ]
+    }
+}

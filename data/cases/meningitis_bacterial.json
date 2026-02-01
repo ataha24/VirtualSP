@@ -1,0 +1,145 @@
+{
+    "case_id": "meningitis_bacterial",
+    "diagnosis": "Bacterial Meningitis",
+    "localization": "meninges",
+    "display_category": "Acute Headache",
+    "display_presentation": "Young adult with severe headache and fever",
+    "chief_complaint": "I have the worst headache of my life and my neck is so stiff",
+    "chief_complaint_variations": [
+        "My head is killing me and the light hurts my eyes",
+        "I've been having fever and my neck won't move properly"
+    ],
+    "symptoms": [
+        {
+            "name": "severe_headache",
+            "layperson_description": "This is the worst headache I've ever had, nothing helps",
+            "medical_term": "severe cephalgia",
+            "onset": "started 12 hours ago, progressive",
+            "severity": 0.95,
+            "localization_value": 0.6,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "neck_stiffness",
+            "layperson_description": "I can't put my chin to my chest, it hurts too much",
+            "medical_term": "nuchal rigidity",
+            "onset": "8 hours ago",
+            "severity": 0.85,
+            "localization_value": 0.95,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "photophobia",
+            "layperson_description": "The lights are making my headache so much worse",
+            "medical_term": "photophobia",
+            "onset": "started with headache",
+            "severity": 0.7,
+            "localization_value": 0.75,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "fever",
+            "layperson_description": "I've been really hot and sweaty, felt like I had a fever",
+            "medical_term": "fever",
+            "onset": "started last night",
+            "severity": 0.8,
+            "localization_value": 0.7,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "nausea_vomiting",
+            "layperson_description": "I've thrown up twice already",
+            "medical_term": "nausea and vomiting",
+            "onset": "6 hours ago",
+            "severity": 0.6,
+            "localization_value": 0.3,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "confusion",
+            "layperson_description": "I feel kind of out of it, my boyfriend says I'm not making sense",
+            "medical_term": "altered mental status",
+            "onset": "4 hours ago",
+            "severity": 0.8,
+            "localization_value": 0.7,
+            "requires_trust": 0.3,
+            "requires_specific_question": true
+        },
+        {
+            "name": "petechial_rash",
+            "layperson_description": "I noticed these little red dots on my legs",
+            "medical_term": "petechial rash",
+            "onset": "noticed 2 hours ago",
+            "severity": 0.9,
+            "localization_value": 0.95,
+            "requires_trust": 0.5,
+            "requires_specific_question": true
+        }
+    ],
+    "red_flags": [
+        "meningeal_signs",
+        "fever_headache_combo",
+        "altered_mental_status",
+        "petechiae",
+        "rapid_progression"
+    ],
+    "persona": {
+        "name": "Ashley Chen",
+        "age": 21,
+        "gender": "female",
+        "occupation": "college student",
+        "initial_trust": 0.65,
+        "health_literacy": 0.5,
+        "emotional_volatility": 0.6,
+        "defensiveness": 0.2,
+        "anxiety_baseline": 0.7,
+        "sdoh_stressors": [
+            "exam_stress",
+            "college_dorm"
+        ],
+        "support_system": "boyfriend, parents out of state",
+        "sensitive_topics": []
+    },
+    "expected_questions": [
+        "When exactly did this start?",
+        "Any recent illness or sick contacts?",
+        "Any rash anywhere on your body?",
+        "Are you up to date on vaccines?",
+        "Any recent travel?",
+        "Anyone else in your dorm sick?"
+    ],
+    "key_findings": [
+        "Classic triad: fever, headache, neck stiffness",
+        "Photophobia",
+        "Petechial rash",
+        "Altered mental status"
+    ],
+    "difficulty": 6,
+    "hints": [
+        "The classic triad should raise immediate concern",
+        "Ask about skin changes - they may not volunteer this",
+        "Living situation matters for certain pathogens",
+        "Vaccination history is important"
+    ],
+    "briefing": {
+        "setting": "Emergency Department",
+        "vitals": {
+            "bp": "96/58 mmHg",
+            "hr": "112 bpm",
+            "rr": "22/min",
+            "temp": "39.2°C",
+            "o2_sat": "96% RA"
+        },
+        "instructions": [
+            "This is an urgent evaluation",
+            "Identify meningeal signs",
+            "Look for any skin rashes",
+            "Determine vaccination status"
+        ]
+    }
+}

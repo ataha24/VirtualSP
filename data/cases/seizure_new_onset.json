@@ -1,0 +1,146 @@
+{
+    "case_id": "seizure_new_onset",
+    "diagnosis": "New Onset Seizure",
+    "localization": "cortical",
+    "display_category": "Loss of Consciousness",
+    "display_presentation": "Adult with witnessed episode of unresponsiveness",
+    "chief_complaint": "My coworkers say I was shaking and wouldn't respond to them",
+    "chief_complaint_variations": [
+        "I don't remember what happened, I just woke up on the floor",
+        "I bit my tongue and wet myself, it was so embarrassing"
+    ],
+    "symptoms": [
+        {
+            "name": "witnessed_convulsion",
+            "layperson_description": "They said my whole body was shaking and my eyes rolled back",
+            "medical_term": "generalized tonic-clonic seizure",
+            "onset": "2 hours ago",
+            "severity": 0.9,
+            "localization_value": 0.85,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "postictal_confusion",
+            "layperson_description": "I was really out of it for maybe 20 minutes after",
+            "medical_term": "postictal state",
+            "onset": "following event",
+            "severity": 0.7,
+            "localization_value": 0.9,
+            "requires_trust": 0.3,
+            "requires_specific_question": true
+        },
+        {
+            "name": "tongue_laceration",
+            "layperson_description": "I bit my tongue, look it's still bleeding a little",
+            "medical_term": "tongue laceration",
+            "onset": "during event",
+            "severity": 0.5,
+            "localization_value": 0.85,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "urinary_incontinence",
+            "layperson_description": "I... I wet myself, it was really embarrassing",
+            "medical_term": "urinary incontinence",
+            "onset": "during event",
+            "severity": 0.4,
+            "localization_value": 0.7,
+            "requires_trust": 0.6,
+            "requires_specific_question": true
+        },
+        {
+            "name": "prodrome",
+            "layperson_description": "Right before, I felt this weird rising feeling in my stomach",
+            "medical_term": "aura",
+            "onset": "immediately before event",
+            "severity": 0.3,
+            "localization_value": 0.9,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "headache_postictal",
+            "layperson_description": "My head is pounding now",
+            "medical_term": "postictal headache",
+            "onset": "after event",
+            "severity": 0.6,
+            "localization_value": 0.6,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "muscle_soreness",
+            "layperson_description": "My whole body is sore like I ran a marathon",
+            "medical_term": "post-seizure myalgia",
+            "onset": "after event",
+            "severity": 0.5,
+            "localization_value": 0.5,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        }
+    ],
+    "red_flags": [
+        "new_onset_seizure",
+        "structural_lesion_concern",
+        "need_workup"
+    ],
+    "persona": {
+        "name": "David Kim",
+        "age": 28,
+        "gender": "male",
+        "occupation": "software engineer",
+        "initial_trust": 0.5,
+        "health_literacy": 0.7,
+        "emotional_volatility": 0.4,
+        "defensiveness": 0.35,
+        "anxiety_baseline": 0.65,
+        "sdoh_stressors": [
+            "sleep_deprived",
+            "high_stress_job"
+        ],
+        "support_system": "girlfriend, parents live out of state",
+        "sensitive_topics": [
+            "alcohol_use",
+            "drug_use"
+        ]
+    },
+    "expected_questions": [
+        "Did anyone witness what happened?",
+        "Any warning signs before it happened?",
+        "Any recent head injury?",
+        "How much sleep have you been getting?",
+        "Any alcohol or drug use?",
+        "Any family history of seizures?"
+    ],
+    "key_findings": [
+        "Witnessed generalized convulsion",
+        "Tongue bite",
+        "Postictal confusion",
+        "Possible aura"
+    ],
+    "difficulty": 6,
+    "hints": [
+        "Getting a witness account is crucial",
+        "Ask about warning signs (aura)",
+        "Sleep deprivation and alcohol are common triggers",
+        "Don't forget to ask about recreational drugs sensitively"
+    ],
+    "briefing": {
+        "setting": "Emergency Department",
+        "vitals": {
+            "bp": "142/86 mmHg",
+            "hr": "92 bpm",
+            "rr": "16/min",
+            "temp": "37.1°C",
+            "o2_sat": "98% RA"
+        },
+        "instructions": [
+            "Obtain a detailed witness account if possible",
+            "Document postictal symptoms",
+            "Explore potential triggers",
+            "Sensitively ask about substance use"
+        ]
+    }
+}

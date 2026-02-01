@@ -1,0 +1,125 @@
+{
+    "case_id": "tia_vertebrobasilar",
+    "diagnosis": "Vertebrobasilar TIA",
+    "localization": "posterior_circulation",
+    "display_category": "Episodic Symptoms",
+    "display_presentation": "Elderly patient with transient dizziness and visual changes",
+    "chief_complaint": "I had a really scary spell this morning where I couldn't see right",
+    "chief_complaint_variations": [
+        "Everything went dark for a few minutes and I felt dizzy",
+        "I had trouble seeing and felt weak, but it's better now"
+    ],
+    "symptoms": [
+        {
+            "name": "transient_visual_loss",
+            "layperson_description": "My vision went gray, like a curtain came down, for about 5 minutes",
+            "medical_term": "transient visual obscuration",
+            "onset": "2 hours ago, resolved",
+            "severity": 0.8,
+            "localization_value": 0.85,
+            "requires_trust": 0.3,
+            "requires_specific_question": false
+        },
+        {
+            "name": "diplopia",
+            "layperson_description": "I was seeing double for a little while",
+            "medical_term": "diplopia",
+            "onset": "2 hours ago, resolved",
+            "severity": 0.6,
+            "localization_value": 0.9,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "vertigo_transient",
+            "layperson_description": "The room spun for maybe 10 minutes then stopped",
+            "medical_term": "vertigo",
+            "onset": "2 hours ago, resolved",
+            "severity": 0.7,
+            "localization_value": 0.6,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "dysarthria_transient",
+            "layperson_description": "My wife said I was slurring my words, but I feel fine now",
+            "medical_term": "dysarthria",
+            "onset": "2 hours ago, resolved",
+            "severity": 0.7,
+            "localization_value": 0.75,
+            "requires_trust": 0.5,
+            "requires_specific_question": true
+        },
+        {
+            "name": "unilateral_weakness_transient",
+            "layperson_description": "My right hand felt clumsy but it's back to normal",
+            "medical_term": "transient hemiparesis",
+            "onset": "2 hours ago, resolved",
+            "severity": 0.8,
+            "localization_value": 0.9,
+            "requires_trust": 0.5,
+            "requires_specific_question": true
+        }
+    ],
+    "red_flags": [
+        "transient_deficits",
+        "posterior_circulation",
+        "resolved_symptoms",
+        "age_risk_factor"
+    ],
+    "persona": {
+        "name": "Harold Mitchell",
+        "age": 72,
+        "gender": "male",
+        "occupation": "retired accountant",
+        "initial_trust": 0.5,
+        "health_literacy": 0.7,
+        "emotional_volatility": 0.2,
+        "defensiveness": 0.3,
+        "anxiety_baseline": 0.6,
+        "sdoh_stressors": [
+            "fixed_income"
+        ],
+        "support_system": "wife of 45 years",
+        "sensitive_topics": [
+            "medication_compliance"
+        ]
+    },
+    "expected_questions": [
+        "Exactly how long did the symptoms last?",
+        "Have you had anything like this before?",
+        "Any numbness or tingling?",
+        "Any history of high blood pressure or diabetes?",
+        "Are you on any blood thinners?",
+        "Any recent falls or head injury?"
+    ],
+    "key_findings": [
+        "Transient visual changes",
+        "Brief diplopia",
+        "Resolved vertigo",
+        "Possible dysarthria witnessed"
+    ],
+    "difficulty": 6,
+    "hints": [
+        "Consider asking what was happening just before symptoms started",
+        "The spouse may have observed things the patient missed",
+        "Time course of symptoms is very important here",
+        "Ask about vascular risk factors"
+    ],
+    "briefing": {
+        "setting": "Emergency Department",
+        "vitals": {
+            "bp": "158/92 mmHg",
+            "hr": "84 bpm",
+            "rr": "16/min",
+            "temp": "36.6°C",
+            "o2_sat": "97% RA"
+        },
+        "instructions": [
+            "Document the exact duration of symptoms",
+            "Assess for residual neurological deficits",
+            "Evaluate stroke risk factors",
+            "Discuss with spouse if available"
+        ]
+    }
+}

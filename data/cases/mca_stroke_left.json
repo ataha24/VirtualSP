@@ -1,0 +1,144 @@
+{
+    "case_id": "mca_stroke_left_001",
+    "diagnosis": "Left MCA territory ischemic stroke",
+    "localization": "left_mca",
+    "display_category": "Acute Weakness",
+    "display_presentation": "Elderly patient with sudden arm weakness and speech difficulty",
+    "chief_complaint": "My right arm went weak this morning and I'm having trouble speaking",
+    "chief_complaint_variations": [
+        "Something's wrong with my arm and my words aren't coming out right",
+        "I woke up and my arm doesn't work",
+        "My right side isn't working and I can't talk properly"
+    ],
+    "symptoms": [
+        {
+            "name": "right_arm_weakness",
+            "layperson_description": "My right arm feels heavy and weak, I can barely lift it",
+            "medical_term": "right hemiparesis",
+            "onset": "6 hours ago, sudden",
+            "severity": 0.8,
+            "localization_value": 0.9,
+            "requires_trust": 0.2,
+            "requires_specific_question": false,
+            "low_literacy": "My arm don't work",
+            "high_literacy": "I'm experiencing weakness in my right upper extremity"
+        },
+        {
+            "name": "right_hand_weakness",
+            "layperson_description": "I dropped my coffee cup, couldn't hold it",
+            "medical_term": "right hand weakness",
+            "onset": "6 hours ago",
+            "severity": 0.7,
+            "localization_value": 0.7,
+            "requires_trust": 0.3,
+            "requires_specific_question": false
+        },
+        {
+            "name": "word_finding_difficulty",
+            "layperson_description": "The words get stuck, I know what I want to say but it won't come out",
+            "medical_term": "expressive aphasia",
+            "onset": "6 hours ago",
+            "severity": 0.6,
+            "localization_value": 0.95,
+            "requires_trust": 0.3,
+            "requires_specific_question": false
+        },
+        {
+            "name": "right_facial_droop",
+            "layperson_description": "My face feels droopy on the right side",
+            "medical_term": "right facial weakness",
+            "onset": "6 hours ago",
+            "severity": 0.4,
+            "localization_value": 0.8,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "headache",
+            "layperson_description": "I had a mild headache when it started",
+            "medical_term": "headache",
+            "onset": "6 hours ago",
+            "severity": 0.3,
+            "localization_value": 0.3,
+            "requires_trust": 0.5,
+            "requires_specific_question": true
+        },
+        {
+            "name": "right_leg_heaviness",
+            "layperson_description": "My right leg feels a bit heavy when I walk",
+            "medical_term": "right leg weakness",
+            "onset": "6 hours ago",
+            "severity": 0.3,
+            "localization_value": 0.6,
+            "requires_trust": 0.5,
+            "requires_specific_question": true
+        }
+    ],
+    "red_flags": [
+        "sudden_onset",
+        "unilateral_weakness",
+        "language_disturbance",
+        "within_treatment_window"
+    ],
+    "persona": {
+        "name": "Robert Martinez",
+        "age": 62,
+        "gender": "male",
+        "occupation": "retired electrician",
+        "initial_trust": 0.5,
+        "health_literacy": 0.4,
+        "emotional_volatility": 0.4,
+        "defensiveness": 0.3,
+        "anxiety_baseline": 0.6,
+        "sdoh_stressors": [
+            "fixed_income",
+            "wife_has_dementia"
+        ],
+        "support_system": "daughter lives nearby",
+        "sensitive_topics": [
+            "finances",
+            "driving_ability",
+            "caregiver_burden"
+        ]
+    },
+    "expected_questions": [
+        "When exactly did the symptoms start?",
+        "Did the symptoms come on suddenly or gradually?",
+        "Any weakness in your face?",
+        "Any headache?",
+        "Any changes in vision?",
+        "Any trouble with balance or walking?",
+        "Have you had anything like this before?",
+        "Are you on any blood thinners?",
+        "Do you have high blood pressure or diabetes?"
+    ],
+    "key_findings": [
+        "Sudden onset",
+        "Right-sided weakness (face, arm > leg)",
+        "Expressive language difficulty",
+        "Within 6-hour window"
+    ],
+    "difficulty": 5,
+    "hints": [
+        "Time of symptom onset is critical - be precise",
+        "Arm > leg weakness suggests MCA territory",
+        "Language difficulty with right-sided weakness suggests left hemisphere",
+        "Ask about vascular risk factors"
+    ],
+    "briefing": {
+        "setting": "Emergency Department",
+        "vitals": {
+            "bp": "172/98 mmHg",
+            "hr": "88 bpm",
+            "rr": "18/min",
+            "temp": "36.6°C",
+            "o2_sat": "97% RA"
+        },
+        "instructions": [
+            "Obtain a detailed history of symptom onset",
+            "Determine time last known well",
+            "Assess for thrombolysis eligibility",
+            "Review relevant vascular risk factors"
+        ]
+    }
+}

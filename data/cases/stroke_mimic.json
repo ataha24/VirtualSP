@@ -1,0 +1,146 @@
+{
+    "case_id": "migraine_stroke_mimic_001",
+    "diagnosis": "Hemiplegic migraine (stroke mimic)",
+    "localization": "none_functional",
+    "display_category": "Headache with Neurological Symptoms",
+    "display_presentation": "Young patient with severe headache and arm sensory changes",
+    "chief_complaint": "I have this terrible headache and my arm feels weird",
+    "chief_complaint_variations": [
+        "My head is killing me and something's wrong with my arm",
+        "I get these bad headaches and now my arm is acting up"
+    ],
+    "symptoms": [
+        {
+            "name": "severe_headache",
+            "layperson_description": "It's a bad headache, throbbing on the left side",
+            "medical_term": "unilateral throbbing headache",
+            "onset": "2 hours ago, gradual",
+            "severity": 0.8,
+            "localization_value": 0.3,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "right_arm_numbness",
+            "layperson_description": "My right arm feels tingly and heavy",
+            "medical_term": "right arm paresthesia",
+            "onset": "1.5 hours ago, after visual symptoms",
+            "severity": 0.5,
+            "localization_value": 0.6,
+            "requires_trust": 0.3,
+            "requires_specific_question": false
+        },
+        {
+            "name": "visual_aura",
+            "layperson_description": "Before the headache I saw these zigzag lines, like lightning",
+            "medical_term": "scintillating scotoma",
+            "onset": "Started 3 hours ago, resolved after 30 min",
+            "severity": 0.6,
+            "localization_value": 0.8,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "photophobia",
+            "layperson_description": "The light makes my head hurt worse",
+            "medical_term": "photophobia",
+            "onset": "2 hours ago",
+            "severity": 0.5,
+            "localization_value": 0.5,
+            "requires_trust": 0.3,
+            "requires_specific_question": true
+        },
+        {
+            "name": "nausea",
+            "layperson_description": "I feel queasy",
+            "medical_term": "nausea",
+            "onset": "2 hours ago",
+            "severity": 0.4,
+            "localization_value": 0.3,
+            "requires_trust": 0.3,
+            "requires_specific_question": false
+        },
+        {
+            "name": "prior_episodes",
+            "layperson_description": "I've had headaches like this before, but not this bad",
+            "medical_term": "history of migraine with aura",
+            "onset": "recurrent over years",
+            "severity": 0.3,
+            "localization_value": 0.9,
+            "requires_trust": 0.5,
+            "requires_specific_question": true
+        },
+        {
+            "name": "gradual_symptom_march",
+            "layperson_description": "The arm thing started in my fingers and spread up",
+            "medical_term": "sensory march",
+            "onset": "gradual over 20 minutes",
+            "severity": 0.4,
+            "localization_value": 0.95,
+            "requires_trust": 0.6,
+            "requires_specific_question": true
+        }
+    ],
+    "red_flags": [
+        "new_severe_headache",
+        "focal_neurological_symptoms"
+    ],
+    "persona": {
+        "name": "Jennifer Chen",
+        "age": 34,
+        "gender": "female",
+        "occupation": "software engineer",
+        "initial_trust": 0.7,
+        "health_literacy": 0.7,
+        "emotional_volatility": 0.2,
+        "defensiveness": 0.2,
+        "anxiety_baseline": 0.4,
+        "sdoh_stressors": [
+            "high_stress_job"
+        ],
+        "support_system": "partner at home",
+        "sensitive_topics": [
+            "work_stress",
+            "taking_time_off"
+        ]
+    },
+    "expected_questions": [
+        "Have you had headaches like this before?",
+        "Did the symptoms come on suddenly or build up?",
+        "Did you have any warning signs before the headache?",
+        "Any visual changes?",
+        "Is the arm weakness or numbness?",
+        "Did the numbness spread or start all at once?",
+        "Any family history of migraine?"
+    ],
+    "key_findings": [
+        "Gradual onset with march of symptoms",
+        "Prior similar episodes",
+        "Visual aura preceding neurological symptoms",
+        "Symptoms resolve with headache",
+        "No sudden onset"
+    ],
+    "difficulty": 6,
+    "hints": [
+        "The timeline of symptom onset is crucial - stroke is sudden",
+        "Ask about prior similar episodes",
+        "Visual symptoms before neurological symptoms suggest migraine aura",
+        "Gradual spread (march) of symptoms is not typical for stroke"
+    ],
+    "briefing": {
+        "setting": "Outpatient Neurology Clinic",
+        "vitals": {
+            "bp": "124/78 mmHg",
+            "hr": "72 bpm",
+            "rr": "14/min",
+            "temp": "36.5°C",
+            "o2_sat": "99% RA"
+        },
+        "instructions": [
+            "Take a detailed headache history",
+            "Explore the sequence of symptoms",
+            "Differentiate stroke from stroke mimic",
+            "Assess for migraine with aura"
+        ]
+    }
+}

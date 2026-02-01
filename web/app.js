@@ -1,0 +1,1288 @@
+/**
+ * VirtualSP - Clinical Training Platform
+ * Neurology-focused standardized patient simulation
+ */
+
+class NeuroSim {
+    constructor() {
+        this.sessionId = null;
+        this.timerInterval = null;
+        this.startTime = null;
+        this.turnCount = 0;
+        this.symptomsFound = 0;
+        this.currentTrust = 0.5;
+        this.currentFrustration = 0.0;
+        this.trustHistory = [0.5];
+        this.frustrationHistory = [0.0];
+        this.stateChangesLog = [];
+        this.debugMode = false;
+        this.currentCase = null;
+
+        // Audio recording
+        this.mediaRecorder = null;
+        this.audioChunks = [];
+        this.isRecording = false;
+
+        // Hints tracking
+        this.currentHints = [];  // Hints for current case
+        this.hintsUsed = 0;       // How many hints used this encounter
+
+        // Settings with slider values
+        this.settings = {
+            difficulty: 3,              // 1-5 scale
+            stateVisibility: 'hidden',  // 'hidden', 'visible', 'debrief'
+            trustVariance: 0,           // 0-100%
+            volatilityVariance: 0,      // 0-100%
+            literacyVariance: 0,        // 0-100%
+            showGrade: true,
+            showMissed: true,
+            showTimeline: true,
+            enableMic: true,
+            autoSend: false,
+        };
+
+        // Neurology-focused case metadata
+        this.caseMetadata = {
+            'mca_stroke_left': {
+                category: 'Stroke - Anterior Circulation',
+                anatomicalRegion: 'Left MCA Territory',
+                icon: '🧠',
+                teaser: '"My right arm feels weak and I can\'t find the right words..."',
+                keyFindings: ['Aphasia', 'Right hemiparesis', 'Facial droop'],
+                urgency: 'high'
+            },
+            'brainstem_stroke': {
+                category: 'Stroke - Posterior Circulation',
+                anatomicalRegion: 'Lateral Medulla (Wallenberg)',
+                icon: '🧠',
+                teaser: '"The room won\'t stop spinning and I keep choking on water..."',
+                keyFindings: ['Vertigo', 'Dysphagia', 'Crossed sensory'],
+                urgency: 'high'
+            },
+            'stroke_mimic': {
+                category: 'Stroke Mimic',
+                anatomicalRegion: 'Migraine with aura',
+                icon: '💫',
+                teaser: '"I\'ve had these headaches before, but this time my arm went numb..."',
+                keyFindings: ['Visual aura', 'Sensory symptoms', 'Headache'],
+                urgency: 'medium'
+            }
+        };
+
+        // Difficulty descriptions
+        this.difficultyLabels = ['Very Easy', 'Easy', 'Moderate', 'Hard', 'Expert'];
+
+        this.init();
+    }
+
+    init() {
+        this.loadSettings();
+        this.initTheme();
+        this.bindEvents();
+        this.loadCases();
+    }
+
+    // ================================
+    // SETTINGS MANAGEMENT
+    // ================================
+    loadSettings() {
+        const saved = localStorage.getItem('virtualsp-settings');
+        if (saved) {
+            try {
+                this.settings = { ...this.settings, ...JSON.parse(saved) };
+            } catch (e) {
+                console.error('Failed to load settings:', e);
+            }
+        }
+        this.applySettingsToUI();
+    }
+
+    saveSettings() {
+        this.collectSettingsFromUI();
+        localStorage.setItem('virtualsp-settings', JSON.stringify(this.settings));
+        this.showToast('success', 'Settings Saved', 'Your preferences have been updated');
+    }
+
+    resetSettings() {
+        this.settings = {
+            difficulty: 3,
+            stateVisibility: 'hidden',
+            trustVariance: 0,
+            volatilityVariance: 0,
+            literacyVariance: 0,
+            showGrade: true,
+            showMissed: true,
+            showTimeline: true,
+            enableMic: true,
+            autoSend: false,
+        };
+        this.applySettingsToUI();
+        this.saveSettings();
+    }
+
+    applySettingsToUI() {
+        // Difficulty slider
+        const diffSlider = document.getElementById('difficultySlider');
+        const diffDisplay = document.getElementById('difficultyDisplay');
+        if (diffSlider) {
+            diffSlider.value = this.settings.difficulty;
+            if (diffDisplay) diffDisplay.textContent = this.difficultyLabels[this.settings.difficulty - 1];
+        }
+
+        // Visibility toggle buttons
+        document.querySelectorAll('.vis-option').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.value === this.settings.stateVisibility);
+        });
+
+        // Variance sliders
+        this.setSliderValue('trustVariance', this.settings.trustVariance);
+        this.setSliderValue('volatilityVariance', this.settings.volatilityVariance);
+        this.setSliderValue('literacyVariance', this.settings.literacyVariance);
+
+        // Toggle switches
+        this.setToggle('showGrade', this.settings.showGrade);
+        this.setToggle('showMissed', this.settings.showMissed);
+        this.setToggle('showTimeline', this.settings.showTimeline);
+        this.setToggle('enableMic', this.settings.enableMic);
+        this.setToggle('autoSend', this.settings.autoSend);
+    }
+
+    setSliderValue(id, value) {
+        const slider = document.getElementById(id);
+        const display = document.getElementById(id + 'Display');
+        if (slider) slider.value = value;
+        if (display) display.textContent = value + '%';
+    }
+
+    setToggle(id, checked) {
+        const el = document.getElementById(id);
+        if (el) el.checked = checked;
+    }
+
+    collectSettingsFromUI() {
+        // Difficulty
+        const diffSlider = document.getElementById('difficultySlider');
+        if (diffSlider) this.settings.difficulty = parseInt(diffSlider.value);
+
+        // Visibility - already set by click handler
+
+        // Variance sliders
+        this.settings.trustVariance = parseInt(document.getElementById('trustVariance')?.value || 0);
+        this.settings.volatilityVariance = parseInt(document.getElementById('volatilityVariance')?.value || 0);
+        this.settings.literacyVariance = parseInt(document.getElementById('literacyVariance')?.value || 0);
+
+        // Toggles
+        this.settings.showGrade = document.getElementById('showGrade')?.checked ?? true;
+        this.settings.showMissed = document.getElementById('showMissed')?.checked ?? true;
+        this.settings.showTimeline = document.getElementById('showTimeline')?.checked ?? true;
+        this.settings.enableMic = document.getElementById('enableMic')?.checked ?? true;
+        this.settings.autoSend = document.getElementById('autoSend')?.checked ?? false;
+    }
+
+    // ================================
+    // THEME MANAGEMENT
+    // ================================
+    initTheme() {
+        const saved = localStorage.getItem('virtualsp-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        this.setTheme(theme);
+    }
+
+    setTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('virtualsp-theme', theme);
+        const icon = document.getElementById('themeIcon');
+        if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+    }
+
+    toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme');
+        this.setTheme(current === 'dark' ? 'light' : 'dark');
+    }
+
+    // ================================
+    // EVENT BINDINGS
+    // ================================
+    bindEvents() {
+        // Theme toggle
+        document.getElementById('themeToggle')?.addEventListener('click', () => this.toggleTheme());
+
+        // Navigation tabs
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                this.showScreen(tab.dataset.screen);
+            });
+        });
+
+        // Difficulty slider
+        const diffSlider = document.getElementById('difficultySlider');
+        const diffDisplay = document.getElementById('difficultyDisplay');
+        diffSlider?.addEventListener('input', () => {
+            if (diffDisplay) diffDisplay.textContent = this.difficultyLabels[diffSlider.value - 1];
+        });
+
+        // Visibility toggle buttons
+        document.querySelectorAll('.vis-option').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.vis-option').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this.settings.stateVisibility = btn.dataset.value;
+            });
+        });
+
+        // Variance sliders - update display on change
+        ['trustVariance', 'volatilityVariance', 'literacyVariance'].forEach(id => {
+            const slider = document.getElementById(id);
+            const display = document.getElementById(id + 'Display');
+            slider?.addEventListener('input', () => {
+                if (display) display.textContent = slider.value + '%';
+            });
+        });
+
+        // Save/Reset settings
+        document.getElementById('saveSettings')?.addEventListener('click', () => this.saveSettings());
+        document.getElementById('resetSettings')?.addEventListener('click', () => this.resetSettings());
+
+        // Send button
+        document.getElementById('sendButton')?.addEventListener('click', () => this.sendMessage());
+
+        // Enter key to send
+        document.getElementById('messageInput')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                this.sendMessage();
+            }
+        });
+
+        // Debug toggle
+        document.getElementById('debugToggle')?.addEventListener('click', () => this.toggleDebug());
+
+        // End encounter button
+        document.getElementById('endEncounterBtn')?.addEventListener('click', () => this.endEncounter());
+
+        // Debrief buttons
+        document.getElementById('newEncounterBtn')?.addEventListener('click', () => this.resetToHome());
+        document.getElementById('viewTranscriptBtn')?.addEventListener('click', () => this.showTranscript());
+
+        // Microphone
+        const micButton = document.getElementById('micButton');
+        if (micButton) {
+            micButton.addEventListener('mousedown', () => this.startRecording());
+            micButton.addEventListener('mouseup', () => this.stopRecording());
+            micButton.addEventListener('mouseleave', () => {
+                if (this.isRecording) this.stopRecording();
+            });
+            micButton.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                this.startRecording();
+            });
+            micButton.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                this.stopRecording();
+            });
+        }
+
+        // Hint button
+        document.getElementById('hintButton')?.addEventListener('click', () => this.showHint());
+
+        // Briefing screen buttons
+        document.getElementById('beginEncounterBtn')?.addEventListener('click', () => this.startEncounterFromBriefing());
+        document.getElementById('briefingBack')?.addEventListener('click', () => this.showScreen('homeScreen'));
+    }
+
+    // ================================
+    // TOAST NOTIFICATIONS
+    // ================================
+    showToast(type, title, message, duration = 4000) {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+
+        const icons = { success: '✅', warning: '⚠️', error: '❌', info: 'ℹ️' };
+
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.innerHTML = `
+            <span class="toast-icon">${icons[type] || '📌'}</span>
+            <div class="toast-content">
+                <div class="toast-title">${title}</div>
+                ${message ? `<div class="toast-message">${message}</div>` : ''}
+            </div>
+        `;
+
+        container.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.animation = 'toastSlide 0.3s ease-out reverse';
+            setTimeout(() => toast.remove(), 300);
+        }, duration);
+    }
+
+    // ================================
+    // CASE LOADING & RENDERING
+    // ================================
+    async loadCases() {
+        try {
+            const response = await fetch('/api/cases');
+            const data = await response.json();
+            this.renderCases(data.cases);
+        } catch (error) {
+            console.error('Failed to load cases:', error);
+            this.renderCases([
+                { case_id: 'mca_stroke_left', diagnosis: 'Left MCA Stroke', difficulty: 5 },
+                { case_id: 'brainstem_stroke', diagnosis: 'Brainstem Stroke (Wallenberg)', difficulty: 7 },
+                { case_id: 'stroke_mimic', diagnosis: 'Stroke Mimic', difficulty: 6 },
+            ]);
+        }
+    }
+
+    renderCases(cases) {
+        const container = document.getElementById('caseList');
+        if (!container) return;
+
+        // Store full case data for hints later
+        this.casesData = {};
+        cases.forEach(c => this.casesData[c.case_id] = c);
+
+        container.innerHTML = cases.map(c => {
+            // Use display info from case JSON (vague descriptions)
+            const displayCategory = c.display_category || 'Clinical Case';
+            const displayPresentation = c.display_presentation || 'Standardized patient encounter';
+
+            // Icon based on category
+            const iconMap = {
+                'Acute Weakness': '💪',
+                'Acute Dizziness': '🌀',
+                'Headache with Neurological Symptoms': '🤕',
+                'Episodic Symptoms': '⚡',
+                'Facial Symptoms': '😶',
+                'Acute Headache': '🤯',
+                'Progressive Weakness': '📉',
+                'Loss of Consciousness': '😵'
+            };
+            const icon = iconMap[displayCategory] || '🏥';
+            const difficultyBars = this.getDifficultyBars(c.difficulty);
+
+            return `
+                <div class="case-card" data-case-id="${c.case_id}">
+                    <div class="case-card-header">
+                        <div class="case-avatar">${icon}</div>
+                        <div class="case-info">
+                            <h3>${displayCategory}</h3>
+                            <span class="case-category">${displayPresentation}</span>
+                        </div>
+                    </div>
+                    <div class="case-meta">
+                        <div class="case-difficulty">
+                            <div class="difficulty-bar">${difficultyBars}</div>
+                            <span class="difficulty-label">${c.difficulty}/10</span>
+                        </div>
+                        <span class="case-start">
+                            Start Case →
+                        </span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        container.querySelectorAll('.case-card').forEach(card => {
+            card.addEventListener('click', () => this.showBriefing(card.dataset.caseId));
+        });
+    }
+
+    getDifficultyBars(difficulty) {
+        return Array.from({ length: 5 }, (_, i) => {
+            const filled = i < Math.ceil(difficulty / 2);
+            const level = difficulty >= 8 ? 'critical' : difficulty >= 6 ? 'high' : '';
+            return `<div class="difficulty-segment ${filled ? 'filled' : ''} ${filled ? level : ''}"></div>`;
+        }).join('');
+    }
+
+    // ================================
+    // BRIEFING SCREEN
+    // ================================
+    showBriefing(caseId) {
+        const caseData = this.casesData?.[caseId];
+        if (!caseData) {
+            this.showToast('error', 'Error', 'Case data not found');
+            return;
+        }
+
+        // Store pending case for when they click "Begin Encounter"
+        this.pendingCaseId = caseId;
+
+        const briefing = caseData.briefing || {};
+        const vitals = briefing.vitals || {};
+
+        // Populate briefing screen
+        document.getElementById('briefingName').textContent = briefing.patient_name || 'Unknown';
+        document.getElementById('briefingAge').textContent = briefing.age ? `${briefing.age} years` : '-';
+        document.getElementById('briefingSex').textContent = briefing.gender || '-';
+        document.getElementById('briefingOccupation').textContent = briefing.occupation || 'Not specified';
+
+        // Vitals
+        document.getElementById('vitalBP').textContent = vitals.bp || '-';
+        document.getElementById('vitalHR').textContent = vitals.hr || '-';
+        document.getElementById('vitalRR').textContent = vitals.rr || '-';
+        document.getElementById('vitalTemp').textContent = vitals.temp || '-';
+        document.getElementById('vitalO2').textContent = vitals.o2_sat || '-';
+
+        // Chief Complaint preview
+        document.getElementById('briefingCC').textContent = `"${briefing.chief_complaint_preview || 'Patient presents with symptoms...'}"`;
+
+        // Setting
+        document.getElementById('briefingSetting').textContent = briefing.setting || 'Outpatient Clinic';
+
+        // Instructions
+        const instructionsList = document.getElementById('briefingInstructions');
+        const instructions = briefing.instructions || ['Take a focused history', 'Establish rapport'];
+        instructionsList.innerHTML = instructions.map(i => `<li>${i}</li>`).join('');
+
+        // Show briefing screen
+        this.showScreen('briefingScreen');
+    }
+
+    async startEncounterFromBriefing() {
+        if (!this.pendingCaseId) return;
+        await this.startSession(this.pendingCaseId);
+    }
+
+    // ================================
+    // SESSION MANAGEMENT
+    // ================================
+    async startSession(caseId) {
+        try {
+            // Build request with settings
+            const requestBody = {
+                case_id: caseId,
+                difficulty: this.settings.difficulty,
+            };
+
+            // Apply variance randomization
+            if (this.settings.trustVariance > 0) {
+                requestBody.randomize_trust = true;
+                requestBody.trust_variance = this.settings.trustVariance / 100;
+            }
+            if (this.settings.volatilityVariance > 0) {
+                requestBody.randomize_volatility = true;
+                requestBody.volatility_variance = this.settings.volatilityVariance / 100;
+            }
+            if (this.settings.literacyVariance > 0) {
+                requestBody.randomize_literacy = true;
+                requestBody.literacy_variance = this.settings.literacyVariance / 100;
+            }
+
+            const response = await fetch('/api/session/start', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(requestBody),
+            });
+
+            if (!response.ok) throw new Error('Failed to start session');
+
+            const data = await response.json();
+            this.sessionId = data.session_id;
+            this.currentCase = caseId;
+            this.currentTrust = data.initial_trust || 0.5;
+            this.currentFrustration = 0.0;
+            this.trustHistory = [this.currentTrust];
+            this.frustrationHistory = [0.0];
+            this.stateChangesLog = [];
+            this.turnCount = 0;
+            this.symptomsFound = 0;
+
+            // Load hints for this case
+            const caseData = this.casesData?.[caseId];
+            this.currentHints = caseData?.hints || [];
+            this.hintsUsed = 0;
+
+            // Update UI
+            document.getElementById('patientName').textContent = data.patient_name;
+            document.getElementById('patientInitials').textContent = this.getInitials(data.patient_name);
+            document.getElementById('sessionInfo').textContent = `#${this.sessionId.substring(0, 8)}`;
+
+            // Apply visibility settings
+            this.applyStateVisibility();
+
+            // Reset gauges
+            this.updateTrustGauge(this.currentTrust);
+            this.updateFrustrationGauge(0.0);
+
+            // Hide nav tabs during encounter
+            document.getElementById('navTabs').style.display = 'none';
+
+            // Switch screen
+            this.showScreen('encounterScreen');
+
+            // Add opening statement
+            this.addMessage('patient', data.opening_statement);
+
+            // Start timer
+            this.startTimer();
+
+            // Show notification
+            const meta = this.caseMetadata[caseId];
+            this.showToast('info', 'Encounter Started', `Speaking with ${data.patient_name}`);
+
+        } catch (error) {
+            console.error('Failed to start session:', error);
+            this.showToast('error', 'Connection Error', 'Is the server running?');
+        }
+    }
+
+    applyStateVisibility() {
+        const trustGauge = document.getElementById('trustGaugeContainer');
+        const frustrationGauge = document.getElementById('frustrationGaugeContainer');
+        const nonverbalCues = document.getElementById('nonverbalCues');
+
+        if (this.settings.stateVisibility === 'visible') {
+            trustGauge?.classList.remove('hidden');
+            frustrationGauge?.classList.remove('hidden');
+            nonverbalCues?.classList.remove('hidden');
+        } else {
+            // In hidden mode, show only trust gauge (but not labeled)
+            trustGauge?.classList.remove('hidden');
+            frustrationGauge?.classList.add('hidden');
+            nonverbalCues?.classList.add('hidden');
+        }
+    }
+
+    // ================================
+    // TRUST & FRUSTRATION GAUGES
+    // ================================
+    updateTrustGauge(trust) {
+        this.currentTrust = trust;
+        const percent = Math.round(trust * 100);
+        const valueEl = document.getElementById('trustValue');
+        const fillEl = document.getElementById('trustFill');
+        if (valueEl) valueEl.textContent = `${percent}%`;
+        if (fillEl) fillEl.style.width = `${percent}%`;
+    }
+
+    updateFrustrationGauge(frustration) {
+        this.currentFrustration = frustration;
+        const percent = Math.round(frustration * 100);
+        const valueEl = document.getElementById('frustrationValue');
+        const fillEl = document.getElementById('frustrationFill');
+        if (valueEl) valueEl.textContent = `${percent}%`;
+        if (fillEl) fillEl.style.width = `${percent}%`;
+    }
+
+    updateNonverbalCues(trust, frustration) {
+        const eyeContactCue = document.getElementById('eyeContactCue');
+        const postureCue = document.getElementById('postureCue');
+
+        if (eyeContactCue) {
+            const cueText = eyeContactCue.querySelector('.cue-text');
+            const cueIcon = eyeContactCue.querySelector('.cue-icon');
+            if (trust < 0.3) {
+                cueText.textContent = 'Avoidant eye contact';
+                cueIcon.textContent = '👀';
+            } else if (trust > 0.7) {
+                cueText.textContent = 'Good eye contact';
+                cueIcon.textContent = '😊';
+            } else {
+                cueText.textContent = 'Normal eye contact';
+                cueIcon.textContent = '👁️';
+            }
+        }
+
+        if (postureCue) {
+            const cueText = postureCue.querySelector('.cue-text');
+            const cueIcon = postureCue.querySelector('.cue-icon');
+            if (frustration > 0.5) {
+                cueText.textContent = 'Tense, closed posture';
+                cueIcon.textContent = '😤';
+            } else if (trust > 0.6) {
+                cueText.textContent = 'Relaxed, open posture';
+                cueIcon.textContent = '😌';
+            } else {
+                cueText.textContent = 'Neutral posture';
+                cueIcon.textContent = '🧍';
+            }
+        }
+    }
+
+    // ================================
+    // MESSAGE HANDLING
+    // ================================
+    async sendMessage() {
+        const input = document.getElementById('messageInput');
+        const message = input?.value.trim();
+
+        if (!message || !this.sessionId) return;
+
+        input.value = '';
+        const sendBtn = document.getElementById('sendButton');
+        if (sendBtn) sendBtn.disabled = true;
+
+        this.addMessage('trainee', message);
+        this.showTypingIndicator();
+
+        try {
+            const response = await fetch('/api/session/turn', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    session_id: this.sessionId,
+                    trainee_utterance: message,
+                }),
+            });
+
+            if (!response.ok) throw new Error('Turn processing failed');
+
+            const data = await response.json();
+
+            this.hideTypingIndicator();
+            this.addMessage('patient', data.patient_response, data.emotional_event);
+
+            // Update turn count
+            this.turnCount = data.turn_number;
+            const turnEl = document.getElementById('turnCount');
+            if (turnEl) turnEl.textContent = this.turnCount;
+
+            // Log state changes
+            if (data.state_changes) {
+                this.stateChangesLog.push({
+                    turn: this.turnCount,
+                    question: message.substring(0, 40),
+                    changes: data.state_changes,
+                });
+            }
+
+            // Update trust
+            if (data.state_changes?.trust?.new !== undefined) {
+                const newTrust = data.state_changes.trust.new;
+                const oldTrust = this.currentTrust;
+                this.trustHistory.push(newTrust);
+                this.updateTrustGauge(newTrust);
+
+                // Show feedback on significant trust changes
+                if (this.settings.stateVisibility === 'visible') {
+                    if (newTrust - oldTrust > 0.05) {
+                        this.showToast('success', 'Trust ↑', `+${((newTrust - oldTrust) * 100).toFixed(0)}%`);
+                    } else if (oldTrust - newTrust > 0.05) {
+                        this.showToast('warning', 'Trust ↓', `${((newTrust - oldTrust) * 100).toFixed(0)}%`);
+                    }
+                }
+            }
+
+            // Update frustration
+            if (data.state_changes?.frustration?.new !== undefined) {
+                const newFrustration = data.state_changes.frustration.new;
+                this.frustrationHistory.push(newFrustration);
+                this.updateFrustrationGauge(newFrustration);
+            }
+
+            // Update non-verbal cues
+            if (this.settings.stateVisibility === 'visible') {
+                this.updateNonverbalCues(this.currentTrust, this.currentFrustration);
+            }
+
+            // Symptom discovery notification
+            if (data.state_changes?.newly_disclosed?.length > 0) {
+                const symptoms = data.state_changes.newly_disclosed;
+                this.symptomsFound += symptoms.length;
+                const sympEl = document.getElementById('symptomsDiscovered');
+                if (sympEl) sympEl.textContent = this.symptomsFound;
+
+                symptoms.forEach(s => {
+                    this.showToast('success', '🔍 Finding', s.replace(/_/g, ' '));
+                });
+            }
+
+            // Emotional event handling
+            if (data.emotional_event === 'escalation') {
+                this.showToast('error', 'Patient Upset', 'Acknowledge their concerns.');
+            } else if (data.emotional_event === 'rapport_established') {
+                this.showToast('success', 'Rapport Built', 'Patient trusts you more.');
+            } else if (data.emotional_event === 'trust_breakdown') {
+                this.showToast('error', 'Trust Lost', 'Patient may disengage.');
+            }
+
+            // Update debug panel
+            if (this.debugMode) this.updateDebug(data);
+
+        } catch (error) {
+            console.error('Failed to process turn:', error);
+            this.hideTypingIndicator();
+            this.addMessage('patient', "I'm sorry, can you repeat that?");
+            this.showToast('error', 'Error', 'Failed to get response.');
+        }
+
+        if (sendBtn) sendBtn.disabled = false;
+        input?.focus();
+    }
+
+    addMessage(role, content, emotionalEvent = null) {
+        const container = document.getElementById('chatMessages');
+        if (!container) return;
+
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${role}`;
+
+        if (emotionalEvent) {
+            messageDiv.classList.add(emotionalEvent);
+        }
+
+        messageDiv.innerHTML = `
+            <div class="message-bubble">
+                <div class="message-label">${role === 'patient' ? 'Patient' : 'You'}</div>
+                <div class="message-content">${content}</div>
+            </div>
+        `;
+
+        container.appendChild(messageDiv);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    showTypingIndicator() {
+        const container = document.getElementById('chatMessages');
+        if (!container) return;
+
+        const indicator = document.createElement('div');
+        indicator.className = 'message patient typing-message';
+        indicator.innerHTML = `
+            <div class="message-bubble">
+                <div class="typing-indicator">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        `;
+        container.appendChild(indicator);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    hideTypingIndicator() {
+        const indicator = document.querySelector('.typing-message');
+        if (indicator) indicator.remove();
+    }
+
+    showHint() {
+        if (!this.currentHints || this.currentHints.length === 0) {
+            this.showToast('info', 'No Hints Available', 'This case doesn\'t have hints yet');
+            return;
+        }
+
+        if (this.hintsUsed >= this.currentHints.length) {
+            this.showToast('info', 'All Hints Used', `You've seen all ${this.currentHints.length} hints for this case`);
+            return;
+        }
+
+        const hint = this.currentHints[this.hintsUsed];
+        this.hintsUsed++;
+
+        // Add hint as a special message
+        const container = document.getElementById('chatMessages');
+        if (!container) return;
+
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'message hint';
+        messageDiv.innerHTML = `
+            <div class="message-bubble">
+                <div class="message-label">💡 Hint ${this.hintsUsed}/${this.currentHints.length}</div>
+                <div class="message-content">${hint}</div>
+            </div>
+        `;
+
+        container.appendChild(messageDiv);
+        container.scrollTop = container.scrollHeight;
+
+        this.showToast('info', 'Hint Revealed', `${this.currentHints.length - this.hintsUsed} hints remaining`);
+    }
+
+    // ================================
+    // TIMER
+    // ================================
+    startTimer() {
+        this.startTime = Date.now();
+        this.timerInterval = setInterval(() => {
+            const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            const timerEl = document.getElementById('timer');
+            if (timerEl) {
+                timerEl.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            }
+        }, 1000);
+    }
+
+    stopTimer() {
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
+    }
+
+    // ================================
+    // DEBUG
+    // ================================
+    toggleDebug() {
+        this.debugMode = !this.debugMode;
+        const panel = document.getElementById('debugPanel');
+        if (panel) panel.classList.toggle('hidden', !this.debugMode);
+
+        if (this.debugMode && this.sessionId) {
+            this.fetchAndShowState();
+        }
+    }
+
+    async fetchAndShowState() {
+        try {
+            const response = await fetch(`/api/session/${this.sessionId}/state`);
+            const state = await response.json();
+            this.updateDebug({ state });
+        } catch (error) {
+            console.error('Failed to fetch state:', error);
+        }
+    }
+
+    updateDebug(data) {
+        const content = document.getElementById('debugContent');
+        if (content) {
+            content.innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+        }
+    }
+
+    // ================================
+    // END ENCOUNTER & FEEDBACK
+    // ================================
+    async endEncounter() {
+        this.stopTimer();
+
+        // Fetch final state for feedback
+        let finalState = null;
+        try {
+            const response = await fetch(`/api/session/${this.sessionId}/state`);
+            finalState = await response.json();
+        } catch (e) {
+            console.error('Failed to fetch final state:', e);
+        }
+
+        // Calculate performance
+        const performance = this.calculatePerformance(finalState);
+
+        // Update debrief metrics
+        const finalTurns = document.getElementById('finalTurns');
+        const finalSymptoms = document.getElementById('finalSymptoms');
+        const finalTrust = document.getElementById('finalTrust');
+        if (finalTurns) finalTurns.textContent = this.turnCount;
+        if (finalSymptoms) finalSymptoms.textContent = this.symptomsFound;
+        if (finalTrust) finalTrust.textContent = Math.round(this.currentTrust * 100) + '%';
+
+        // Set grade
+        if (this.settings.showGrade) {
+            this.setGrade(performance.grade);
+        }
+
+        // Generate feedback
+        this.generateFeedback(performance, finalState);
+
+        // Show state reveal if in debrief mode
+        if (this.settings.stateVisibility === 'debrief') {
+            this.showStateReveal();
+        }
+
+        // Show timeline if enabled
+        const trustTrajectory = document.getElementById('trustTrajectory');
+        if (trustTrajectory) {
+            trustTrajectory.style.display = this.settings.showTimeline ? 'block' : 'none';
+        }
+
+        // Show nav tabs again
+        const navTabs = document.getElementById('navTabs');
+        if (navTabs) navTabs.style.display = 'flex';
+
+        this.showScreen('debriefScreen');
+        setTimeout(() => this.renderTrustChart(), 100);
+    }
+
+    calculatePerformance(finalState) {
+        const totalSymptoms = finalState?.clinical?.total_symptoms || 7;
+        const disclosedPercent = this.symptomsFound / totalSymptoms;
+        const finalTrust = this.currentTrust;
+        const avgTrust = this.trustHistory.reduce((a, b) => a + b, 0) / this.trustHistory.length;
+        const efficiency = Math.max(0, 1 - (this.turnCount / 20));
+
+        // Weighted score
+        const score = (disclosedPercent * 0.4) + (finalTrust * 0.3) + (avgTrust * 0.2) + (efficiency * 0.1);
+
+        let grade;
+        if (score >= 0.9) grade = 'A+';
+        else if (score >= 0.85) grade = 'A';
+        else if (score >= 0.8) grade = 'A-';
+        else if (score >= 0.75) grade = 'B+';
+        else if (score >= 0.7) grade = 'B';
+        else if (score >= 0.65) grade = 'B-';
+        else if (score >= 0.6) grade = 'C+';
+        else if (score >= 0.55) grade = 'C';
+        else if (score >= 0.5) grade = 'C-';
+        else grade = 'D';
+
+        return { score, grade, disclosedPercent, finalTrust, avgTrust, efficiency, totalSymptoms };
+    }
+
+    setGrade(grade) {
+        const gradeEl = document.getElementById('performanceGrade');
+        if (!gradeEl) return;
+
+        const letterEl = gradeEl.querySelector('.grade-letter');
+        if (letterEl) letterEl.textContent = grade;
+
+        // Color based on grade
+        const colors = {
+            'A+': '#10b981', 'A': '#10b981', 'A-': '#10b981',
+            'B+': '#3b82f6', 'B': '#3b82f6', 'B-': '#3b82f6',
+            'C+': '#f59e0b', 'C': '#f59e0b', 'C-': '#f59e0b',
+            'D': '#ef4444',
+        };
+        gradeEl.style.background = `linear-gradient(135deg, ${colors[grade] || '#64748b'}, ${colors[grade] || '#64748b'}dd)`;
+    }
+
+    generateFeedback(performance, finalState) {
+        const strengths = [];
+        const improvements = [];
+        const missed = [];
+
+        // Analyze strengths
+        if (performance.finalTrust >= 0.7) {
+            strengths.push('Excellent rapport - patient felt heard');
+        }
+        if (performance.disclosedPercent >= 0.6) {
+            strengths.push('Gathered comprehensive history');
+        }
+        if (this.turnCount <= 10 && this.symptomsFound >= 3) {
+            strengths.push('Efficient questioning technique');
+        }
+        if (this.frustrationHistory.every(f => f < 0.4)) {
+            strengths.push('Avoided patient frustration');
+        }
+
+        // Analyze improvements
+        if (performance.finalTrust < 0.5) {
+            improvements.push('Build more rapport early in encounter');
+        }
+        if (performance.disclosedPercent < 0.5) {
+            improvements.push('Use open-ended questions to elicit more symptoms');
+        }
+        if (this.frustrationHistory.some(f => f > 0.5)) {
+            improvements.push('Watch for signs of patient frustration');
+        }
+
+        // Missed symptoms
+        if (this.settings.showMissed) {
+            const disclosed = finalState?.clinical?.disclosed_symptoms || [];
+            const knownSymptoms = ['vertigo', 'dysphagia', 'ataxia', 'facial_numbness', 'nausea', 'hoarseness'];
+            knownSymptoms.forEach(s => {
+                if (!disclosed.includes(s)) {
+                    missed.push(s.replace(/_/g, ' '));
+                }
+            });
+        }
+
+        // Update UI
+        const strengthsList = document.getElementById('strengthsList');
+        const improvementsList = document.getElementById('improvementsList');
+        const missedList = document.getElementById('missedList');
+
+        if (strengthsList) {
+            strengthsList.innerHTML = strengths.length > 0
+                ? strengths.map(s => `<li>${s}</li>`).join('')
+                : '<li>Keep practicing!</li>';
+        }
+
+        if (improvementsList) {
+            improvementsList.innerHTML = improvements.length > 0
+                ? improvements.map(s => `<li>${s}</li>`).join('')
+                : '<li>Great work!</li>';
+        }
+
+        if (missedList) {
+            const missedCard = document.querySelector('.feedback-card.missed');
+            if (this.settings.showMissed && missed.length > 0) {
+                missedList.innerHTML = missed.map(s => `<li>${s}</li>`).join('');
+                if (missedCard) missedCard.style.display = 'block';
+            } else if (missedCard) {
+                missedCard.style.display = 'none';
+            }
+        }
+    }
+
+    showStateReveal() {
+        const reveal = document.getElementById('stateReveal');
+        const timeline = document.getElementById('stateTimeline');
+        if (!reveal || !timeline) return;
+
+        reveal.classList.remove('hidden');
+
+        const events = this.stateChangesLog.slice(0, 6).map(log => {
+            const trustDelta = log.changes?.trust?.delta || 0;
+            const deltaClass = trustDelta >= 0 ? 'positive' : 'negative';
+            const deltaText = trustDelta >= 0 ? `+${(trustDelta * 100).toFixed(0)}%` : `${(trustDelta * 100).toFixed(0)}%`;
+
+            return `
+                <div class="state-event">
+                    <span class="state-event-turn">Turn ${log.turn}</span>
+                    <span class="state-event-content">${log.question}...</span>
+                    <span class="state-event-delta ${deltaClass}">${deltaText}</span>
+                </div>
+            `;
+        }).join('');
+
+        timeline.innerHTML = events || '<p>No state changes recorded.</p>';
+    }
+
+    // ================================
+    // NAVIGATION
+    // ================================
+    showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+        const screen = document.getElementById(screenId);
+        if (screen) screen.classList.remove('hidden');
+    }
+
+    resetToHome() {
+        this.sessionId = null;
+        this.currentCase = null;
+        this.turnCount = 0;
+        this.symptomsFound = 0;
+        this.currentTrust = 0.5;
+        this.currentFrustration = 0.0;
+        this.trustHistory = [0.5];
+        this.frustrationHistory = [0.0];
+        this.stateChangesLog = [];
+        this.stopTimer();
+
+        // Reset UI elements
+        const chatMessages = document.getElementById('chatMessages');
+        const turnCount = document.getElementById('turnCount');
+        const symptomsDiscovered = document.getElementById('symptomsDiscovered');
+        const timer = document.getElementById('timer');
+
+        if (chatMessages) chatMessages.innerHTML = '';
+        if (turnCount) turnCount.textContent = '0';
+        if (symptomsDiscovered) symptomsDiscovered.textContent = '0';
+        if (timer) timer.textContent = '00:00';
+
+        this.updateTrustGauge(0.5);
+        this.updateFrustrationGauge(0.0);
+
+        // Reset state reveal
+        document.getElementById('stateReveal')?.classList.add('hidden');
+
+        // Show nav tabs
+        const navTabs = document.getElementById('navTabs');
+        if (navTabs) navTabs.style.display = 'flex';
+
+        // Activate Cases tab
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.querySelector('.nav-tab[data-screen="caseSelectionScreen"]')?.classList.add('active');
+
+        this.showScreen('caseSelectionScreen');
+    }
+
+    async showTranscript() {
+        try {
+            const response = await fetch(`/api/session/${this.sessionId}/transcript`);
+            const data = await response.json();
+
+            const transcriptHtml = data.transcript.map(t =>
+                `<p><strong>${t.role}:</strong> ${t.content}</p>`
+            ).join('');
+
+            const newWindow = window.open('', 'Transcript', 'width=600,height=800');
+            newWindow.document.write(`
+                <html>
+                <head>
+                    <title>Encounter Transcript</title>
+                    <style>
+                        body { font-family: 'Inter', system-ui; padding: 2rem; max-width: 600px; margin: 0 auto; background: #0a0f1a; color: #f1f5f9; }
+                        h1 { color: #4ade80; }
+                        p { margin-bottom: 1em; line-height: 1.6; }
+                        strong { text-transform: capitalize; color: #94a3b8; }
+                    </style>
+                </head>
+                <body>
+                    <h1>📋 Encounter Transcript</h1>
+                    <p><strong>Case:</strong> ${data.case_id}</p>
+                    <p><strong>Diagnosis:</strong> ${data.diagnosis}</p>
+                    <hr style="border-color: #334155; margin: 2rem 0;">
+                    ${transcriptHtml}
+                </body>
+                </html>
+            `);
+        } catch (error) {
+            console.error('Failed to get transcript:', error);
+            this.showToast('error', 'Error', 'Failed to load transcript');
+        }
+    }
+
+    getInitials(name) {
+        return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    }
+
+    renderTrustChart() {
+        const canvas = document.getElementById('trustChart');
+        if (!canvas) return;
+
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width = canvas.offsetWidth;
+        const height = canvas.height = 150;
+
+        ctx.clearRect(0, 0, width, height);
+
+        if (this.trustHistory.length < 2) return;
+
+        // Draw grid
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.2)';
+        ctx.lineWidth = 1;
+        for (let y = 0; y <= height; y += height / 4) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(width, y);
+            ctx.stroke();
+        }
+
+        // Draw gradient fill
+        const gradient = ctx.createLinearGradient(0, 0, 0, height);
+        gradient.addColorStop(0, 'rgba(74, 222, 128, 0.3)');
+        gradient.addColorStop(1, 'rgba(74, 222, 128, 0)');
+
+        ctx.beginPath();
+        const stepX = width / (this.trustHistory.length - 1);
+        this.trustHistory.forEach((trust, i) => {
+            const x = i * stepX;
+            const y = height - (trust * height);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.lineTo(width, height);
+        ctx.lineTo(0, height);
+        ctx.closePath();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        // Draw line
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        this.trustHistory.forEach((trust, i) => {
+            const x = i * stepX;
+            const y = height - (trust * height);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // Draw points
+        ctx.fillStyle = '#4ade80';
+        this.trustHistory.forEach((trust, i) => {
+            const x = i * stepX;
+            const y = height - (trust * height);
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+
+    // ================================
+    // VOICE RECORDING
+    // ================================
+    async startRecording() {
+        if (!this.settings.enableMic || this.isRecording) return;
+
+        const micButton = document.getElementById('micButton');
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+            const options = { mimeType: 'audio/webm;codecs=opus' };
+            if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                options.mimeType = 'audio/mp4';
+            }
+
+            this.mediaRecorder = new MediaRecorder(stream, options);
+            this.audioChunks = [];
+
+            this.mediaRecorder.ondataavailable = (event) => {
+                if (event.data.size > 0) {
+                    this.audioChunks.push(event.data);
+                }
+            };
+
+            this.mediaRecorder.onstop = async () => {
+                stream.getTracks().forEach(track => track.stop());
+                const audioBlob = new Blob(this.audioChunks, { type: options.mimeType });
+                await this.transcribeAudio(audioBlob);
+            };
+
+            this.mediaRecorder.start();
+            this.isRecording = true;
+            if (micButton) {
+                micButton.classList.add('recording');
+                micButton.title = 'Release to stop';
+            }
+
+        } catch (error) {
+            console.error('Failed to start recording:', error);
+            this.showToast('error', 'Microphone Error', 'Could not access microphone');
+        }
+    }
+
+    stopRecording() {
+        if (!this.isRecording || !this.mediaRecorder) return;
+
+        const micButton = document.getElementById('micButton');
+        this.mediaRecorder.stop();
+        this.isRecording = false;
+        if (micButton) {
+            micButton.classList.remove('recording');
+            micButton.classList.add('transcribing');
+            micButton.title = 'Transcribing...';
+        }
+    }
+
+    async transcribeAudio(audioBlob) {
+        const micButton = document.getElementById('micButton');
+        const input = document.getElementById('messageInput');
+
+        try {
+            const formData = new FormData();
+            formData.append('audio', audioBlob, 'recording.webm');
+
+            const response = await fetch('/api/transcribe', {
+                method: 'POST',
+                body: formData,
+            });
+
+            const data = await response.json();
+
+            if (data.success && data.text) {
+                if (input) input.value = data.text;
+                if (this.settings.autoSend) {
+                    this.sendMessage();
+                }
+            } else {
+                this.showToast('error', 'Transcription Failed', data.error || 'Unknown error');
+            }
+
+        } catch (error) {
+            console.error('Transcription request failed:', error);
+            this.showToast('error', 'Error', 'Failed to transcribe audio');
+        } finally {
+            if (micButton) {
+                micButton.classList.remove('transcribing');
+                micButton.title = 'Hold to speak';
+            }
+        }
+    }
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    window.app = new NeuroSim();
+});

@@ -1,0 +1,146 @@
+{
+    "case_id": "brainstem_stroke_001",
+    "diagnosis": "Brainstem stroke (lateral medullary / Wallenberg syndrome)",
+    "localization": "lateral_medulla",
+    "display_category": "Acute Dizziness",
+    "display_presentation": "Middle-aged patient with sudden onset vertigo and swallowing difficulty",
+    "chief_complaint": "I got really dizzy this morning and I keep choking on my water",
+    "chief_complaint_variations": [
+        "The room won't stop spinning and I can't swallow right",
+        "I woke up and everything was spinning, now I feel off balance"
+    ],
+    "symptoms": [
+        {
+            "name": "vertigo",
+            "layperson_description": "The room is spinning, it's like being on a roller coaster that won't stop",
+            "medical_term": "vertigo",
+            "onset": "4 hours ago, sudden",
+            "severity": 0.9,
+            "localization_value": 0.7,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "dysphagia",
+            "layperson_description": "I choked on my water, and food feels like it goes down the wrong pipe",
+            "medical_term": "dysphagia",
+            "onset": "4 hours ago",
+            "severity": 0.7,
+            "localization_value": 0.9,
+            "requires_trust": 0.3,
+            "requires_specific_question": false
+        },
+        {
+            "name": "ataxia",
+            "layperson_description": "I'm walking like I'm drunk, I keep veering to the right",
+            "medical_term": "ataxia",
+            "onset": "4 hours ago",
+            "severity": 0.6,
+            "localization_value": 0.85,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "facial_numbness_ipsilateral",
+            "layperson_description": "The left side of my face is numb",
+            "medical_term": "ipsilateral facial sensory loss",
+            "onset": "4 hours ago",
+            "severity": 0.5,
+            "localization_value": 0.95,
+            "requires_trust": 0.5,
+            "requires_specific_question": true
+        },
+        {
+            "name": "body_numbness_contralateral",
+            "layperson_description": "My right arm and leg feel numb",
+            "medical_term": "contralateral body sensory loss",
+            "onset": "4 hours ago",
+            "severity": 0.4,
+            "localization_value": 0.95,
+            "requires_trust": 0.5,
+            "requires_specific_question": true
+        },
+        {
+            "name": "hoarseness",
+            "layperson_description": "My voice sounds weird, kind of scratchy",
+            "medical_term": "dysphonia",
+            "onset": "4 hours ago",
+            "severity": 0.3,
+            "localization_value": 0.8,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "nausea",
+            "layperson_description": "I feel like I'm going to throw up",
+            "medical_term": "nausea",
+            "onset": "4 hours ago",
+            "severity": 0.6,
+            "localization_value": 0.3,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        }
+    ],
+    "red_flags": [
+        "sudden_onset",
+        "crossed_sensory_findings",
+        "bulbar_symptoms",
+        "posterior_circulation"
+    ],
+    "persona": {
+        "name": "Patricia Davis",
+        "age": 58,
+        "gender": "female",
+        "occupation": "elementary school teacher",
+        "initial_trust": 0.6,
+        "health_literacy": 0.6,
+        "emotional_volatility": 0.3,
+        "defensiveness": 0.2,
+        "anxiety_baseline": 0.5,
+        "sdoh_stressors": [],
+        "support_system": "husband and two adult children",
+        "sensitive_topics": [
+            "stress_at_work"
+        ]
+    },
+    "expected_questions": [
+        "When exactly did the dizziness start?",
+        "Is the room spinning or do you feel unsteady?",
+        "Any numbness or tingling anywhere?",
+        "Any trouble with vision?",
+        "Any weakness anywhere?",
+        "Any headache?",
+        "Any change in your voice?",
+        "Any trouble walking?"
+    ],
+    "key_findings": [
+        "Sudden onset vertigo",
+        "Dysphagia",
+        "Ipsilateral facial numbness",
+        "Contralateral body numbness",
+        "Ataxia to one side"
+    ],
+    "difficulty": 7,
+    "hints": [
+        "Posterior circulation strokes often present with dizziness - ask about onset timing",
+        "Crossed sensory findings are highly localizing - ask about numbness everywhere",
+        "Bulbar symptoms like swallowing difficulty are concerning",
+        "Ask about any associated symptoms that started at the same time"
+    ],
+    "briefing": {
+        "setting": "Emergency Department",
+        "vitals": {
+            "bp": "165/95 mmHg",
+            "hr": "78 bpm",
+            "rr": "16/min",
+            "temp": "36.7°C",
+            "o2_sat": "98% RA"
+        },
+        "instructions": [
+            "Take a focused neurological history",
+            "Identify timing and nature of symptom onset",
+            "Assess for posterior circulation stroke symptoms",
+            "Determine vascular risk factors"
+        ]
+    }
+}

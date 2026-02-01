@@ -1,0 +1,147 @@
+{
+    "case_id": "guillain_barre",
+    "diagnosis": "Guillain-Barré Syndrome",
+    "localization": "peripheral_nerves",
+    "display_category": "Progressive Weakness",
+    "display_presentation": "Patient with ascending weakness over days",
+    "chief_complaint": "My legs have been getting weaker over the past few days, now it's in my arms too",
+    "chief_complaint_variations": [
+        "I started feeling tingly in my feet last week and now I can barely walk",
+        "My legs feel like jelly and it's getting worse every day"
+    ],
+    "symptoms": [
+        {
+            "name": "ascending_weakness",
+            "layperson_description": "It started in my feet, then legs, now my arms feel weak too",
+            "medical_term": "ascending paralysis",
+            "onset": "started 5 days ago, progressive",
+            "severity": 0.85,
+            "localization_value": 0.95,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "paresthesias",
+            "layperson_description": "My hands and feet have been tingling and numb",
+            "medical_term": "distal paresthesias",
+            "onset": "started before weakness",
+            "severity": 0.6,
+            "localization_value": 0.8,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "areflexia",
+            "layperson_description": "The doctor at urgent care said my reflexes were gone",
+            "medical_term": "areflexia",
+            "onset": "noted 2 days ago",
+            "severity": 0.7,
+            "localization_value": 0.95,
+            "requires_trust": 0.3,
+            "requires_specific_question": true
+        },
+        {
+            "name": "back_pain",
+            "layperson_description": "My lower back has been aching terribly",
+            "medical_term": "back pain",
+            "onset": "started with weakness",
+            "severity": 0.5,
+            "localization_value": 0.6,
+            "requires_trust": 0.2,
+            "requires_specific_question": true
+        },
+        {
+            "name": "facial_weakness_bilateral",
+            "layperson_description": "My face feels weak on both sides now",
+            "medical_term": "bilateral facial weakness",
+            "onset": "started today",
+            "severity": 0.7,
+            "localization_value": 0.9,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "difficulty_breathing",
+            "layperson_description": "I've noticed it's a bit harder to take a deep breath",
+            "medical_term": "respiratory muscle weakness",
+            "onset": "noticed today",
+            "severity": 0.9,
+            "localization_value": 0.95,
+            "requires_trust": 0.5,
+            "requires_specific_question": true
+        },
+        {
+            "name": "preceding_illness",
+            "layperson_description": "I had a stomach bug about 2 weeks ago",
+            "medical_term": "antecedent infection",
+            "onset": "2 weeks prior",
+            "severity": 0.3,
+            "localization_value": 0.9,
+            "requires_trust": 0.3,
+            "requires_specific_question": true
+        }
+    ],
+    "red_flags": [
+        "rapid_progression",
+        "ascending_pattern",
+        "respiratory_involvement",
+        "areflexia",
+        "bilateral_symmetric"
+    ],
+    "persona": {
+        "name": "Robert Johnson",
+        "age": 45,
+        "gender": "male",
+        "occupation": "construction foreman",
+        "initial_trust": 0.5,
+        "health_literacy": 0.45,
+        "emotional_volatility": 0.35,
+        "defensiveness": 0.4,
+        "anxiety_baseline": 0.55,
+        "sdoh_stressors": [
+            "worried_about_work",
+            "physical_job"
+        ],
+        "support_system": "wife and two teenage kids",
+        "sensitive_topics": [
+            "appearing_weak"
+        ]
+    },
+    "expected_questions": [
+        "Were you sick recently, before this started?",
+        "Is the weakness getting worse?",
+        "Any trouble breathing?",
+        "Any difficulty swallowing?",
+        "Any bowel or bladder problems?",
+        "Is it the same on both sides?"
+    ],
+    "key_findings": [
+        "Ascending weakness pattern",
+        "Areflexia",
+        "Preceding GI illness",
+        "Respiratory involvement"
+    ],
+    "difficulty": 7,
+    "hints": [
+        "Ask about any illness in the weeks before symptoms started",
+        "The pattern of progression is key - is it ascending?",
+        "Breathing difficulties are a red flag for respiratory failure",
+        "Symmetric involvement is typical"
+    ],
+    "briefing": {
+        "setting": "Emergency Department",
+        "vitals": {
+            "bp": "132/78 mmHg",
+            "hr": "88 bpm",
+            "rr": "20/min",
+            "temp": "36.7°C",
+            "o2_sat": "96% RA"
+        },
+        "instructions": [
+            "Track the pattern of weakness progression",
+            "Inquire about preceding infections",
+            "Assess respiratory function",
+            "Evaluate for signs of autonomic dysfunction"
+        ]
+    }
+}

@@ -1,0 +1,134 @@
+{
+    "case_id": "myasthenia_gravis",
+    "diagnosis": "Myasthenia Gravis",
+    "localization": "neuromuscular_junction",
+    "display_category": "Progressive Weakness",
+    "display_presentation": "Patient with fluctuating weakness and double vision",
+    "chief_complaint": "My eyelids keep drooping and I'm seeing double by the end of the day",
+    "chief_complaint_variations": [
+        "I get so weak by evening, especially my arms when I brush my hair",
+        "My eyes look funny and I can't hold my head up after a while"
+    ],
+    "symptoms": [
+        {
+            "name": "ptosis_fatigable",
+            "layperson_description": "My eyelids droop more and more as the day goes on",
+            "medical_term": "fatigable ptosis",
+            "onset": "started 3 months ago, progressive",
+            "severity": 0.7,
+            "localization_value": 0.9,
+            "requires_trust": 0.2,
+            "requires_specific_question": false
+        },
+        {
+            "name": "diplopia_fatigable",
+            "layperson_description": "I see double especially when I'm tired or reading",
+            "medical_term": "fatigable diplopia",
+            "onset": "2 months ago",
+            "severity": 0.6,
+            "localization_value": 0.85,
+            "requires_trust": 0.3,
+            "requires_specific_question": false
+        },
+        {
+            "name": "proximal_weakness",
+            "layperson_description": "It's hard to lift my arms to wash my hair, especially after a while",
+            "medical_term": "fatigable proximal weakness",
+            "onset": "6 weeks ago",
+            "severity": 0.6,
+            "localization_value": 0.8,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "dysphagia_fatigable",
+            "layperson_description": "Chewing gets hard after a few bites, my jaw gets tired",
+            "medical_term": "fatigable bulbar weakness",
+            "onset": "4 weeks ago",
+            "severity": 0.5,
+            "localization_value": 0.85,
+            "requires_trust": 0.5,
+            "requires_specific_question": true
+        },
+        {
+            "name": "voice_fatigue",
+            "layperson_description": "My voice gets quiet and nasal if I talk too long",
+            "medical_term": "fatigable dysphonia",
+            "onset": "3 weeks ago",
+            "severity": 0.4,
+            "localization_value": 0.8,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "improvement_with_rest",
+            "layperson_description": "If I take a nap, everything feels better",
+            "medical_term": "symptoms improve with rest",
+            "onset": "noticed pattern 1 month ago",
+            "severity": 0.3,
+            "localization_value": 0.95,
+            "requires_trust": 0.3,
+            "requires_specific_question": true
+        }
+    ],
+    "red_flags": [
+        "fatigable_weakness",
+        "bulbar_involvement",
+        "respiratory_risk",
+        "ocular_symptoms"
+    ],
+    "persona": {
+        "name": "Maria Santos",
+        "age": 34,
+        "gender": "female",
+        "occupation": "elementary school teacher",
+        "initial_trust": 0.55,
+        "health_literacy": 0.6,
+        "emotional_volatility": 0.4,
+        "defensiveness": 0.3,
+        "anxiety_baseline": 0.5,
+        "sdoh_stressors": [
+            "worried_about_job"
+        ],
+        "support_system": "husband and mother",
+        "sensitive_topics": [
+            "being_believed"
+        ]
+    },
+    "expected_questions": [
+        "Do symptoms get worse as the day goes on?",
+        "Do they improve with rest?",
+        "Any trouble breathing?",
+        "Any difficulty swallowing?",
+        "Any family history of autoimmune disease?"
+    ],
+    "key_findings": [
+        "Fatigable ptosis",
+        "Diplopia worse with fatigue",
+        "Proximal weakness pattern",
+        "Improvement with rest"
+    ],
+    "difficulty": 7,
+    "hints": [
+        "The pattern of symptoms over the day is critical",
+        "Ask about what makes symptoms better or worse",
+        "Bulbar symptoms suggest more severe disease",
+        "Breathing difficulties would be concerning"
+    ],
+    "briefing": {
+        "setting": "Outpatient Neurology Clinic",
+        "vitals": {
+            "bp": "118/74 mmHg",
+            "hr": "72 bpm",
+            "rr": "14/min",
+            "temp": "36.4°C",
+            "o2_sat": "99% RA"
+        },
+        "instructions": [
+            "Explore the fluctuating nature of symptoms",
+            "Document diurnal variation",
+            "Assess for bulbar involvement",
+            "Rule out respiratory muscle weakness"
+        ]
+    }
+}
