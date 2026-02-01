@@ -114,9 +114,3 @@ pytest tests/test_state.py -v
 | `/api/session/turn` | POST | Process trainee utterance |
 | `/api/session/{id}/state` | GET | Get current state (debug) |
 | `/api/session/{id}/transcript` | GET | Export transcript |
-
-## Hypothesis
-
-> Enforcing a persistent patient state—tracking trust, emotional reactivity, and information withholding—produces more realistic encounters, lower apparent diagnostic performance, and greater variance between novice and expert trainees compared to static LLM SP simulations.
-
-This is falsifiable. That's why it's good.
