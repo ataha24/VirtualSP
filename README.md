@@ -13,9 +13,7 @@ The system separates:
 - What the patient is **willing to disclose** (gated by trust)
 - How that changes based on **clinician behavior** (deterministic state machine)
 
-## Quick Start
 
-## Quick Start
 
 **Prerequisites**: Python 3.9+, OpenAI API Key.
 
