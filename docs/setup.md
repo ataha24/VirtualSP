@@ -7,16 +7,36 @@
 
 ## Installation
 
+### Quick Start (Recommended)
+
 1.  **Clone the repository**:
     ```bash
-    git clone https://github.com/yourusername/BMDS2026.git
-    cd BMDS2026
+    git clone https://github.com/ataha24/VirtualSP.git
+    cd VirtualSP
+    ```
+
+2.  **Run the startup script**:
+    ```bash
+    ./run.sh
+    ```
+    This script automatically creates a virtual environment, installs dependencies, sets up your `.env` file, and starts the server.
+
+---
+
+### Manual Setup (Advanced)
+
+If you prefer to set everything up manually:
+
+1.  **Clone the repository**:
+    ```bash
+    git clone https://github.com/ataha24/VirtualSP.git
+    cd VirtualSP
     ```
 
 2.  **Create a virtual environment**:
     ```bash
-    python -m venv venv
-    source venv/bin/activate  # On Windows: venv\\Scripts\\activate
+    python3 -m venv venv
+    source venv/bin/activate  # On Windows: venv\Scripts\activate
     ```
 
 3.  **Install dependencies**:
@@ -39,6 +59,10 @@
 Start the development server:
 
 ```bash
+# Using the startup script
+./run.sh
+
+# OR manual command
 python -m uvicorn src.api.main:app --reload
 ```
 
