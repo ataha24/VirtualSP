@@ -20,6 +20,8 @@ The system separates:
 ./run.sh
 
 # Open http://localhost:8000
+
+> For Windows, troubleshooting, or manual setup, see the **[Detailed Setup Guide](docs/setup.md)**.
 ```
 
 ## System Architecture
