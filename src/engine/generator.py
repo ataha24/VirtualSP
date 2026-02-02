@@ -225,7 +225,7 @@ Describe them naturally in your own words based on your health literacy level.""
                 return response["message"]["content"].strip()
             elif self.provider == "openai":
                 response = await self.llm_client.chat.completions.create(
-                    model="gpt-4-turbo-preview",
+                    model="gpt-4o-mini",
                     messages=[{"role": "user", "content": prompt}],
                     temperature=0.7,
                     max_tokens=300,

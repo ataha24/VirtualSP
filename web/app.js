@@ -39,6 +39,7 @@ class NeuroSim {
             showTimeline: true,
             enableMic: true,
             autoSend: false,
+            llmProvider: 'ollama',     // 'ollama' | 'openai' | 'anthropic' | 'none'
         };
 
         // Neurology-focused case metadata
@@ -145,6 +146,10 @@ class NeuroSim {
         this.setToggle('showTimeline', this.settings.showTimeline);
         this.setToggle('enableMic', this.settings.enableMic);
         this.setToggle('autoSend', this.settings.autoSend);
+
+        // LLM provider select
+        const providerSelect = document.getElementById('llmProviderSelect');
+        if (providerSelect) providerSelect.value = this.settings.llmProvider || 'ollama';
     }
 
     setSliderValue(id, value) {
@@ -177,6 +182,10 @@ class NeuroSim {
         this.settings.showTimeline = document.getElementById('showTimeline')?.checked ?? true;
         this.settings.enableMic = document.getElementById('enableMic')?.checked ?? true;
         this.settings.autoSend = document.getElementById('autoSend')?.checked ?? false;
+
+        // LLM provider
+        const providerSelect = document.getElementById('llmProviderSelect');
+        if (providerSelect) this.settings.llmProvider = providerSelect.value;
     }
 
     // ================================
@@ -346,6 +355,14 @@ class NeuroSim {
         this.casesData = {};
         cases.forEach(c => this.casesData[c.case_id] = c);
 
+        // Update case count in hero stats
+        const caseCountEl = document.getElementById('caseCount');
+        if (caseCountEl) {
+            caseCountEl.textContent = cases.length;
+        } else {
+            console.warn('caseCount element not found');
+        }
+
         container.innerHTML = cases.map(c => {
             // Use display info from case JSON (vague descriptions)
             const displayCategory = c.display_category || 'Clinical Case';
@@ -459,6 +476,11 @@ class NeuroSim {
                 case_id: caseId,
                 difficulty: this.settings.difficulty,
             };
+
+            // Attach provider override if user selected one (and not 'none')
+            if (this.settings.llmProvider && this.settings.llmProvider !== 'none') {
+                requestBody.provider = this.settings.llmProvider;
+            }
 
             // Apply variance randomization
             if (this.settings.trustVariance > 0) {

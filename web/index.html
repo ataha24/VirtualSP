@@ -58,7 +58,7 @@
                     </div>
                     <div class="hero-stats">
                         <div class="hero-stat">
-                            <span class="stat-number">9</span>
+                            <span class="stat-number" id="caseCount">-</span>
                             <span class="stat-label">Cases</span>
                         </div>
                         <div class="hero-stat">
@@ -231,6 +231,23 @@
                                     <input type="checkbox" id="autoSend">
                                     <span class="toggle-switch"></span>
                                 </label>
+                            </div>
+                        </div>
+
+                        <!-- LLM Provider Card -->
+                        <div class="settings-card">
+                            <div class="card-header">
+                                <span class="card-icon">🤖</span>
+                                <h3>LLM Provider</h3>
+                            </div>
+                            <p class="card-subtitle">Select which model provider to use for patient responses</p>
+                            <div class="provider-select">
+                                <select id="llmProviderSelect" class="form-select">
+                                    <option value="ollama">Ollama (local)</option>
+                                    <option value="openai">OpenAI (cloud)</option>
+                                    <option value="anthropic">Anthropic (cloud)</option>
+                                    <option value="none">Fallback (heuristic)</option>
+                                </select>
                             </div>
                         </div>
                     </div>
