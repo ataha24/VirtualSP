@@ -45,6 +45,8 @@ sessions: Dict[str, dict] = {}
 class StartSessionRequest(BaseModel):
     case_id: str
     trainee_id: Optional[str] = "anonymous"
+    provider: Optional[str] = None
+    model: Optional[str] = None
 
 
 class StartSessionResponse(BaseModel):
@@ -133,6 +135,44 @@ def get_engine():
         _engine = DialogueEngine(classifier=classifier, generator=generator)
     
     return _engine
+
+
+def create_engine(provider: Optional[str] = None, model: Optional[str] = None):
+    """Create a new DialogueEngine instance using the same logic as get_engine but
+    without touching the global cached engine. This allows per-session provider overrides.
+    """
+    from ..classifiers.classifier import UtteranceClassifier
+    from ..engine.engine import DialogueEngine
+    from ..engine.generator import ResponseGenerator
+
+    provider = provider or os.getenv("DEFAULT_LLM_PROVIDER", "ollama")
+    llm_client = None
+    resolved_model = model or os.getenv("OLLAMA_MODEL", "llama3.2")
+
+    if provider == "ollama":
+        from ..engine.ollama_client import OllamaClient
+        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        llm_client = OllamaClient(base_url=base_url)
+    elif provider == "openai":
+        try:
+            import openai
+            llm_client = openai.AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+        except Exception:
+            llm_client = None
+    elif provider == "anthropic":
+        try:
+            import anthropic
+            llm_client = anthropic.AsyncAnthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+        except Exception:
+            llm_client = None
+
+    if not llm_client:
+        # Fall back to no-client (heuristic behaviour)
+        resolved_model = None
+
+    classifier = UtteranceClassifier(llm_client=llm_client, provider=provider, model=resolved_model)
+    generator = ResponseGenerator(llm_client=llm_client, provider=provider, model=resolved_model)
+    return DialogueEngine(classifier=classifier, generator=generator)
 
 
 def load_case(case_id: str):
@@ -263,8 +303,12 @@ async def start_session(request: StartSessionRequest):
     
     session_id = str(uuid.uuid4())[:8]
     
-    # Initialize engine with case
-    engine = get_engine()
+    # Initialize engine with case. If request provided a provider/model, create a per-session engine.
+    if request.provider:
+        engine = create_engine(provider=request.provider, model=request.model)
+    else:
+        engine = get_engine()
+
     state = engine.initialize_session(case)
     
     # Store session

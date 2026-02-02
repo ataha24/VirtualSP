@@ -670,6 +670,46 @@ body::before {
     margin-bottom: var(--space-4);
 }
 
+/* Form select styling to match app aesthetic */
+.form-select {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-default);
+    color: var(--text-primary);
+    font-size: var(--text-base);
+    border-radius: var(--radius-md);
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--text-tertiary) 50%),
+                      linear-gradient(135deg, var(--text-tertiary) 50%, transparent 50%);
+    background-position: calc(100% - 18px) calc(1em + 2px), calc(100% - 13px) calc(1em + 2px);
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+}
+
+.form-select:focus {
+    border-color: var(--neuro-primary);
+    box-shadow: 0 0 0 4px var(--success-glow);
+}
+
+/* Dropdown menu options styling */
+.form-select option {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+}
+
+.form-select option:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+}
+
+.form-select option:checked {
+    background: var(--neuro-primary);
+    color: var(--text-inverse);
+}
+
 /* Premium Slider */
 .slider-control {
     padding: var(--space-4) 0;
