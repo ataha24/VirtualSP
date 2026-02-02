@@ -54,6 +54,15 @@ If you prefer to set everything up manually:
     OPENAI_API_KEY=sk-your-key-here
     ```
 
+5.  **Free Local Whisper (Optional)**:
+    If you want to use the free, local version of Whisper instead of the paid API:
+    - **Do NOT** set `OPENAI_API_KEY` in your `.env`.
+    - Install the local whisper package:
+    ```bash
+    pip install openai-whisper
+    ```
+    - *Note: This will download the model (~500MB) on first run.*
+
 ## Running the Application
 
 Start the development server:
