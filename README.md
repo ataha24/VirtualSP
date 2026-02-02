@@ -1,4 +1,5 @@
 # VirtualSP: Stateful Consequence Modeling
+![Run Tests](https://github.com/ataha24/VirtualSP/actions/workflows/test.yml/badge.svg)
 
 > When Patients Remember: Enforcing Interpersonal Consequences in LLM-Based Clinical Simulations
 
