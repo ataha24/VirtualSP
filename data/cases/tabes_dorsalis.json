@@ -1,0 +1,140 @@
+{
+    "case_id": "tabes_dorsalis_001",
+    "diagnosis": "Tabes dorsalis (neurosyphilis)",
+    "localization": "dorsal_columns",
+    "display_category": "Sensory Ataxia",
+    "display_presentation": "Middle-aged patient with progressive gait instability and shooting leg pain",
+    "chief_complaint": "I feel unsteady when I walk, especially in the dark",
+    "chief_complaint_variations": [
+        "I have to look at my feet to know where they are",
+        "I keep losing my balance unless the lights are on",
+        "I get these sudden electric pains in my legs"
+    ],
+    "symptoms": [
+        {
+            "name": "sensory_ataxia",
+            "layperson_description": "I feel off balance and walk better when I can see my feet",
+            "medical_term": "sensory ataxia",
+            "onset": "gradual over several years",
+            "severity": 0.8,
+            "localization_value": 0.95,
+            "requires_trust": 0.4,
+            "requires_specific_question": false
+        },
+        {
+            "name": "loss_of_vibration_and_position_sense",
+            "layperson_description": "I can't tell where my legs are unless I look",
+            "medical_term": "loss of proprioception and vibration sense",
+            "onset": "slowly progressive",
+            "severity": 0.85,
+            "localization_value": 0.98,
+            "requires_trust": 0.6,
+            "requires_specific_question": true
+        },
+        {
+            "name": "lightning_pains",
+            "layperson_description": "I get sudden sharp, electric pains shooting down my legs",
+            "medical_term": "lancinating pains",
+            "onset": "intermittent over years",
+            "severity": 0.7,
+            "localization_value": 0.8,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "areflexia_lower_extremities",
+            "layperson_description": "Doctors say my knee reflexes are gone",
+            "medical_term": "loss of deep tendon reflexes",
+            "onset": "gradual",
+            "severity": 0.6,
+            "localization_value": 0.85,
+            "requires_trust": 0.7,
+            "requires_specific_question": true
+        },
+        {
+            "name": "bladder_dysfunction",
+            "layperson_description": "I sometimes can't tell when I need to pee",
+            "medical_term": "neurogenic bladder",
+            "onset": "past year",
+            "severity": 0.5,
+            "localization_value": 0.6,
+            "requires_trust": 0.6,
+            "requires_specific_question": true
+        },
+        {
+            "name": "visual_symptoms",
+            "layperson_description": "Bright lights bother me and my pupils don't react right",
+            "medical_term": "Argyll Robertson pupils",
+            "onset": "noticed on exam",
+            "severity": 0.4,
+            "localization_value": 0.7,
+            "requires_trust": 0.8,
+            "requires_specific_question": true
+        }
+    ],
+    "red_flags": [
+        "loss_of_proprioception",
+        "positive_romberg",
+        "lancinating_pains",
+        "areflexia",
+        "signs_of_neurosyphilis"
+    ],
+    "persona": {
+        "name": "Marcus Williams",
+        "age": 52,
+        "gender": "male",
+        "occupation": "warehouse supervisor",
+        "initial_trust": 0.55,
+        "health_literacy": 0.5,
+        "emotional_volatility": 0.4,
+        "defensiveness": 0.35,
+        "anxiety_baseline": 0.6,
+        "sdoh_stressors": [
+            "limited_healthcare_access",
+            "delayed_medical_care"
+        ],
+        "support_system": "partner and adult daughter",
+        "sensitive_topics": [
+            "sexual_history",
+            "stigmatized_diagnosis"
+        ]
+    },
+    "expected_questions": [
+        "Do you feel more unsteady in the dark?",
+        "Can you feel vibrations in your feet?",
+        "Do you have sharp or electric pains in your legs?",
+        "Any problems with bladder control?",
+        "Have you ever been treated for a sexually transmitted infection?",
+        "Have you noticed changes in your vision or pupils?"
+    ],
+    "key_findings": [
+        "Sensory ataxia with positive Romberg",
+        "Loss of vibration and position sense",
+        "Lower extremity areflexia",
+        "Lancinating leg pains",
+        "Signs of neurosyphilis"
+    ],
+    "difficulty": 8,
+    "hints": [
+        "Sensory ataxia worsens when visual input is removed",
+        "Dorsal column loss explains vibration and position deficits",
+        "Lightning pains are a classic historical clue",
+        "Always consider infectious causes of progressive myelopathy"
+    ],
+    "briefing": {
+        "setting": "Outpatient Neurology Clinic",
+        "vitals": {
+            "bp": "130/84 mmHg",
+            "hr": "78 bpm",
+            "rr": "16/min",
+            "temp": "36.6°C",
+            "o2_sat": "99% RA"
+        },
+        "instructions": [
+            "Distinguish sensory from cerebellar ataxia",
+            "Perform a focused sensory and reflex exam",
+            "Assess for autonomic dysfunction",
+            "Elicit risk factors for neurosyphilis"
+        ]
+    }
+}

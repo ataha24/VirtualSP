@@ -1,0 +1,139 @@
+{
+    "case_id": "friedreich_ataxia_001",
+    "diagnosis": "Friedreich ataxia",
+    "localization": "dorsal_columns",
+    "display_category": "Progressive Gait Disorder",
+    "display_presentation": "Teenager with gradually worsening balance and coordination",
+    "chief_complaint": "I've been getting more clumsy over the past few years and keep tripping",
+    "chief_complaint_variations": [
+        "I can't keep my balance like I used to",
+        "I've been walking weird and falling more often",
+        "My legs just don't seem to know where they are"
+    ],
+    "symptoms": [
+        {
+            "name": "progressive_gait_ataxia",
+            "layperson_description": "I walk like I'm drunk, even though I haven't been drinking",
+            "medical_term": "progressive gait ataxia",
+            "onset": "started around age 13, slowly progressive",
+            "severity": 0.8,
+            "localization_value": 0.9,
+            "requires_trust": 0.3,
+            "requires_specific_question": false
+        },
+        {
+            "name": "limb_incoordination",
+            "layperson_description": "I have trouble with buttons and handwriting",
+            "medical_term": "appendicular ataxia",
+            "onset": "began 1 year after gait issues",
+            "severity": 0.6,
+            "localization_value": 0.8,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "loss_of_vibration_and_position_sense",
+            "layperson_description": "I can't really tell where my feet are unless I look",
+            "medical_term": "proprioceptive sensory loss",
+            "onset": "gradual over several years",
+            "severity": 0.7,
+            "localization_value": 0.95,
+            "requires_trust": 0.6,
+            "requires_specific_question": true
+        },
+        {
+            "name": "dysarthria",
+            "layperson_description": "People say my speech sounds slurred",
+            "medical_term": "ataxic dysarthria",
+            "onset": "noticed over the past year",
+            "severity": 0.5,
+            "localization_value": 0.75,
+            "requires_trust": 0.3,
+            "requires_specific_question": true
+        },
+        {
+            "name": "areflexia_lower_extremities",
+            "layperson_description": "Doctors say my reflexes are weak in my legs",
+            "medical_term": "loss of deep tendon reflexes",
+            "onset": "gradual",
+            "severity": 0.6,
+            "localization_value": 0.9,
+            "requires_trust": 0.7,
+            "requires_specific_question": true
+        },
+        {
+            "name": "cardiac_symptoms",
+            "layperson_description": "I get short of breath faster than my friends",
+            "medical_term": "hypertrophic cardiomyopathy symptoms",
+            "onset": "past 6 months",
+            "severity": 0.4,
+            "localization_value": 0.4,
+            "requires_trust": 0.5,
+            "requires_specific_question": true
+        }
+    ],
+    "red_flags": [
+        "early_age_of_onset",
+        "progressive_neurologic_decline",
+        "loss_of_proprioception",
+        "associated_cardiomyopathy"
+    ],
+    "persona": {
+        "name": "Alex Thompson",
+        "age": 17,
+        "gender": "male",
+        "occupation": "high school student",
+        "initial_trust": 0.65,
+        "health_literacy": 0.45,
+        "emotional_volatility": 0.6,
+        "defensiveness": 0.2,
+        "anxiety_baseline": 0.7,
+        "sdoh_stressors": [
+            "school_performance",
+            "loss_of_sports_participation"
+        ],
+        "support_system": "parents and younger sister",
+        "sensitive_topics": [
+            "loss_of_independence",
+            "future_disability"
+        ]
+    },
+    "expected_questions": [
+        "When did you first notice problems with balance?",
+        "Has this been getting worse over time?",
+        "Any similar symptoms in your family?",
+        "Do you have trouble feeling vibrations or joint position?",
+        "Any heart problems or shortness of breath?",
+        "Have your reflexes ever been checked?"
+    ],
+    "key_findings": [
+        "Adolescent onset progressive ataxia",
+        "Loss of proprioception and vibration sense",
+        "Lower extremity areflexia",
+        "Dysarthria",
+        "Evidence of cardiomyopathy"
+    ],
+    "difficulty": 8,
+    "hints": [
+        "Age of onset is a major clue",
+        "Combination of cerebellar and sensory findings is key",
+        "Loss of reflexes helps distinguish from purely cerebellar disease",
+        "Ask about cardiac symptoms in hereditary ataxias"
+    ],
+    "briefing": {
+        "setting": "Outpatient Neurology Clinic",
+        "vitals": {
+            "bp": "112/68 mmHg",
+            "hr": "72 bpm",
+            "rr": "14/min",
+            "temp": "36.8°C",
+            "o2_sat": "99% RA"
+        },
+        "instructions": [
+            "Characterize the timeline of neurologic decline",
+            "Perform a focused cerebellar and sensory exam",
+            "Assess for systemic involvement",
+            "Consider hereditary and degenerative etiologies"
+        ]
+    }
+}
