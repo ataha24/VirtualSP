@@ -1,6 +1,6 @@
 # Contributing Guide
 
-Thank you for your interest in contributing to BMDS2026!
+Thank you for your interest in contributing to VirtualSP!
 
 ## Development Workflow
 
