@@ -1,0 +1,140 @@
+{
+    "case_id": "multiple_sclerosis_001",
+    "diagnosis": "Multiple sclerosis (relapsing-remitting)",
+    "localization": "cns_white_matter",
+    "display_category": "Episodic Neurologic Deficits",
+    "display_presentation": "Young adult with recurrent neurologic symptoms separated in time",
+    "chief_complaint": "My vision went blurry a few days ago, and this has happened before with other symptoms",
+    "chief_complaint_variations": [
+        "I lost vision in one eye and it hurts when I move it",
+        "I've had episodes where parts of my body go numb and then get better",
+        "These neurologic problems keep coming and going"
+    ],
+    "symptoms": [
+        {
+            "name": "optic_neuritis",
+            "layperson_description": "My vision in one eye is blurry and it hurts when I move my eye",
+            "medical_term": "optic neuritis",
+            "onset": "3 days ago, subacute",
+            "severity": 0.8,
+            "localization_value": 0.95,
+            "requires_trust": 0.3,
+            "requires_specific_question": false
+        },
+        {
+            "name": "sensory_loss_patchy",
+            "layperson_description": "Parts of my arm and leg feel numb or tingly",
+            "medical_term": "patchy sensory loss",
+            "onset": "episodes over past 2 years",
+            "severity": 0.6,
+            "localization_value": 0.7,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "motor_weakness",
+            "layperson_description": "Sometimes one leg feels weak and heavy",
+            "medical_term": "upper motor neuron weakness",
+            "onset": "intermittent episodes",
+            "severity": 0.6,
+            "localization_value": 0.7,
+            "requires_trust": 0.4,
+            "requires_specific_question": true
+        },
+        {
+            "name": "uhthoff_phenomenon",
+            "layperson_description": "My symptoms get worse when I'm hot or after exercise",
+            "medical_term": "Uhthoff phenomenon",
+            "onset": "noticed over past year",
+            "severity": 0.4,
+            "localization_value": 0.6,
+            "requires_trust": 0.5,
+            "requires_specific_question": true
+        },
+        {
+            "name": "urinary_urgency",
+            "layperson_description": "I sometimes feel a sudden need to urinate",
+            "medical_term": "neurogenic bladder symptoms",
+            "onset": "past 6 months",
+            "severity": 0.4,
+            "localization_value": 0.5,
+            "requires_trust": 0.5,
+            "requires_specific_question": true
+        },
+        {
+            "name": "fatigue",
+            "layperson_description": "I feel exhausted even when I haven't done much",
+            "medical_term": "central fatigue",
+            "onset": "chronic",
+            "severity": 0.5,
+            "localization_value": 0.3,
+            "requires_trust": 0.3,
+            "requires_specific_question": false
+        }
+    ],
+    "red_flags": [
+        "dissemination_in_time",
+        "dissemination_in_space",
+        "optic_neuritis",
+        "young_adult_onset",
+        "episodic_neurologic_deficits"
+    ],
+    "persona": {
+        "name": "Emily Carter",
+        "age": 29,
+        "gender": "female",
+        "occupation": "graduate student",
+        "initial_trust": 0.7,
+        "health_literacy": 0.7,
+        "emotional_volatility": 0.6,
+        "defensiveness": 0.2,
+        "anxiety_baseline": 0.75,
+        "sdoh_stressors": [
+            "academic_stress",
+            "uncertainty_about_future_health"
+        ],
+        "support_system": "partner and close friends",
+        "sensitive_topics": [
+            "chronic_disease",
+            "fertility_and_pregnancy"
+        ]
+    },
+    "expected_questions": [
+        "Have you had neurologic symptoms before that got better?",
+        "Did these symptoms happen at different times?",
+        "Has more than one part of your body been affected?",
+        "Any vision pain or color desaturation?",
+        "Do symptoms worsen with heat?",
+        "Any bladder or bowel changes?"
+    ],
+    "key_findings": [
+        "Subacute unilateral optic neuritis",
+        "Prior neurologic episodes with recovery",
+        "Multifocal CNS involvement",
+        "Heat sensitivity",
+        "Urinary urgency"
+    ],
+    "difficulty": 7,
+    "hints": [
+        "Think about dissemination in time and space",
+        "Optic neuritis is a classic presenting symptom",
+        "Heat sensitivity is a helpful historical clue",
+        "Young women are a high-risk population"
+    ],
+    "briefing": {
+        "setting": "Outpatient Neurology Clinic",
+        "vitals": {
+            "bp": "118/72 mmHg",
+            "hr": "74 bpm",
+            "rr": "14/min",
+            "temp": "36.7°C",
+            "o2_sat": "99% RA"
+        },
+        "instructions": [
+            "Establish a timeline of neurologic events",
+            "Identify multifocal CNS symptoms",
+            "Differentiate central from peripheral causes",
+            "Consider demyelinating disease"
+        ]
+    }
+}
