@@ -146,6 +146,21 @@
                 "type": "image",
                 "result_path": "/static/images/achr_ab_labs_1772850059382.png",
                 "description": "Strongly positive Acetylcholine Receptor (AChR) binding, blocking, and modulating antibodies, diagnostic for Myasthenia Gravis."
+            },
+            {
+                "name": "CBC",
+                "type": "text",
+                "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL"
+            },
+            {
+                "name": "BMP",
+                "type": "text",
+                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
+            },
+            {
+                "name": "AChR Antibodies",
+                "type": "text",
+                "result": "AChR Binding Ab: 2.5 nmol/L (High, Positive)\nAChR Blocking Ab: Positive"
             }
         ]
     },
