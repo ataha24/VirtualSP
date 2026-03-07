@@ -153,13 +153,9 @@
         "labs": [
             {
                 "name": "Complete Blood Count (CBC)",
-                "type": "text",
-                "result": "WBC 11.2 K/uL (Mild leukocytosis) | Hgb 13.5 g/dL | Plt 250 K/uL"
-            },
-            {
-                "name": "BMP",
-                "type": "text",
-                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
+                "type": "image",
+                "result_path": "/static/images/cbc_results.png",
+                "description": "Mild leukocytosis observed."
             }
         ]
     },

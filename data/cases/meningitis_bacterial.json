@@ -143,7 +143,14 @@
         ]
     },
     "available_studies": {
-        "imaging": [],
+        "imaging": [
+            {
+                "name": "CSF Gram Stain",
+                "type": "image",
+                "result_path": "/static/images/gram_stain_bacteria_1772850020627.png",
+                "description": "Numerous polymorphonuclear leukocytes and Gram-positive diplococci consistent with Streptococcus pneumoniae."
+            }
+        ],
         "labs": [
             {
                 "name": "CBC",

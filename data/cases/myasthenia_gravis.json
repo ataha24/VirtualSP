@@ -134,22 +134,18 @@
     "available_studies": {
         "imaging": [
             {
-                "name": "MRI Brain",
+                "name": "CT Chest (Without Contrast)",
                 "type": "image",
                 "result_path": "/static/images/normal_brain_mri_1772850094226.png",
-                "description": "MRI Brain performed to evaluate for thymoma. No thymic enlargement or anterior mediastinal mass is seen."
+                "description": "CT of the chest performed to evaluate for thymoma. No thymic enlargement or anterior mediastinal mass is seen."
             }
         ],
         "labs": [
             {
-                "name": "CBC",
-                "type": "text",
-                "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL"
-            },
-            {
-                "name": "BMP",
-                "type": "text",
-                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
+                "name": "AChR Antibody Panel",
+                "type": "image",
+                "result_path": "/static/images/achr_ab_labs_1772850059382.png",
+                "description": "Strongly positive Acetylcholine Receptor (AChR) binding, blocking, and modulating antibodies, diagnostic for Myasthenia Gravis."
             }
         ]
     },
