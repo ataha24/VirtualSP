@@ -131,10 +131,14 @@ def build_llm_client(provider: str, model: Optional[str] = None):
     resolved_model = model
 
     if provider == "ollama":
-        from ..engine.ollama_client import OllamaClient
-        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
         resolved_model = resolved_model or os.getenv("OLLAMA_MODEL", "llama3.2")
-        llm_client = OllamaClient(base_url=base_url)
+        try:
+            from ..engine.ollama_client import OllamaClient
+            base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+            llm_client = OllamaClient(base_url=base_url)
+        except ModuleNotFoundError:
+            # Merge-safe fallback: keep provider default but run without an LLM client.
+            llm_client = None
     elif provider == "openai":
         try:
             import openai
