@@ -749,23 +749,29 @@ class NeuroSim {
             messageDiv.classList.add(emotionalEvent);
         }
 
-        // Build RAG sources badge + popover for patient messages
+        // Build RAG sources badge + popover for patient messages (always shown)
         let ragHtml = '';
-        if (role === 'patient' && ragSources && ragSources.length > 0) {
-            const chunksHtml = ragSources.map((s, i) => `
-                <div class="rag-chunk">
-                    <div class="rag-chunk-header">
-                        <span class="rag-chunk-num">#${i + 1}</span>
-                        <span class="rag-chunk-source">${s.source || 'Source'}</span>
-                        <span class="rag-chunk-score">${(s.relevance * 100).toFixed(0)}%</span>
+        if (role === 'patient') {
+            const sources = ragSources || [];
+            const chunksHtml = sources.length > 0
+                ? sources.map((s, i) => `
+                    <div class="rag-chunk">
+                        <div class="rag-chunk-header">
+                            <span class="rag-chunk-num">#${i + 1}</span>
+                            <span class="rag-chunk-source">${s.source || 'Source'}</span>
+                            <span class="rag-chunk-score">${(s.relevance * 100).toFixed(0)}%</span>
+                        </div>
+                        <div class="rag-chunk-text">${s.content}</div>
                     </div>
-                    <div class="rag-chunk-text">${s.content}</div>
-                </div>
-            `).join('');
+                `).join('')
+                : '<div class="rag-no-sources">No relevant sources matched this turn.</div>';
+            const label = sources.length > 0
+                ? `📚 <span>${sources.length} source${sources.length > 1 ? 's' : ''}</span>`
+                : `📚 <span>no sources</span>`;
             ragHtml = `
                 <div class="rag-sources-wrapper">
-                    <button class="rag-sources-btn" aria-label="View RAG sources">
-                        📚 <span>${ragSources.length} source${ragSources.length > 1 ? 's' : ''}</span>
+                    <button class="rag-sources-btn${sources.length === 0 ? ' rag-sources-empty' : ''}" aria-label="View RAG sources">
+                        ${label}
                     </button>
                     <div class="rag-popover">
                         <div class="rag-popover-header">RAG Context Used</div>
@@ -783,8 +789,8 @@ class NeuroSim {
             </div>
         `;
 
-        // Toggle popover on button click
-        if (ragSources && ragSources.length > 0) {
+        // Toggle popover on button click (always active for patient messages)
+        if (role === 'patient') {
             const btn = messageDiv.querySelector('.rag-sources-btn');
             const popover = messageDiv.querySelector('.rag-popover');
             if (btn && popover) {
