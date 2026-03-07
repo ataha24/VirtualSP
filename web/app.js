@@ -858,10 +858,13 @@ class NeuroSim {
         if (role === 'system') label = 'System';
         if (role === 'hint') label = '💡 Hint';
 
+        // Strip leading/trailing quotes if present
+        const cleanContent = content.replace(/^["']|["']$/g, '');
+
         messageDiv.innerHTML = `
             <div class="message-label">${label}</div>
             <div class="message-bubble">
-                <div class="message-content">${content}</div>
+                <div class="message-content">${cleanContent}</div>
             </div>
         `;
 
