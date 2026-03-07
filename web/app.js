@@ -39,7 +39,7 @@ class NeuroSim {
             showTimeline: true,
             enableMic: true,
             autoSend: false,
-            llmProvider: 'ollama',     // 'ollama' | 'openai' | 'anthropic' | 'none'
+            llmProvider: 'ollama',     // 'ollama' | 'openai' | 'anthropic' | 'huggingface' | 'none'
         };
 
         // Neurology-focused case metadata

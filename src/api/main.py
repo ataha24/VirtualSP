@@ -126,6 +126,15 @@ def get_engine():
                 print("🔑 Using Anthropic API")
             except:
                 pass
+        elif provider == "huggingface":
+            try:
+                from ..engine.huggingface_client import HuggingFaceClient
+                model = os.getenv("HUGGINGFACE_MODEL", "meta-llama/Llama-3.1-8B-Instruct:fastest")
+                llm_client = HuggingFaceClient(model_name=model)
+                print(f"🤗 Using Hugging Face with model '{model}'")
+            except Exception as e:
+                print(f"⚠️  Failed to load Hugging Face model: {e}")
+                pass
         
         if not llm_client:
             print("⚠️  No LLM client configured, using heuristic fallbacks")
@@ -147,11 +156,12 @@ def create_engine(provider: Optional[str] = None, model: Optional[str] = None):
 
     provider = provider or os.getenv("DEFAULT_LLM_PROVIDER", "ollama")
     llm_client = None
-    resolved_model = model or os.getenv("OLLAMA_MODEL", "llama3.2")
+    resolved_model = model
 
     if provider == "ollama":
         from ..engine.ollama_client import OllamaClient
         base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        resolved_model = resolved_model or os.getenv("OLLAMA_MODEL", "llama3.2")
         llm_client = OllamaClient(base_url=base_url)
     elif provider == "openai":
         try:
@@ -163,6 +173,13 @@ def create_engine(provider: Optional[str] = None, model: Optional[str] = None):
         try:
             import anthropic
             llm_client = anthropic.AsyncAnthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+        except Exception:
+            llm_client = None
+    elif provider == "huggingface":
+        try:
+            from ..engine.huggingface_client import HuggingFaceClient
+            resolved_model = resolved_model or os.getenv("HUGGINGFACE_MODEL", "meta-llama/Llama-3.1-8B-Instruct:fastest")
+            llm_client = HuggingFaceClient(model_name=resolved_model)
         except Exception:
             llm_client = None
 
