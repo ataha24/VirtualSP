@@ -3,6 +3,10 @@ Knowledge Retriever for RAG
 
 Provides disease-specific content for realistic patient responses.
 Used for CONTENT (symptom phrasing), not BEHAVIOR (that's state-controlled).
+
+Two retriever implementations are available:
+  KnowledgeRetriever       – embedded keyword-based fallback (always available)
+  VectorKnowledgeRetriever – ChromaDB semantic search backed by ingested URLs
 """
 
 from typing import List, Optional
@@ -203,3 +207,81 @@ class KnowledgeRetriever:
     def get_temporal_pattern(self, pattern_type: str = "stroke") -> List[str]:
         """Get temporal pattern descriptions"""
         return self.knowledge_base.get("temporal_patterns", {}).get(pattern_type, [])
+
+
+class VectorKnowledgeRetriever:
+    """
+    Semantic retriever backed by ChromaDB vector store.
+
+    Falls back to the embedded KnowledgeRetriever when the vector store is
+    empty or unavailable (e.g. before /api/rag/ingest has been called).
+    """
+
+    def __init__(self, vector_store=None):
+        """
+        Args:
+            vector_store: An initialised VectorStore instance, or None to use
+                          keyword fallback only.
+        """
+        self._store = vector_store
+        self._fallback = KnowledgeRetriever()
+
+    def retrieve(
+        self,
+        query: str,
+        category: Optional[str] = None,
+        top_k: int = 3,
+    ) -> List[RetrievedKnowledge]:
+        """
+        Retrieve relevant knowledge chunks via semantic search.
+
+        Args:
+            query:    Natural-language query (e.g. diagnosis + trainee utterance).
+            category: "clinical", "ethics", or None for both.
+            top_k:    Maximum number of results to return.
+        """
+        if self._store is None or not self._store.is_populated():
+            return self._fallback.retrieve(query, category=category, top_k=top_k)
+
+        results: List[RetrievedKnowledge] = []
+
+        if category in (None, "clinical"):
+            for hit in self._store.query_clinical(query, top_k=top_k):
+                results.append(
+                    RetrievedKnowledge(
+                        content=hit["content"],
+                        category="clinical",
+                        relevance=hit["relevance"],
+                        source=hit["source"] or hit["source_url"],
+                    )
+                )
+
+        if category in (None, "ethics"):
+            for hit in self._store.query_ethics(query, top_k=min(2, top_k)):
+                results.append(
+                    RetrievedKnowledge(
+                        content=hit["content"],
+                        category="ethics",
+                        relevance=hit["relevance"],
+                        source=hit["source"] or hit["source_url"],
+                    )
+                )
+
+        # Sort by relevance and cap at top_k
+        results.sort(key=lambda x: x.relevance, reverse=True)
+        return results[:top_k]
+
+    def get_symptom_phrasing(
+        self,
+        symptom_type: str,
+        stroke_type: str = "mca",
+        health_literacy: float = 0.5,
+    ) -> Optional[str]:
+        """Delegate to embedded fallback (always available)."""
+        return self._fallback.get_symptom_phrasing(
+            symptom_type, stroke_type, health_literacy
+        )
+
+    def get_temporal_pattern(self, pattern_type: str = "stroke") -> List[str]:
+        """Delegate to embedded fallback (always available)."""
+        return self._fallback.get_temporal_pattern(pattern_type)

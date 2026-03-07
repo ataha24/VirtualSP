@@ -39,7 +39,7 @@ class NeuroSim {
             showTimeline: true,
             enableMic: true,
             autoSend: false,
-            llmProvider: 'ollama',     // 'ollama' | 'openai' | 'anthropic' | 'none'
+            llmProvider: 'openai',     // 'openai' | 'anthropic' | 'huggingface' | 'none'
         };
 
         // Neurology-focused case metadata
@@ -149,7 +149,7 @@ class NeuroSim {
 
         // LLM provider select
         const providerSelect = document.getElementById('llmProviderSelect');
-        if (providerSelect) providerSelect.value = this.settings.llmProvider || 'ollama';
+        if (providerSelect) providerSelect.value = this.settings.llmProvider || 'openai';
     }
 
     setSliderValue(id, value) {
@@ -754,7 +754,7 @@ class NeuroSim {
             const data = await response.json();
 
             this.hideTypingIndicator();
-            this.addMessage('patient', data.patient_response, data.emotional_event);
+            this.addMessage('patient', data.patient_response, data.emotional_event, data.rag_sources);
 
             // Notify of discovered study
             if (data.discovered_study) {
@@ -843,7 +843,7 @@ class NeuroSim {
         input?.focus();
     }
 
-    addMessage(role, content, emotionalEvent = null) {
+    addMessage(role, content, emotionalEvent = null, ragSources = null) {
         const container = document.getElementById('chatMessages');
         if (!container) return;
 
@@ -858,12 +858,63 @@ class NeuroSim {
         if (role === 'system') label = 'System';
         if (role === 'hint') label = '💡 Hint';
 
+        // Build RAG sources badge + popover for patient messages (always shown)
+        let ragHtml = '';
+        if (role === 'patient') {
+            const sources = ragSources || [];
+            const chunksHtml = sources.length > 0
+                ? sources.map((s, i) => `
+                    <div class="rag-chunk">
+                        <div class="rag-chunk-header">
+                            <span class="rag-chunk-num">#${i + 1}</span>
+                            <span class="rag-chunk-source">${s.source || 'Source'}</span>
+                            <span class="rag-chunk-score">${(s.relevance * 100).toFixed(0)}%</span>
+                        </div>
+                        <div class="rag-chunk-text">${s.content}</div>
+                    </div>
+                `).join('')
+                : '<div class="rag-no-sources">No relevant sources matched this turn.</div>';
+            const ragLabel = sources.length > 0
+                ? `📚 <span>${sources.length} source${sources.length > 1 ? 's' : ''}</span>`
+                : `📚 <span>no sources</span>`;
+            ragHtml = `
+                <div class="rag-sources-wrapper">
+                    <button class="rag-sources-btn${sources.length === 0 ? ' rag-sources-empty' : ''}" aria-label="View RAG sources">
+                        ${ragLabel}
+                    </button>
+                    <div class="rag-popover">
+                        <div class="rag-popover-header">RAG Context Used</div>
+                        ${chunksHtml}
+                    </div>
+                </div>
+            `;
+        }
+
         messageDiv.innerHTML = `
             <div class="message-label">${label}</div>
             <div class="message-bubble">
                 <div class="message-content">${content}</div>
+                ${ragHtml}
             </div>
         `;
+
+        // Toggle popover on button click (always active for patient messages)
+        if (role === 'patient') {
+            const btn = messageDiv.querySelector('.rag-sources-btn');
+            const popover = messageDiv.querySelector('.rag-popover');
+            if (btn && popover) {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isOpen = popover.classList.toggle('open');
+                    btn.classList.toggle('active', isOpen);
+                });
+                // Close when clicking outside
+                document.addEventListener('click', () => {
+                    popover.classList.remove('open');
+                    btn.classList.remove('active');
+                }, { once: true });
+            }
+        }
 
         container.appendChild(messageDiv);
         container.scrollTop = container.scrollHeight;
