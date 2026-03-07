@@ -28,7 +28,7 @@ Name: {patient_name}
 Age: {patient_age}
 Presenting complaint: {chief_complaint}
 Health literacy: {literacy_level}
-
+{rag_context_section}
 CURRENT STATE (internal, hidden from trainee):
 - Trust level: {trust_level} ({trust_description})
 - Disclosure level: {disclosure_level}
@@ -55,10 +55,11 @@ Generate a realistic patient response. Stay in character. Your response should:
 
 Respond only with the patient's spoken words, nothing else."""
 
-    def __init__(self, llm_client=None, provider: str = "openai", model: str = None):
+    def __init__(self, llm_client=None, provider: str = "openai", model: str = None, retriever=None):
         self.llm_client = llm_client
         self.provider = provider
         self.model = model or os.getenv("OLLAMA_MODEL", "llama3.2")
+        self.retriever = retriever  # VectorKnowledgeRetriever or None
     
     async def generate(
         self,
@@ -196,11 +197,18 @@ Describe them naturally in your own words based on your health literacy level.""
         else:
             lit_level = "low - uses simple words, may struggle to describe symptoms"
         
+        # RAG context (optional — empty string when retriever is unavailable)
+        rag_section = self._get_rag_context(
+            diagnosis=state.clinical.diagnosis,
+            trainee_utterance=trainee_utterance,
+        )
+
         return self.GENERATION_PROMPT.format(
             patient_name=case.persona.name if case.persona else "Patient",
             patient_age=case.persona.age if case.persona else 50,
             chief_complaint=case.chief_complaint,
             literacy_level=lit_level,
+            rag_context_section=rag_section,
             trust_level=f"{trust:.2f}",
             trust_description=trust_desc,
             disclosure_level=disclosure_level.value,
@@ -211,6 +219,34 @@ Describe them naturally in your own words based on your health literacy level.""
             conversation_history=history_str,
             trainee_utterance=trainee_utterance,
         )
+
+    def _get_rag_context(self, diagnosis: str, trainee_utterance: str) -> str:
+        """
+        Retrieve relevant chunks from the vector store and format them as a
+        prompt section.  Returns an empty string when no retriever is set or
+        the store is empty.
+        """
+        if self.retriever is None:
+            return ""
+        try:
+            query = f"{diagnosis} {trainee_utterance}"
+            hits = self.retriever.retrieve(query, category="clinical", top_k=3)
+            # Only use hits with meaningful relevance
+            hits = [h for h in hits if h.relevance >= 0.20]
+            if not hits:
+                return ""
+            lines = [
+                f"- {h.content[:300].strip()}  [{h.source}]"
+                for h in hits
+            ]
+            context_body = "\n".join(lines)
+            return (
+                f"\nRELEVANT CLINICAL LITERATURE (use only for authentic symptom phrasing):\n"
+                f"{context_body}\n"
+            )
+        except Exception as e:
+            print(f"[RAG] Context retrieval error: {e}")
+            return ""
     
     async def _generate_with_llm(self, prompt: str) -> str:
         """Generate response using LLM"""
