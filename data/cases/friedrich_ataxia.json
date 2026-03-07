@@ -140,10 +140,14 @@
         "imaging": [],
         "labs": [
             {
-                "name": "12-Lead Electrocardiogram (EKG)",
-                "type": "image",
-                "result_path": "/static/images/hypertrophic_ekg_1772849996011.png",
-                "description": "Shows criteria for left ventricular hypertrophy (LVH), commonly seen with hypertrophic cardiomyopathy in Friedreich Ataxia."
+                "name": "CBC",
+                "type": "text",
+                "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL"
+            },
+            {
+                "name": "BMP",
+                "type": "text",
+                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
             }
         ]
     }
