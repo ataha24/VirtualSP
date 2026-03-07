@@ -246,7 +246,7 @@ Describe them naturally in your own words based on your health literacy level.""
                     temperature=0.7,
                     max_tokens=300,
                 )
-                return response["message"]["content"].strip()
+                return response["message"]["content"].strip().strip('"').strip("'")
             elif self.provider in ["openai", "llama_cpp"]:
                 model_name = self.model or ("gpt-4o-mini" if self.provider == "openai" else "tinyllama")
                 response = await self.llm_client.chat.completions.create(
@@ -255,14 +255,14 @@ Describe them naturally in your own words based on your health literacy level.""
                     temperature=0.7,
                     max_tokens=300,
                 )
-                return response.choices[0].message.content.strip()
+                return response.choices[0].message.content.strip().strip('"').strip("'")
             else:  # anthropic
                 response = await self.llm_client.messages.create(
                     model="claude-3-opus-20240229",
                     max_tokens=300,
                     messages=[{"role": "user", "content": prompt}],
                 )
-                return response.content[0].text.strip()
+                return response.content[0].text.strip().strip('"').strip("'")
         except Exception as e:
             print(f"LLM generation error: {e}")
             return "I'm sorry, I'm having trouble explaining that right now."

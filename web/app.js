@@ -326,21 +326,35 @@ class NeuroSim {
             this.removeRAGCorpusFile(idx);
         });
 
-        const dropZone = document.getElementById('ragDropZone');
-        if (dropZone) {
-            ['dragenter', 'dragover'].forEach(type => {
-                dropZone.addEventListener(type, (event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    dropZone.classList.add('drag-over');
-                });
-            });
-            ['dragleave', 'dragend', 'drop'].forEach(type => {
-                dropZone.addEventListener(type, (event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    if (type !== 'drop') {
-                        dropZone.classList.remove('drag-over');
+            // Render imaging
+            const imagingList = document.getElementById('imagingList');
+            if (data.imaging && data.imaging.length > 0) {
+                imagingList.innerHTML = data.imaging.map(img => {
+                    if (img.type === 'image') {
+                        return `
+                            <div class="study-card expanded">
+                                <div class="study-card-header">
+                                    <span class="study-icon">🩻</span>
+                                    <span class="study-name">${img.name}</span>
+                                </div>
+                                <div class="study-result">
+                                    <img src="${img.result_path}" alt="${img.name}" class="study-image" onclick="window.open('${img.result_path}', '_blank')">
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        return `
+                            <div class="study-card" onclick="this.classList.toggle('expanded')">
+                                <div class="study-card-header">
+                                    <span class="study-icon">🩻</span>
+                                    <span class="study-name">${img.name}</span>
+                                    <span class="study-expand">▼</span>
+                                </div>
+                                <div class="study-result">
+                                    <pre>${img.result}</pre>
+                                </div>
+                            </div>
+                        `;
                     }
                 });
             });
@@ -1047,6 +1061,13 @@ class NeuroSim {
         if (emotionalEvent) {
             messageDiv.classList.add(emotionalEvent);
         }
+
+        let label = role === 'patient' ? 'Patient' : 'You';
+        if (role === 'system') label = 'System';
+        if (role === 'hint') label = '💡 Hint';
+
+        // Strip leading/trailing quotes if present
+        const cleanContent = content.replace(/^["']|["']$/g, '');
 
         messageDiv.innerHTML = `
             <div class="message-bubble">
