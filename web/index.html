@@ -438,10 +438,41 @@
                             </div>
                         </div>
 
+                        <!-- Labs / Imaging Button -->
+                        <button class="btn btn-labs-imaging" id="labsImagingBtn">
+                            🔬 Labs / Imaging
+                        </button>
+
                         <!-- End Encounter Button -->
                         <button class="btn btn-end-encounter" id="endEncounterBtn">
                             ✨ End Encounter
                         </button>
+                    </div>
+
+                    <!-- Labs/Imaging Modal -->
+                    <div class="labs-modal-overlay hidden" id="labsModalOverlay">
+                        <div class="labs-modal">
+                            <div class="labs-modal-header">
+                                <h3>🔬 Labs & Imaging</h3>
+                                <button class="labs-modal-close" id="labsModalClose">&times;</button>
+                            </div>
+                            <div class="labs-modal-tabs">
+                                <button class="labs-tab active" data-tab="labs">🧪 Labs</button>
+                                <button class="labs-tab" data-tab="imaging">🩻 Imaging</button>
+                            </div>
+                            <div class="labs-modal-body">
+                                <div class="labs-tab-content active" id="labsTabContent">
+                                    <div class="studies-list" id="labsList">
+                                        <p class="studies-empty">No labs available for this case.</p>
+                                    </div>
+                                </div>
+                                <div class="labs-tab-content" id="imagingTabContent">
+                                    <div class="studies-list" id="imagingList">
+                                        <p class="studies-empty">No imaging available for this case.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Chat Panel -->
@@ -451,7 +482,7 @@
                         </div>
 
                         <div class="chat-input-container">
-                            <textarea id="messageInput" placeholder="Ask your patient a question..."
+                            <textarea id="messageInput" placeholder="Ask your patient a question, or request imaging, labs, or pathology..."
                                 rows="2"></textarea>
                             <button class="btn-icon hint-button" id="hintButton" title="Get a hint">
                                 <span class="hint-icon">💡</span>
