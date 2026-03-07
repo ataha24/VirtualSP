@@ -11,6 +11,7 @@ import json
 from ..models.state import PatientState, DisclosureLevel
 from ..models.case import Case
 from ..classifiers.classifier import UtteranceClassification
+from ..rag.schemas import RetrievedKnowledge
 
 
 class ResponseGenerator:
@@ -41,6 +42,9 @@ WHAT YOU CAN DISCLOSE THIS TURN:
 BEHAVIORAL CONSTRAINTS:
 {behavioral_constraints}
 
+EXTERNAL_KNOWLEDGE_CONTEXT (for phrasing guidance only):
+{external_knowledge_context}
+
 CONVERSATION SO FAR:
 {conversation_history}
 
@@ -52,6 +56,7 @@ Generate a realistic patient response. Stay in character. Your response should:
 2. Reflect your current emotional state
 3. Only reveal information you're allowed to disclose
 4. Sound natural, not like a medical textbook
+5. Use external knowledge only for wording/clarity; do not add new patient facts
 
 Respond only with the patient's spoken words, nothing else."""
 
@@ -68,6 +73,8 @@ Respond only with the patient's spoken words, nothing else."""
         newly_disclosed: List[str],
         emotional_event: Optional[str],
         case: Case,
+        external_knowledge_context: Optional[List[RetrievedKnowledge]] = None,
+        guardrail_instruction: Optional[str] = None,
     ) -> str:
         """
         Generate a patient response constrained by state.
@@ -80,6 +87,8 @@ Respond only with the patient's spoken words, nothing else."""
             newly_disclosed=newly_disclosed,
             emotional_event=emotional_event,
             case=case,
+            external_knowledge_context=external_knowledge_context or [],
+            guardrail_instruction=guardrail_instruction,
         )
         
         if self.llm_client:
@@ -97,6 +106,8 @@ Respond only with the patient's spoken words, nothing else."""
         newly_disclosed: List[str],
         emotional_event: Optional[str],
         case: Case,
+        external_knowledge_context: List[RetrievedKnowledge],
+        guardrail_instruction: Optional[str],
     ) -> str:
         """Build the generation prompt with all constraints"""
         
@@ -182,6 +193,18 @@ Describe them naturally in your own words based on your health literacy level.""
             constraints.append("The trainee was dismissive - you feel less heard")
         
         behavioral_str = "\n".join(f"- {c}" for c in constraints) if constraints else "No special constraints."
+
+        external_knowledge_str = "None."
+        if external_knowledge_context:
+            lines = []
+            for item in external_knowledge_context[:6]:
+                snippet = item.content[:220].replace("\n", " ").strip()
+                lines.append(
+                    f"- [{item.chunk_id}] {snippet} (source={item.source_file}, page={item.page})"
+                )
+            external_knowledge_str = "\n".join(lines)
+        if guardrail_instruction:
+            behavioral_str = f"{behavioral_str}\n- Guardrail override: {guardrail_instruction}"
         
         # Conversation history (last 6 turns)
         history = state.conversation_history[-6:] if state.conversation_history else []
@@ -208,6 +231,7 @@ Describe them naturally in your own words based on your health literacy level.""
             emotional_event_instruction=emotional_instruction,
             disclosure_instructions=disclosure_instr,
             behavioral_constraints=behavioral_str,
+            external_knowledge_context=external_knowledge_str,
             conversation_history=history_str,
             trainee_utterance=trainee_utterance,
         )
@@ -223,9 +247,10 @@ Describe them naturally in your own words based on your health literacy level.""
                     max_tokens=300,
                 )
                 return response["message"]["content"].strip().strip('"').strip("'")
-            elif self.provider == "openai":
+            elif self.provider in ["openai", "llama_cpp"]:
+                model_name = self.model or ("gpt-4o-mini" if self.provider == "openai" else "tinyllama")
                 response = await self.llm_client.chat.completions.create(
-                    model="gpt-4o-mini",
+                    model=model_name,
                     messages=[{"role": "user", "content": prompt}],
                     temperature=0.7,
                     max_tokens=300,
@@ -240,7 +265,7 @@ Describe them naturally in your own words based on your health literacy level.""
                 return response.content[0].text.strip().strip('"').strip("'")
         except Exception as e:
             print(f"LLM generation error: {e}")
-            return self._generate_fallback(PatientState, [], None)
+            return "I'm sorry, I'm having trouble explaining that right now."
     
     def _generate_fallback(
         self,

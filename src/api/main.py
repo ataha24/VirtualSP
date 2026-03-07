@@ -17,6 +17,9 @@ from typing import Optional, List, Dict
 from pathlib import Path
 import os
 import json
+import tempfile
+import shutil
+import time
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -47,12 +50,32 @@ class StartSessionRequest(BaseModel):
     trainee_id: Optional[str] = "anonymous"
     provider: Optional[str] = None
     model: Optional[str] = None
+    difficulty: Optional[int] = None
 
 
 class StartSessionResponse(BaseModel):
     session_id: str
     patient_name: str
     opening_statement: str
+
+
+class StartRAGSessionRequest(BaseModel):
+    case_query: str
+    difficulty: Optional[int] = 6
+    persona_preset: Optional[str] = "guarded"  # cooperative | guarded | anxious
+    corpus_file_paths: Optional[List[str]] = None
+    corpus_id: Optional[str] = None
+    trainee_id: Optional[str] = "anonymous"
+    provider: Optional[str] = None
+    model: Optional[str] = None
+
+
+class RAGCasePreviewRequest(BaseModel):
+    case_query: str
+    difficulty: Optional[int] = 6
+    persona_preset: Optional[str] = "guarded"
+    corpus_file_paths: Optional[List[str]] = None
+    corpus_id: Optional[str] = None
 
 
 class TurnRequest(BaseModel):
@@ -66,7 +89,7 @@ class TurnResponse(BaseModel):
     classification: Optional[dict] = None
     state_changes: Optional[dict] = None
     emotional_event: Optional[str] = None
-    discovered_study: Optional[str] = None
+    debug: Optional[dict] = None
 
 
 class StateResponse(BaseModel):
@@ -92,6 +115,63 @@ class TranscriptionResponse(BaseModel):
 # Initialize components (lazy loading)
 _engine = None
 _cases = {}
+_retriever = None
+_uploaded_corpora: Dict[str, dict] = {}
+
+RAG_CORPUS_TTL_SECONDS = int(os.getenv("RAG_CORPUS_TTL_SECONDS", "3600"))
+RAG_CORPUS_MAX_FILES = int(os.getenv("RAG_CORPUS_MAX_FILES", "12"))
+RAG_CORPUS_MAX_FILE_BYTES = int(os.getenv("RAG_CORPUS_MAX_FILE_BYTES", str(8 * 1024 * 1024)))
+
+
+def build_llm_client(provider: str, model: Optional[str] = None):
+    """
+    Build configured LLM client and resolved model identifier.
+    """
+    llm_client = None
+    resolved_model = model
+
+    if provider == "ollama":
+        resolved_model = resolved_model or os.getenv("OLLAMA_MODEL", "llama3.2")
+        try:
+            from ..engine.ollama_client import OllamaClient
+            base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+            llm_client = OllamaClient(base_url=base_url)
+        except ModuleNotFoundError:
+            # Merge-safe fallback: keep provider default but run without an LLM client.
+            llm_client = None
+    elif provider == "openai":
+        try:
+            import openai
+            resolved_model = resolved_model or os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+            base_url = os.getenv("OPENAI_BASE_URL")
+            api_key = os.getenv("OPENAI_API_KEY")
+            if base_url:
+                llm_client = openai.AsyncOpenAI(
+                    api_key=api_key or "local",
+                    base_url=base_url,
+                )
+            elif api_key:
+                llm_client = openai.AsyncOpenAI(api_key=api_key)
+        except Exception:
+            llm_client = None
+    elif provider == "llama_cpp":
+        try:
+            import openai
+            resolved_model = resolved_model or os.getenv("LLAMA_CPP_MODEL", "tinyllama")
+            base_url = os.getenv("LLAMA_CPP_BASE_URL", "http://127.0.0.1:8080/v1")
+            api_key = os.getenv("LLAMA_CPP_API_KEY", "local")
+            llm_client = openai.AsyncOpenAI(api_key=api_key, base_url=base_url)
+        except Exception:
+            llm_client = None
+    elif provider == "anthropic":
+        try:
+            import anthropic
+            resolved_model = resolved_model or os.getenv("ANTHROPIC_MODEL", "claude-3-opus-20240229")
+            llm_client = anthropic.AsyncAnthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+        except Exception:
+            llm_client = None
+
+    return llm_client, resolved_model
 
 
 def get_engine():
@@ -101,39 +181,22 @@ def get_engine():
         from ..classifiers.classifier import UtteranceClassifier
         from ..engine.engine import DialogueEngine
         from ..engine.generator import ResponseGenerator
+        from ..rag.retriever import create_default_retriever
         
-        # Initialize LLM client based on provider
         provider = os.getenv("DEFAULT_LLM_PROVIDER", "ollama")
-        llm_client = None
-        model = None
-        
-        if provider == "ollama":
-            from ..engine.ollama_client import OllamaClient
-            base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-            model = os.getenv("OLLAMA_MODEL", "llama3.2")
-            llm_client = OllamaClient(base_url=base_url)
-            print(f"🦙 Using Ollama with model '{model}' at {base_url}")
-        elif provider == "openai":
-            try:
-                import openai
-                llm_client = openai.AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-                print("🔑 Using OpenAI API")
-            except:
-                pass
-        elif provider == "anthropic":
-            try:
-                import anthropic
-                llm_client = anthropic.AsyncAnthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
-                print("🔑 Using Anthropic API")
-            except:
-                pass
+        llm_client, model = build_llm_client(provider=provider)
         
         if not llm_client:
             print("⚠️  No LLM client configured, using heuristic fallbacks")
         
         classifier = UtteranceClassifier(llm_client=llm_client, provider=provider, model=model)
         generator = ResponseGenerator(llm_client=llm_client, provider=provider, model=model)
-        _engine = DialogueEngine(classifier=classifier, generator=generator)
+        _engine = DialogueEngine(
+            classifier=classifier,
+            generator=generator,
+            retriever=create_default_retriever(),
+            rag_enabled=os.getenv("RAG_ENABLED", "true").lower() == "true",
+        )
     
     return _engine
 
@@ -145,27 +208,10 @@ def create_engine(provider: Optional[str] = None, model: Optional[str] = None):
     from ..classifiers.classifier import UtteranceClassifier
     from ..engine.engine import DialogueEngine
     from ..engine.generator import ResponseGenerator
+    from ..rag.retriever import create_default_retriever
 
     provider = provider or os.getenv("DEFAULT_LLM_PROVIDER", "ollama")
-    llm_client = None
-    resolved_model = model or os.getenv("OLLAMA_MODEL", "llama3.2")
-
-    if provider == "ollama":
-        from ..engine.ollama_client import OllamaClient
-        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        llm_client = OllamaClient(base_url=base_url)
-    elif provider == "openai":
-        try:
-            import openai
-            llm_client = openai.AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-        except Exception:
-            llm_client = None
-    elif provider == "anthropic":
-        try:
-            import anthropic
-            llm_client = anthropic.AsyncAnthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
-        except Exception:
-            llm_client = None
+    llm_client, resolved_model = build_llm_client(provider=provider, model=model)
 
     if not llm_client:
         # Fall back to no-client (heuristic behaviour)
@@ -173,7 +219,101 @@ def create_engine(provider: Optional[str] = None, model: Optional[str] = None):
 
     classifier = UtteranceClassifier(llm_client=llm_client, provider=provider, model=resolved_model)
     generator = ResponseGenerator(llm_client=llm_client, provider=provider, model=resolved_model)
-    return DialogueEngine(classifier=classifier, generator=generator)
+    return DialogueEngine(
+        classifier=classifier,
+        generator=generator,
+        retriever=create_default_retriever(),
+        rag_enabled=os.getenv("RAG_ENABLED", "true").lower() == "true",
+    )
+
+
+def get_retriever():
+    global _retriever
+    if _retriever is None:
+        from ..rag.retriever import create_default_retriever
+        _retriever = create_default_retriever()
+    return _retriever
+
+
+def build_rag_case(
+    case_query: str,
+    difficulty: int = 6,
+    persona_preset: str = "guarded",
+    corpus_file_paths: Optional[List[str]] = None,
+    corpus_id: Optional[str] = None,
+):
+    from ..rag.case_builder import RAGCaseBuilder
+    from ..rag.corpus import build_ephemeral_retriever
+
+    corpus_paths = _resolve_request_corpus_paths(
+        corpus_id=corpus_id,
+        corpus_file_paths=corpus_file_paths,
+    )
+
+    if not corpus_paths:
+        builder = RAGCaseBuilder(retriever=get_retriever())
+        return builder.build_case(
+            query=case_query,
+            difficulty=difficulty,
+            persona_preset=persona_preset,
+        )
+
+    # Build a request-scoped retriever from user-provided corpus files.
+    with tempfile.TemporaryDirectory(prefix="virtualsp_user_corpus_") as temp_dir:
+        retriever = build_ephemeral_retriever(
+            corpus_paths=corpus_paths,
+            base_dir=Path(temp_dir),
+            top_k=int(os.getenv("RAG_TOP_K", "4")),
+            min_score=float(os.getenv("RAG_MIN_SCORE", "0.15")),
+        )
+        builder = RAGCaseBuilder(retriever=retriever)
+        return builder.build_case(
+            query=case_query,
+            difficulty=difficulty,
+            persona_preset=persona_preset,
+        )
+
+
+def _purge_expired_uploaded_corpora() -> None:
+    now = time.time()
+    expired = []
+    for corpus_id, payload in _uploaded_corpora.items():
+        created_at = float(payload.get("created_at", 0.0))
+        if now - created_at > RAG_CORPUS_TTL_SECONDS:
+            expired.append(corpus_id)
+
+    for corpus_id in expired:
+        payload = _uploaded_corpora.pop(corpus_id, None)
+        if not payload:
+            continue
+        temp_dir = payload.get("temp_dir")
+        if temp_dir:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+def _resolve_request_corpus_paths(
+    corpus_id: Optional[str],
+    corpus_file_paths: Optional[List[str]],
+) -> List[str]:
+    _purge_expired_uploaded_corpora()
+    direct_paths = [p.strip() for p in (corpus_file_paths or []) if p and p.strip()]
+
+    if not corpus_id:
+        return direct_paths
+
+    payload = _uploaded_corpora.get(corpus_id)
+    if not payload:
+        raise ValueError("Invalid or expired corpus_id. Re-upload the corpus files and try again.")
+
+    merged = direct_paths + [str(p) for p in payload.get("paths", [])]
+    deduped: List[str] = []
+    seen = set()
+    for path in merged:
+        if path in seen:
+            continue
+        seen.add(path)
+        deduped.append(path)
+    return deduped
 
 
 def load_case(case_id: str):
@@ -310,7 +450,7 @@ async def start_session(request: StartSessionRequest):
     else:
         engine = get_engine()
 
-    state = engine.initialize_session(case)
+    state = engine.initialize_session(case, difficulty_override=request.difficulty)
     
     # Store session
     sessions[session_id] = {
@@ -320,6 +460,89 @@ async def start_session(request: StartSessionRequest):
         "trainee_id": request.trainee_id,
     }
     
+    return StartSessionResponse(
+        session_id=session_id,
+        patient_name=case.persona.name if case.persona else "Patient",
+        opening_statement=case.chief_complaint,
+    )
+
+
+@app.post("/api/cases/rag/preview")
+async def preview_rag_case(request: RAGCasePreviewRequest):
+    """
+    Build a dynamic case packet from RAG without starting a session.
+    """
+    try:
+        packet = build_rag_case(
+            case_query=request.case_query,
+            difficulty=request.difficulty or 6,
+            persona_preset=request.persona_preset or "guarded",
+            corpus_file_paths=request.corpus_file_paths,
+            corpus_id=request.corpus_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    case = packet.case
+    return {
+        "case_id": case.case_id,
+        "query": packet.query,
+        "diagnosis": case.diagnosis,
+        "localization": case.localization,
+        "difficulty": case.difficulty,
+        "chief_complaint": case.chief_complaint,
+        "symptoms": [
+            {
+                "name": s.name,
+                "description": s.layperson_description,
+                "onset": s.onset,
+                "requires_trust": s.requires_trust,
+                "requires_specific_question": s.requires_specific_question,
+            }
+            for s in case.symptoms
+        ],
+        "retrieved_sources": packet.retrieved_sources,
+    }
+
+
+@app.post("/api/session/start_rag", response_model=StartSessionResponse)
+async def start_rag_session(request: StartRAGSessionRequest):
+    """
+    Start a session from a dynamically generated RAG case packet.
+    """
+    import uuid
+
+    try:
+        packet = build_rag_case(
+            case_query=request.case_query,
+            difficulty=request.difficulty or 6,
+            persona_preset=request.persona_preset or "guarded",
+            corpus_file_paths=request.corpus_file_paths,
+            corpus_id=request.corpus_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    case = packet.case
+    session_id = str(uuid.uuid4())[:8]
+
+    if request.provider:
+        engine = create_engine(provider=request.provider, model=request.model)
+    else:
+        engine = get_engine()
+
+    state = engine.initialize_session(case, difficulty_override=case.difficulty)
+    sessions[session_id] = {
+        "engine": engine,
+        "state": state,
+        "case": case,
+        "trainee_id": request.trainee_id,
+        "rag_case_query": request.case_query,
+        "rag_retrieved_sources": packet.retrieved_sources,
+        "rag_corpus_file_paths": request.corpus_file_paths or [],
+        "rag_corpus_id": request.corpus_id,
+    }
+
     return StartSessionResponse(
         session_id=session_id,
         patient_name=case.persona.name if case.persona else "Patient",
@@ -338,6 +561,14 @@ async def process_turn(request: TurnRequest):
     
     try:
         result = await engine.process_turn(request.trainee_utterance)
+        include_debug = os.getenv("RAG_DEBUG_SOURCES", "true").lower() == "true"
+        debug_payload = None
+        if include_debug:
+            debug_payload = {
+                "retrieval_used": result.retrieval_used,
+                "retrieved_sources": result.retrieved_sources or [],
+                "guardrail_actions": result.guardrail_actions or [],
+            }
         
         return TurnResponse(
             patient_response=result.patient_response,
@@ -345,7 +576,7 @@ async def process_turn(request: TurnRequest):
             classification=result.classification.to_dict(),
             state_changes=result.state_changes,
             emotional_event=result.emotional_event,
-            discovered_study=result.discovered_study,
+            debug=debug_payload,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -394,29 +625,12 @@ async def get_transcript(session_id: str):
         "session_id": session_id,
         "case_id": session["case"].case_id,
         "diagnosis": session["case"].diagnosis,
+        "rag_case_query": session.get("rag_case_query"),
+        "rag_retrieved_sources": session.get("rag_retrieved_sources", []),
+        "rag_corpus_file_paths": session.get("rag_corpus_file_paths", []),
+        "rag_corpus_id": session.get("rag_corpus_id"),
         "transcript": session["state"].conversation_history,
         "final_state": session["state"].to_dict(),
-    }
-
-
-@app.get("/api/session/{session_id}/studies")
-async def get_studies(session_id: str):
-    """Return available labs and imaging for this session's case"""
-    if session_id not in sessions:
-        raise HTTPException(status_code=404, detail="Session not found")
-    
-    session = sessions[session_id]
-    case = session.get("case")
-    
-    if not case:
-        return {"imaging": [], "labs": []}
-    
-    studies = getattr(case, 'available_studies', {})
-    discovered = session["state"].clinical.discovered_studies
-    
-    return {
-        "imaging": [s for s in studies.get("imaging", []) if s.get("name") in discovered],
-        "labs": [s for s in studies.get("labs", []) if s.get("name") in discovered],
     }
 
 
@@ -426,6 +640,90 @@ async def end_session(session_id: str):
     if session_id in sessions:
         del sessions[session_id]
     return {"status": "ok"}
+
+
+@app.get("/api/admin/rag/status")
+async def rag_status():
+    """RAG index and retriever health status."""
+    retriever = get_retriever()
+    return retriever.get_status()
+
+
+@app.post("/api/cases/rag/upload_corpus")
+async def upload_rag_corpus(files: List[UploadFile] = File(...)):
+    """
+    Upload user corpus files for drag-and-drop RAG case generation.
+    """
+    from ..rag.corpus import SUPPORTED_CORPUS_EXTENSIONS
+    import uuid
+
+    _purge_expired_uploaded_corpora()
+
+    if not files:
+        raise HTTPException(status_code=400, detail="No files were uploaded.")
+    if len(files) > RAG_CORPUS_MAX_FILES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Too many files. Max allowed is {RAG_CORPUS_MAX_FILES}.",
+        )
+
+    temp_dir = Path(tempfile.mkdtemp(prefix="virtualsp_uploaded_corpus_"))
+    uploaded_files = []
+    stored_paths: List[str] = []
+
+    try:
+        for idx, upload in enumerate(files):
+            original_name = Path(upload.filename or f"file_{idx}.txt").name
+            extension = Path(original_name).suffix.lower()
+            if extension not in SUPPORTED_CORPUS_EXTENSIONS:
+                raise ValueError(
+                    f"Unsupported file type '{extension or '(none)'}' for {original_name}. "
+                    f"Supported: {', '.join(sorted(SUPPORTED_CORPUS_EXTENSIONS))}"
+                )
+
+            payload = await upload.read()
+            if not payload:
+                continue
+            if len(payload) > RAG_CORPUS_MAX_FILE_BYTES:
+                raise ValueError(
+                    f"File too large: {original_name}. "
+                    f"Max size is {RAG_CORPUS_MAX_FILE_BYTES // (1024 * 1024)} MB."
+                )
+
+            stored_name = f"{idx}_{original_name}"
+            stored_path = temp_dir / stored_name
+            stored_path.write_bytes(payload)
+            stored_paths.append(str(stored_path))
+            uploaded_files.append(
+                {
+                    "name": original_name,
+                    "size_bytes": len(payload),
+                }
+            )
+    except ValueError as exc:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise HTTPException(status_code=500, detail="Failed to store uploaded corpus files.") from exc
+
+    if not stored_paths:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise HTTPException(status_code=400, detail="All uploaded files were empty.")
+
+    corpus_id = uuid.uuid4().hex[:12]
+    _uploaded_corpora[corpus_id] = {
+        "paths": stored_paths,
+        "files": uploaded_files,
+        "created_at": time.time(),
+        "temp_dir": str(temp_dir),
+    }
+
+    return {
+        "corpus_id": corpus_id,
+        "files": uploaded_files,
+        "expires_in_seconds": RAG_CORPUS_TTL_SECONDS,
+    }
 
 
 # Mount static files for web interface

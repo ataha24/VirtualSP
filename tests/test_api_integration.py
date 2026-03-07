@@ -48,6 +48,7 @@ def test_session_lifecycle():
     turn_data = turn_resp.json()
     assert "patient_response" in turn_data
     assert turn_data["turn_number"] == 1
+    assert "debug" in turn_data
 
     # 4. Check state
     state_resp = client.get(f"/api/session/{session_id}/state")
@@ -63,3 +64,144 @@ def test_session_lifecycle():
     # 6. Verify session is gone
     check_resp = client.get(f"/api/session/{session_id}/state")
     assert check_resp.status_code == 404
+
+
+def test_rag_status_endpoint():
+    response = client.get("/api/admin/rag/status")
+    assert response.status_code == 200
+    data = response.json()
+    assert "enabled" in data
+    assert "chunks_loaded" in data
+
+
+def test_rag_case_preview_and_session_start():
+    preview = client.post(
+        "/api/cases/rag/preview",
+        json={
+            "case_query": "brainstem stroke with vertigo and dysphagia",
+            "difficulty": 7,
+            "persona_preset": "guarded",
+        },
+    )
+    assert preview.status_code == 200
+    preview_data = preview.json()
+    assert preview_data["case_id"].startswith("rag_")
+    assert len(preview_data["symptoms"]) > 0
+
+    start = client.post(
+        "/api/session/start_rag",
+        json={
+            "case_query": "new case focused on posterior circulation symptoms",
+            "difficulty": 6,
+            "persona_preset": "anxious",
+            "provider": "none",
+        },
+    )
+    assert start.status_code == 200
+    start_data = start.json()
+    session_id = start_data["session_id"]
+
+    turn = client.post(
+        "/api/session/turn",
+        json={
+            "session_id": session_id,
+            "trainee_utterance": "When did the symptoms start?",
+        },
+    )
+    assert turn.status_code == 200
+    assert turn.json()["debug"]["retrieval_used"] in [True, False]
+
+
+def test_rag_case_preview_with_user_corpus(tmp_path):
+    corpus_file = tmp_path / "custom_corpus.txt"
+    corpus_file.write_text(
+        "Brainstem stroke can present with vertigo, dysphagia, and crossed sensory findings.",
+        encoding="utf-8",
+    )
+
+    preview = client.post(
+        "/api/cases/rag/preview",
+        json={
+            "case_query": "brainstem stroke with vertigo and dysphagia",
+            "difficulty": 6,
+            "persona_preset": "guarded",
+            "corpus_file_paths": [str(corpus_file)],
+        },
+    )
+    assert preview.status_code == 200
+    payload = preview.json()
+    assert len(payload["retrieved_sources"]) > 0
+    assert any(source["source_file"] == "custom_corpus.txt" for source in payload["retrieved_sources"])
+
+
+def test_rag_upload_corpus_and_preview_by_corpus_id():
+    upload = client.post(
+        "/api/cases/rag/upload_corpus",
+        files=[
+            (
+                "files",
+                (
+                    "uploaded_brainstem.txt",
+                    b"Posterior circulation stroke often causes sudden vertigo and dysphagia.",
+                    "text/plain",
+                ),
+            )
+        ],
+    )
+    assert upload.status_code == 200
+    upload_data = upload.json()
+    assert "corpus_id" in upload_data
+    assert len(upload_data["files"]) == 1
+
+    preview = client.post(
+        "/api/cases/rag/preview",
+        json={
+            "case_query": "brainstem stroke with vertigo and dysphagia",
+            "difficulty": 6,
+            "persona_preset": "guarded",
+            "corpus_id": upload_data["corpus_id"],
+        },
+    )
+    assert preview.status_code == 200
+    payload = preview.json()
+    assert len(payload["retrieved_sources"]) > 0
+    assert any(source["source_file"].endswith("uploaded_brainstem.txt") for source in payload["retrieved_sources"])
+
+
+def test_rag_upload_corpus_rejects_unsupported_extension():
+    upload = client.post(
+        "/api/cases/rag/upload_corpus",
+        files=[
+            ("files", ("payload.exe", b"fake", "application/octet-stream")),
+        ],
+    )
+    assert upload.status_code == 400
+    assert "unsupported" in upload.json()["detail"].lower()
+
+
+def test_rag_preview_rejects_invalid_corpus_id():
+    preview = client.post(
+        "/api/cases/rag/preview",
+        json={
+            "case_query": "brainstem stroke with vertigo and dysphagia",
+            "difficulty": 6,
+            "persona_preset": "guarded",
+            "corpus_id": "missing123",
+        },
+    )
+    assert preview.status_code == 400
+    assert "invalid or expired corpus_id" in preview.json()["detail"].lower()
+
+
+def test_rag_case_preview_rejects_missing_corpus_file():
+    preview = client.post(
+        "/api/cases/rag/preview",
+        json={
+            "case_query": "brainstem stroke with vertigo and dysphagia",
+            "difficulty": 6,
+            "persona_preset": "guarded",
+            "corpus_file_paths": ["/tmp/virtualsp_this_file_should_not_exist.txt"],
+        },
+    )
+    assert preview.status_code == 400
+    assert "not found" in preview.json()["detail"].lower()
