@@ -445,8 +445,6 @@ class NeuroSim {
     }
 
     // ================================
-<<<<<<< Updated upstream
-=======
     // LABS & IMAGING
     // ================================
     async openLabsImaging() {
@@ -524,7 +522,6 @@ class NeuroSim {
     }
 
     // ================================
->>>>>>> Stashed changes
     // TOAST NOTIFICATIONS
     // ================================
     showToast(type, title, message, duration = 4000) {
@@ -1657,7 +1654,7 @@ class NeuroSim {
             const response = await fetch(`/api/session/${this.sessionId}/transcript`);
             if (!response.ok) {
                 let errData;
-                try { errData = await response.json(); } catch(e) {}
+                try { errData = await response.json(); } catch (e) { }
                 throw new Error((errData && errData.detail) || `HTTP error ${response.status}`);
             }
             const data = await response.json();
