@@ -36,3 +36,6 @@ wheels/
 
 # Documentation
 site/
+
+data/models/
+*.gguf
