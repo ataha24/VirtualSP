@@ -102,17 +102,11 @@ def get_engine():
         from ..engine.generator import ResponseGenerator
         
         # Initialize LLM client based on provider
-        provider = os.getenv("DEFAULT_LLM_PROVIDER", "ollama")
+        provider = os.getenv("DEFAULT_LLM_PROVIDER", "openai")
         llm_client = None
         model = None
         
-        if provider == "ollama":
-            from ..engine.ollama_client import OllamaClient
-            base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-            model = os.getenv("OLLAMA_MODEL", "llama3.2")
-            llm_client = OllamaClient(base_url=base_url)
-            print(f"🦙 Using Ollama with model '{model}' at {base_url}")
-        elif provider == "openai":
+        if provider == "openai":
             try:
                 import openai
                 llm_client = openai.AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
@@ -154,16 +148,11 @@ def create_engine(provider: Optional[str] = None, model: Optional[str] = None):
     from ..engine.engine import DialogueEngine
     from ..engine.generator import ResponseGenerator
 
-    provider = provider or os.getenv("DEFAULT_LLM_PROVIDER", "ollama")
+    provider = provider or os.getenv("DEFAULT_LLM_PROVIDER", "openai")
     llm_client = None
     resolved_model = model
 
-    if provider == "ollama":
-        from ..engine.ollama_client import OllamaClient
-        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        resolved_model = resolved_model or os.getenv("OLLAMA_MODEL", "llama3.2")
-        llm_client = OllamaClient(base_url=base_url)
-    elif provider == "openai":
+    if provider == "openai":
         try:
             import openai
             llm_client = openai.AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))

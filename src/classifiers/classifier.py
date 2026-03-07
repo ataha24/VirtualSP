@@ -183,7 +183,7 @@ Respond in JSON format:
     def __init__(self, llm_client=None, provider: str = "openai", model: str = None):
         self.llm_client = llm_client
         self.provider = provider
-        self.model = model or os.getenv("OLLAMA_MODEL", "llama3.2")
+        self.model = model
         self._previous_questions: list[str] = []
     
     async def classify(
@@ -232,7 +232,7 @@ Respond in JSON format:
         )
         
         try:
-            if self.provider in ["ollama", "huggingface"]:
+            if self.provider == "huggingface":
                 response = await self.llm_client.chat_completions_create(
                     model=self.model,
                     messages=[{"role": "user", "content": prompt}],
