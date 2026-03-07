@@ -583,7 +583,7 @@ async def process_turn(request: TurnRequest):
             patient_response=result.patient_response,
             turn_number=session["state"].turn_count,
             classification=result.classification.to_dict(),
-            state_changes=result.state_changes,
+            state_changes=state_changes,
             emotional_event=result.emotional_event,
             debug=debug_payload,
             discovered_study=getattr(result, 'discovered_study', None),
