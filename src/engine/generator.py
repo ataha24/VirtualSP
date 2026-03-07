@@ -266,8 +266,9 @@ Describe them naturally in your own words based on your health literacy level.""
                 )
                 return response["message"]["content"].strip()
             elif self.provider == "openai":
+                model_name = self.model or "gpt-4o-mini"
                 response = await self.llm_client.chat.completions.create(
-                    model="gpt-4o-mini",
+                    model=model_name,
                     messages=[{"role": "user", "content": prompt}],
                     temperature=0.7,
                     max_tokens=300,
@@ -282,7 +283,7 @@ Describe them naturally in your own words based on your health literacy level.""
                 return response.content[0].text.strip()
         except Exception as e:
             print(f"LLM generation error: {e}")
-            return self._generate_fallback(PatientState, [], None)
+            return "I'm sorry, I'm having trouble explaining that right now."
     
     def _generate_fallback(
         self,
