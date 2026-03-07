@@ -1,6 +1,6 @@
 {
     "case_id": "guillain_barre",
-    "diagnosis": "Guillain-Barré Syndrome",
+    "diagnosis": "Guillain-Barr\u00e9 Syndrome",
     "localization": "peripheral_nerves",
     "display_category": "Progressive Weakness",
     "display_presentation": "Patient with ascending weakness over days",
@@ -134,7 +134,7 @@
             "bp": "132/78 mmHg",
             "hr": "88 bpm",
             "rr": "20/min",
-            "temp": "36.7°C",
+            "temp": "36.7\u00b0C",
             "o2_sat": "96% RA"
         },
         "instructions": [
@@ -142,6 +142,17 @@
             "Inquire about preceding infections",
             "Assess respiratory function",
             "Evaluate for signs of autonomic dysfunction"
+        ]
+    },
+    "available_studies": {
+        "imaging": [],
+        "labs": [
+            {
+                "name": "Cerebrospinal Fluid (CSF) Analysis",
+                "type": "image",
+                "result_path": "/static/images/gbs_csf_report_1772850008224.png",
+                "description": "Significant albuminocytologic dissociation (elevated protein of 220 mg/dL with normal WBC count)."
+            }
         ]
     }
 }

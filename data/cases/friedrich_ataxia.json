@@ -126,7 +126,7 @@
             "bp": "112/68 mmHg",
             "hr": "72 bpm",
             "rr": "14/min",
-            "temp": "36.8°C",
+            "temp": "36.8\u00b0C",
             "o2_sat": "99% RA"
         },
         "instructions": [
@@ -134,6 +134,17 @@
             "Perform a focused cerebellar and sensory exam",
             "Assess for systemic involvement",
             "Consider hereditary and degenerative etiologies"
+        ]
+    },
+    "available_studies": {
+        "imaging": [],
+        "labs": [
+            {
+                "name": "12-Lead Electrocardiogram (EKG)",
+                "type": "image",
+                "result_path": "/static/images/hypertrophic_ekg_1772849996011.png",
+                "description": "Shows criteria for left ventricular hypertrophy (LVH), commonly seen with hypertrophic cardiomyopathy in Friedreich Ataxia."
+            }
         ]
     }
 }

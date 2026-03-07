@@ -132,7 +132,7 @@
             "bp": "96/58 mmHg",
             "hr": "112 bpm",
             "rr": "22/min",
-            "temp": "39.2°C",
+            "temp": "39.2\u00b0C",
             "o2_sat": "96% RA"
         },
         "instructions": [
@@ -141,5 +141,9 @@
             "Look for any skin rashes",
             "Determine vaccination status"
         ]
+    },
+    "available_studies": {
+        "imaging": [],
+        "labs": []
     }
 }
