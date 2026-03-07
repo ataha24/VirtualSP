@@ -366,7 +366,6 @@ class NeuroSim {
                                 </div>
                                 <div class="study-result">
                                     <img src="${img.result_path}" alt="${img.name}" class="study-image" onclick="window.open('${img.result_path}', '_blank')">
-                                    ${img.description ? '<p class="study-description">' + img.description + '</p>' : ''}
                                 </div>
                             </div>
                         `;

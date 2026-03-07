@@ -137,14 +137,7 @@
         ]
     },
     "available_studies": {
-        "imaging": [
-            {
-                "name": "12-Lead EKG",
-                "type": "image",
-                "result_path": "/static/images/hypertrophic_ekg_1772849996011.png",
-                "description": "EKG demonstrating signs of left ventricular hypertrophy with repolarization abnormalities, commonly associated with Friedreich Ataxia."
-            }
-        ],
+        "imaging": [],
         "labs": [
             {
                 "name": "CBC",

@@ -149,7 +149,7 @@
             {
                 "name": "MRI Lumbar Spine",
                 "type": "image",
-                "result_path": "/static/images/normal_brain_mri_1772850094226.png",
+                "result_path": "/static/images/guillain_barre.png",
                 "description": "MRI of the lumbar spine without definitive nerve root enhancement. Often ordered to rule out compressive lesions."
             }
         ],
