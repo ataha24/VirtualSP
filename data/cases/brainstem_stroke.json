@@ -150,6 +150,22 @@
                 "type": "image",
                 "result_path": "/static/images/wallenberg_medullary.jpeg",
                 "description": "Axial DWI showing restricted diffusion in the left lateral medulla"
+            },
+            {
+                "name": "CT Head (non-contrast)",
+                "type": "text",
+                "result": "No acute intracranial hemorrhage. No midline shift. Gray-white matter differentiation preserved."
+            },
+            {
+                "name": "CTA Head/Neck",
+                "type": "text",
+                "result": "Left vertebral artery occlusion at V4 segment. Remainder of intracranial circulation patent. No aneurysm."
+            },
+            {
+                "name": "MRI Brain (DWI Sequence)",
+                "type": "image",
+                "result_path": "/static/images/medullary_infarct_mri_1772849980391.png",
+                "description": "Restricted diffusion demonstrating an acute infarct in the lateral medulla (Wallenberg Syndrome)."
             }
         ],
         "labs": [

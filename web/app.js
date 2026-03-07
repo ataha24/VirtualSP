@@ -304,6 +304,24 @@ class NeuroSim {
         // Hint button
         document.getElementById('hintButton')?.addEventListener('click', () => this.showHint());
 
+        // Labs/Imaging button
+        document.getElementById('labsImagingBtn')?.addEventListener('click', () => this.openLabsImaging());
+        document.getElementById('labsModalClose')?.addEventListener('click', () => this.closeLabsImaging());
+        document.getElementById('labsModalOverlay')?.addEventListener('click', (e) => {
+            if (e.target.id === 'labsModalOverlay') this.closeLabsImaging();
+        });
+
+        // Labs/Imaging tabs
+        document.querySelectorAll('.labs-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.labs-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                document.querySelectorAll('.labs-tab-content').forEach(c => c.classList.remove('active'));
+                const targetId = tab.dataset.tab === 'labs' ? 'labsTabContent' : 'imagingTabContent';
+                document.getElementById(targetId)?.classList.add('active');
+            });
+        });
+
         // Briefing screen buttons
         document.getElementById('beginEncounterBtn')?.addEventListener('click', () => this.startEncounterFromBriefing());
         document.getElementById('briefingBack')?.addEventListener('click', () => this.showScreen('caseSelectionScreen'));
@@ -329,6 +347,58 @@ class NeuroSim {
             this.removeRAGCorpusFile(idx);
         });
 
+        // RAG drag-and-drop
+        const dropZone = document.getElementById('ragDropZone');
+        if (dropZone) {
+            dropZone.addEventListener('dragover', (event) => {
+                event.preventDefault();
+                dropZone.classList.add('drag-over');
+            });
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('drag-over');
+            });
+            dropZone.addEventListener('drop', (event) => {
+                event.preventDefault();
+                dropZone.classList.remove('drag-over');
+                const files = event.dataTransfer?.files || [];
+                this.addRAGCorpusFiles(files);
+            });
+        }
+    }
+
+    // ================================
+    // LABS & IMAGING
+    // ================================
+    async openLabsImaging() {
+        const overlay = document.getElementById('labsModalOverlay');
+        if (!overlay || !this.sessionId) return;
+
+        overlay.classList.remove('hidden');
+
+        try {
+            const response = await fetch(`/api/session/${this.sessionId}/studies`);
+            if (!response.ok) throw new Error('Failed to fetch studies');
+            const data = await response.json();
+
+            // Render labs
+            const labsList = document.getElementById('labsList');
+            if (data.labs && data.labs.length > 0) {
+                labsList.innerHTML = data.labs.map(lab => `
+                    <div class="study-card" onclick="this.classList.toggle('expanded')">
+                        <div class="study-card-header">
+                            <span class="study-icon">🧪</span>
+                            <span class="study-name">${lab.name}</span>
+                            <span class="study-expand">▼</span>
+                        </div>
+                        <div class="study-result">
+                            <pre>${lab.result}</pre>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                labsList.innerHTML = '<p class="studies-empty">No labs available for this case.</p>';
+            }
+
             // Render imaging
             const imagingList = document.getElementById('imagingList');
             if (data.imaging && data.imaging.length > 0) {
@@ -342,6 +412,7 @@ class NeuroSim {
                                 </div>
                                 <div class="study-result">
                                     <img src="${img.result_path}" alt="${img.name}" class="study-image" onclick="window.open('${img.result_path}', '_blank')">
+                                    ${img.description ? '<p class="study-description">' + img.description + '</p>' : ''}
                                 </div>
                             </div>
                         `;
@@ -359,14 +430,18 @@ class NeuroSim {
                             </div>
                         `;
                     }
-                });
-            });
-            dropZone.addEventListener('drop', (event) => {
-                dropZone.classList.remove('drag-over');
-                const files = event.dataTransfer?.files || [];
-                this.addRAGCorpusFiles(files);
-            });
+                }).join('');
+            } else {
+                imagingList.innerHTML = '<p class="studies-empty">No imaging available for this case.</p>';
+            }
+        } catch (err) {
+            console.error('Failed to load studies:', err);
+            this.showToast('error', 'Error', 'Failed to load labs/imaging data');
         }
+    }
+
+    closeLabsImaging() {
+        document.getElementById('labsModalOverlay')?.classList.add('hidden');
     }
 
     // ================================
@@ -1054,7 +1129,16 @@ class NeuroSim {
             const data = await response.json();
 
             this.hideTypingIndicator();
-            this.addMessage('patient', data.patient_response, data.emotional_event);
+            this.addMessage('patient', data.patient_response, data.emotional_event, data.rag_sources);
+
+            // Notify of discovered study
+            if (data.discovered_study) {
+                this.showToast('success', '🔬 Study Ordered', `${data.discovered_study} results are now available in the Labs/Imaging tab.`);
+                // If the modal is currently open, refresh it
+                if (!document.getElementById('labsModalOverlay').classList.contains('hidden')) {
+                    this.openLabsImaging();
+                }
+            }
 
             // Update turn count
             this.turnCount = data.turn_number;
@@ -1134,7 +1218,7 @@ class NeuroSim {
         input?.focus();
     }
 
-    addMessage(role, content, emotionalEvent = null) {
+    addMessage(role, content, emotionalEvent = null, ragSources = null) {
         const container = document.getElementById('chatMessages');
         if (!container) return;
 
@@ -1152,12 +1236,62 @@ class NeuroSim {
         // Strip leading/trailing quotes if present
         const cleanContent = content.replace(/^["']|["']$/g, '');
 
+        // Build RAG sources badge + popover for patient messages (always shown)
+        let ragHtml = '';
+        if (role === 'patient') {
+            const sources = ragSources || [];
+            const chunksHtml = sources.length > 0
+                ? sources.map((s, i) => `
+                    <div class="rag-chunk">
+                        <div class="rag-chunk-header">
+                            <span class="rag-chunk-num">#${i + 1}</span>
+                            <span class="rag-chunk-source">${s.source || 'Source'}</span>
+                            <span class="rag-chunk-score">${(s.relevance * 100).toFixed(0)}%</span>
+                        </div>
+                        <div class="rag-chunk-text">${s.content}</div>
+                    </div>
+                `).join('')
+                : '<div class="rag-no-sources">No relevant sources matched this turn.</div>';
+            const label2 = sources.length > 0
+                ? `📚 <span>${sources.length} source${sources.length > 1 ? 's' : ''}</span>`
+                : `📚 <span>no sources</span>`;
+            ragHtml = `
+                <div class="rag-sources-wrapper">
+                    <button class="rag-sources-btn${sources.length === 0 ? ' rag-sources-empty' : ''}" aria-label="View RAG sources">
+                        ${label2}
+                    </button>
+                    <div class="rag-popover">
+                        <div class="rag-popover-header">RAG Context Used</div>
+                        ${chunksHtml}
+                    </div>
+                </div>
+            `;
+        }
+
         messageDiv.innerHTML = `
+            <div class="message-label">${label}</div>
             <div class="message-bubble">
-                <div class="message-label">${role === 'patient' ? 'Patient' : 'You'}</div>
-                <div class="message-content">${content}</div>
+                <div class="message-content">${cleanContent}</div>
+                ${ragHtml}
             </div>
         `;
+
+        // Toggle popover on button click (always active for patient messages)
+        if (role === 'patient') {
+            const btn = messageDiv.querySelector('.rag-sources-btn');
+            const popover = messageDiv.querySelector('.rag-popover');
+            if (btn && popover) {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    popover.classList.toggle('open');
+                    btn.classList.toggle('active');
+                });
+                document.addEventListener('click', () => {
+                    popover.classList.remove('open');
+                    btn.classList.remove('active');
+                }, { once: true });
+            }
+        }
 
         container.appendChild(messageDiv);
         container.scrollTop = container.scrollHeight;

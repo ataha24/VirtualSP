@@ -27,6 +27,8 @@ class TurnResult:
     retrieval_used: bool = False
     retrieved_sources: List[dict] = field(default_factory=list)
     guardrail_actions: List[dict] = field(default_factory=list)
+    discovered_study: Optional[str] = None  # Name of a lab/imaging study unlocked this turn
+    rag_sources: Optional[List[dict]] = None  # RAG chunks used during generation
 
 
 class DialogueEngine:
@@ -149,15 +151,13 @@ class DialogueEngine:
         knowledge_context = self.session_knowledge_packet + turn_knowledge
 
         # Step 5: Generate constrained response
-        response = await self.generator.generate(
+        response, rag_sources = await self.generator.generate(
             state=self.state,
             trainee_utterance=trainee_utterance,
             classification=classification,
             newly_disclosed=newly_disclosed,
             emotional_event=emotional_event,
             case=self.case,
-            external_knowledge_context=knowledge_context,
-            guardrail_instruction=None,
         )
 
         # Step 6: Guardrail check and one-shot regeneration when needed
@@ -165,15 +165,13 @@ class DialogueEngine:
         violations = self._detect_guardrail_violations(response=response, newly_disclosed=newly_disclosed)
         if violations:
             guardrail_actions.append({"type": "validation_failure", "action": "regenerate_once"})
-            response = await self.generator.generate(
+            response, rag_sources = await self.generator.generate(
                 state=self.state,
                 trainee_utterance=trainee_utterance,
                 classification=classification,
                 newly_disclosed=newly_disclosed,
                 emotional_event=emotional_event,
                 case=self.case,
-                external_knowledge_context=knowledge_context,
-                guardrail_instruction="Previous response violated disclosure/timeline rules. Avoid any new symptoms or timeline contradictions.",
             )
             violations = self._detect_guardrail_violations(response=response, newly_disclosed=newly_disclosed)
             if violations:
@@ -196,6 +194,22 @@ class DialogueEngine:
         })
         self.state.turn_count += 1
         
+        # Step 6: Handle study discovery from chat
+        discovered_study = None
+        if classification.is_imaging_request:
+            req_type = (classification.requested_imaging_type or "").lower()
+            studies = getattr(self.case, "available_studies", {})
+            
+            # Combine imaging and labs for easier searching
+            all_possible_studies = studies.get("imaging", []) + studies.get("labs", [])
+            
+            for study in all_possible_studies:
+                study_name = study.get("name", "").lower()
+                if req_type in study_name or study_name in req_type:
+                    discovered_study = study.get("name")
+                    self.state.clinical.disclose_study(discovered_study)
+                    break
+
         return TurnResult(
             patient_response=response,
             classification=classification,
@@ -205,6 +219,8 @@ class DialogueEngine:
             retrieval_used=bool(knowledge_context),
             retrieved_sources=self._serialize_sources(knowledge_context),
             guardrail_actions=guardrail_actions,
+            discovered_study=discovered_study,
+            rag_sources=rag_sources,
         )
 
     def _serialize_sources(self, hits: List[RetrievedKnowledge]) -> List[dict]:
