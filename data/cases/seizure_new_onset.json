@@ -142,11 +142,5 @@
             "Explore potential triggers",
             "Sensitively ask about substance use"
         ]
-    },
-    "physical_findings": [
-        "postictal confusion",
-        "small lateral tongue laceration",
-        "diffuse postictal myalgias",
-        "no persistent focal neurologic deficits"
-    ]
+    }
 }

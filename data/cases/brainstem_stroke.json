@@ -142,15 +142,5 @@
             "Assess for posterior circulation stroke symptoms",
             "Determine vascular risk factors"
         ]
-    },
-    "physical_findings": [
-        "left-beating nystagmus",
-        "left-sided ptosis and miosis",
-        "decreased pinprick over the left face",
-        "decreased pinprick over the right arm and leg",
-        "left-sided limb ataxia",
-        "veers to the left while walking",
-        "dysphonia",
-        "decreased left gag reflex"
-    ]
+    }
 }
