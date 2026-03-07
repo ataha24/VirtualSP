@@ -132,7 +132,7 @@
             "bp": "96/58 mmHg",
             "hr": "112 bpm",
             "rr": "22/min",
-            "temp": "39.2°C",
+            "temp": "39.2\u00b0C",
             "o2_sat": "96% RA"
         },
         "instructions": [
@@ -140,6 +140,28 @@
             "Identify meningeal signs",
             "Look for any skin rashes",
             "Determine vaccination status"
+        ]
+    },
+    "available_studies": {
+        "imaging": [
+            {
+                "name": "CSF Gram Stain",
+                "type": "image",
+                "result_path": "/static/images/gram_stain_bacteria_1772850020627.png",
+                "description": "Numerous polymorphonuclear leukocytes and Gram-positive diplococci consistent with Streptococcus pneumoniae."
+            }
+        ],
+        "labs": [
+            {
+                "name": "CBC",
+                "type": "text",
+                "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL"
+            },
+            {
+                "name": "BMP",
+                "type": "text",
+                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
+            }
         ]
     },
     "physical_findings": [

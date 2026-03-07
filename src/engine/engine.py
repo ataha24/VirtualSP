@@ -23,6 +23,7 @@ class TurnResult:
     state_changes: dict
     newly_disclosed: List[str]
     emotional_event: Optional[str] = None  # e.g., "escalation", "rapport_established"
+    discovered_study: Optional[str] = None # Name of a lab/imaging study unlocked this turn
     rag_sources: Optional[List[dict]] = None  # RAG chunks used to generate the response
     images: List[str] = None  # List of image filenames for physical findings
 
@@ -154,10 +155,33 @@ class DialogueEngine:
         })
         self.state.turn_count += 1
         
-        # Step 6: Check for physical finding queries and include images
+        # Step 6: Handle study discovery from chat
+        discovered_study = None
+        if classification.is_imaging_request:
+            req_type = (classification.requested_imaging_type or "").lower()
+            studies = getattr(self.case, "available_studies", {})
+            
+            if req_type in ["labs", "blood work", "imaging", "scan"]:
+                # Unlock all of that category
+                category = "labs" if req_type in ["labs", "blood work"] else "imaging"
+                items = studies.get(category, [])
+                if items:
+                    for item in items:
+                        self.state.clinical.disclose_study(item.get("name"))
+                    discovered_study = "All Labs" if category == "labs" else "All Imaging"
+            else:
+                # Combine imaging and labs for easier searching
+                all_possible_studies = studies.get("imaging", []) + studies.get("labs", [])
+                
+                for study in all_possible_studies:
+                    study_name = study.get("name", "").lower()
+                    if req_type in study_name or study_name in req_type:
+                        discovered_study = study.get("name")
+                        self.state.clinical.disclose_study(discovered_study)
+                        break
+
+        # Step 7: Check for physical finding queries and include images
         images = self._get_physical_finding_images(trainee_utterance)
-        
-        
 
         return TurnResult(
             patient_response=response,
@@ -165,6 +189,7 @@ class DialogueEngine:
             state_changes=state_changes,
             newly_disclosed=newly_disclosed,
             emotional_event=emotional_event,
+            discovered_study=discovered_study,
             rag_sources=rag_sources,
             images=images,
         )
