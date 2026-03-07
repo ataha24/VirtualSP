@@ -142,5 +142,15 @@
             "Differentiate stroke from stroke mimic",
             "Assess for migraine with aura"
         ]
+    },
+    "available_studies": {
+        "imaging": [
+            { "name": "CT Head (non-contrast)", "type": "text", "result": "No acute intracranial hemorrhage. No midline shift. No acute territorial infarction. Gray-white matter differentiation preserved. Normal ventricles." }
+        ],
+        "labs": [
+            { "name": "CBC", "type": "text", "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL" },
+            { "name": "BMP", "type": "text", "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92" },
+            { "name": "TSH", "type": "text", "result": "2.1 mIU/L (normal)" }
+        ]
     }
 }
