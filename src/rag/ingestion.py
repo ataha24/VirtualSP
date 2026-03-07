@@ -35,77 +35,98 @@ class DocumentChunk:
 
 
 # ── Source catalogue ──────────────────────────────────────────────────────────
-# URL-based sources (commented out — using local PDFs instead)
-# SOURCES_URLS = [
-#     {
-#         "url": "https://practicalneurology.com/case-reports/",
-#         "category": "clinical",
-#         "name": "Practical Neurology Case Reports",
-#         "type": "html",
-#     },
-#     {
-#         "url": "https://www.physio-pedia.com/Category:Neurological_-_Case_Studies",
-#         "category": "clinical",
-#         "name": "Physiopedia Neurological Case Studies",
-#         "type": "html",
-#     },
-#     {
-#         "url": "https://www.medscape.com/index/section_1729_0",
-#         "category": "clinical",
-#         "name": "Medscape Neurology Cases",
-#         "type": "html",
-#     },
-#     {
-#         "url": "https://www.sciencedirect.com/journal/neurologic-clinics/vol/24/issue/2",
-#         "category": "clinical",
-#         "name": "Neurologic Clinics Vol 24 Issue 2",
-#         "type": "html",
-#     },
-#     {
-#         "url": "https://www.aan.com/globals/axon/assets/5585.pdf",
-#         "category": "ethics",
-#         "name": "AAN Ethics in Neurology",
-#         "type": "pdf",
-#     },
-#     {
-#         "url": "https://jamanetwork.com/journals/jama/article-abstract/1845147",
-#         "category": "ethics",
-#         "name": "JAMA Ethics in Clinical Neurology",
-#         "type": "html",
-#     },
-# ]
+# "https://practicalneurology.com/case-reports/"
+# "https://www.physio-pedia.com/Category:Neurological_-_Case_Studies"
+# "https://www.medscape.com/index/section_1729_0"
+# "https://www.sciencedirect.com/journal/neurologic-clinics/vol/24/issue/2"
+# "https://www.aan.com/globals/axon/assets/5585.pdf"
+# "https://jamanetwork.com/journals/jama/article-abstract/1845147"
 
 SOURCES = [
+    # {
+    #     "path": TODO,
+    #     "category": "clinical",
+    #     "name": "NBIO206 Course Reader 2025 – Module 1",
+    #     "type": "local_pdf",
+    # },
+    # {
+    #     "path": TODO,
+    #     "category": "clinical",
+    #     "name": "NBIO206 Course Reader 2025 – Module 2",
+    #     "type": "local_pdf",
+    # },
+    # {
+    #     "path": TODO,
+    #     "category": "clinical",
+    #     "name": "NBIO206 Course Reader 2025 – Module 3",
+    #     "type": "local_pdf",
+    # },
     {
-        "path": "/Users/helenxu/Library/CloudStorage/OneDrive-Stanford/MS1/NBIO 206/NBIO206CourseReader2025_Module1.pdf",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11835628/",
         "category": "clinical",
-        "name": "NBIO206 Course Reader 2025 – Module 1",
-        "type": "local_pdf",
-    },
-    {
-        "path": "/Users/helenxu/Library/CloudStorage/OneDrive-Stanford/MS1/NBIO 206/NBIO206CourseReader2025_Module2.pdf",
-        "category": "clinical",
-        "name": "NBIO206 Course Reader 2025 – Module 2",
-        "type": "local_pdf",
-    },
-    {
-        "path": "/Users/helenxu/Library/CloudStorage/OneDrive-Stanford/MS1/NBIO 206/NBIO206CourseReader2025_Module3.pdf",
-        "category": "clinical",
-        "name": "NBIO206 Course Reader 2025 – Module 3",
-        "type": "local_pdf",
-    },
-    {
-        "url": "https://www.physio-pedia.com/Bell%27s_Palsy:_A_Case_Study",
-        "category": "clinical",
-        "name": "Physiopedia – Bell's Palsy Case Study",
+        "name": "Bell's Palsy",
         "type": "html",
     },
     {
-        "url": "https://www.physio-pedia.com/Parkinson%27s_Disease_(PD):_A_Case_Study",
+        "url": "https://www.ncbi.nlm.nih.gov/books/NBK560896/",
         "category": "clinical",
-        "name": "Physiopedia – Parkinson's Disease Case Study",
+        "name": "Brainstem Stroke",
         "type": "html",
     },
+    {
+        "url": "https://www.hopkinsmedicine.org/health/conditions-and-diseases/friedreich-ataxia",
+        "category": "clinical",
+        "name": "Friedrich's Ataxia",
+        "type": "html",
+    },
+    {
+        "url": "https://www.ninds.nih.gov/health-information/disorders/guillain-barre-syndrome",
+        "category": "clinical",
+        "name": "Guillain-Barré Syndrome",
+        "type": "html",
+    },
+    {
+        "url": "https://my.clevelandclinic.org/health/diseases/mca-stroke",
+        "category": "clinical",
+        "name": "MCA Stroke",
+        "type": "html",
+    },
+    {
+        "url": "https://my.clevelandclinic.org/health/diseases/11039-bacterial-meningitis",
+        "category": "clinical",
+        "name": "Bacterial Meningitis",
+        "type": "html",
+    },
+    {
+        "url": "https://www.ninds.nih.gov/health-information/disorders/multiple-sclerosis-ms",
+        "category": "clinical",
+        "name": "Multiple Sclerosis",
+        "type": "html",
+    },
+    {
+        "url": "https://www.ninds.nih.gov/health-information/disorders/myasthenia-gravis",
+        "category": "clinical",
+        "name": "Myasthenia Gravis",
+        "type": "html",
+    },
+    {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5958567/",
+        "category": "clinical",
+        "name": "Seizures",
+        "type": "html",
+    },
+    {
+        "url": "https://www.ncbi.nlm.nih.gov/books/NBK557891/",
+        "category": "clinical",
+        "name": "Tabes Dorsalis",
+        "type": "html",
+    },
+    {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7710193/",
+        "category": "clinical",
+        "name": "Vertebrobasilar Stroke",
+        "type": "html",
+    }
 ]
 
 
