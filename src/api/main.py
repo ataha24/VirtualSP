@@ -91,6 +91,7 @@ class TurnResponse(BaseModel):
     emotional_event: Optional[str] = None
     debug: Optional[dict] = None
     discovered_study: Optional[str] = None
+    rag_sources: Optional[List[dict]] = None
 
 
 class StateResponse(BaseModel):
@@ -169,6 +170,13 @@ def build_llm_client(provider: str, model: Optional[str] = None):
             import anthropic
             resolved_model = resolved_model or os.getenv("ANTHROPIC_MODEL", "claude-3-opus-20240229")
             llm_client = anthropic.AsyncAnthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+        except Exception:
+            llm_client = None
+    elif provider == "huggingface":
+        try:
+            from ..engine.huggingface_client import HuggingFaceClient
+            resolved_model = resolved_model or os.getenv("HUGGINGFACE_MODEL", "meta-llama/Llama-3.1-8B-Instruct:fastest")
+            llm_client = HuggingFaceClient(model_name=resolved_model)
         except Exception:
             llm_client = None
 
@@ -566,11 +574,11 @@ async def process_turn(request: TurnRequest):
         debug_payload = None
         if include_debug:
             debug_payload = {
-                "retrieval_used": result.retrieval_used,
-                "retrieved_sources": result.retrieved_sources or [],
-                "guardrail_actions": result.guardrail_actions or [],
+                "retrieval_used": getattr(result, 'retrieval_used', False),
+                "retrieved_sources": getattr(result, 'retrieved_sources', []) or [],
+                "guardrail_actions": getattr(result, 'guardrail_actions', []) or [],
             }
-        
+
         return TurnResponse(
             patient_response=result.patient_response,
             turn_number=session["state"].turn_count,
@@ -578,7 +586,8 @@ async def process_turn(request: TurnRequest):
             state_changes=result.state_changes,
             emotional_event=result.emotional_event,
             debug=debug_payload,
-            discovered_study=result.discovered_study,
+            discovered_study=getattr(result, 'discovered_study', None),
+            rag_sources=getattr(result, 'rag_sources', None),
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
