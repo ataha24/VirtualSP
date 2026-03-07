@@ -90,6 +90,8 @@ class TurnResponse(BaseModel):
     state_changes: Optional[dict] = None
     emotional_event: Optional[str] = None
     debug: Optional[dict] = None
+    discovered_study: Optional[str] = None
+    rag_sources: Optional[List[dict]] = None
 
 
 class StateResponse(BaseModel):
@@ -168,6 +170,13 @@ def build_llm_client(provider: str, model: Optional[str] = None):
             import anthropic
             resolved_model = resolved_model or os.getenv("ANTHROPIC_MODEL", "claude-3-opus-20240229")
             llm_client = anthropic.AsyncAnthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+        except Exception:
+            llm_client = None
+    elif provider == "huggingface":
+        try:
+            from ..engine.huggingface_client import HuggingFaceClient
+            resolved_model = resolved_model or os.getenv("HUGGINGFACE_MODEL", "meta-llama/Llama-3.1-8B-Instruct:fastest")
+            llm_client = HuggingFaceClient(model_name=resolved_model)
         except Exception:
             llm_client = None
 
@@ -565,14 +574,11 @@ async def process_turn(request: TurnRequest):
         debug_payload = None
         if include_debug:
             debug_payload = {
-                "retrieval_used": result.retrieval_used,
-                "retrieved_sources": result.retrieved_sources or [],
-                "guardrail_actions": result.guardrail_actions or [],
+                "retrieval_used": getattr(result, 'retrieval_used', False),
+                "retrieved_sources": getattr(result, 'retrieved_sources', []) or [],
+                "guardrail_actions": getattr(result, 'guardrail_actions', []) or [],
             }
-        
-        state_changes = result.state_changes.copy()
-        state_changes["newly_disclosed"] = result.newly_disclosed
-        
+
         return TurnResponse(
             patient_response=result.patient_response,
             turn_number=session["state"].turn_count,
@@ -580,6 +586,8 @@ async def process_turn(request: TurnRequest):
             state_changes=state_changes,
             emotional_event=result.emotional_event,
             debug=debug_payload,
+            discovered_study=getattr(result, 'discovered_study', None),
+            rag_sources=getattr(result, 'rag_sources', None),
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -634,6 +642,27 @@ async def get_transcript(session_id: str):
         "rag_corpus_id": session.get("rag_corpus_id"),
         "transcript": session["state"].conversation_history,
         "final_state": session["state"].to_dict(),
+    }
+
+
+@app.get("/api/session/{session_id}/studies")
+async def get_studies(session_id: str):
+    """Return available labs and imaging for this session's case"""
+    if session_id not in sessions:
+        raise HTTPException(status_code=404, detail="Session not found")
+    
+    session = sessions[session_id]
+    case = session.get("case")
+    
+    if not case:
+        return {"imaging": [], "labs": []}
+    
+    studies = getattr(case, 'available_studies', {})
+    discovered = session["state"].clinical.discovered_studies
+    
+    return {
+        "imaging": [s for s in studies.get("imaging", []) if s.get("name") in discovered],
+        "labs": [s for s in studies.get("labs", []) if s.get("name") in discovered],
     }
 
 
