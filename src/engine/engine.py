@@ -27,7 +27,8 @@ class TurnResult:
     retrieval_used: bool = False
     retrieved_sources: List[dict] = field(default_factory=list)
     guardrail_actions: List[dict] = field(default_factory=list)
-    discovered_study: Optional[str] = None # Name of a lab/imaging study unlocked this turn
+    discovered_study: Optional[str] = None  # Name of a lab/imaging study unlocked this turn
+    rag_sources: Optional[List[dict]] = None  # RAG chunks used during generation
 
 
 class DialogueEngine:
@@ -150,15 +151,13 @@ class DialogueEngine:
         knowledge_context = self.session_knowledge_packet + turn_knowledge
 
         # Step 5: Generate constrained response
-        response = await self.generator.generate(
+        response, rag_sources = await self.generator.generate(
             state=self.state,
             trainee_utterance=trainee_utterance,
             classification=classification,
             newly_disclosed=newly_disclosed,
             emotional_event=emotional_event,
             case=self.case,
-            external_knowledge_context=knowledge_context,
-            guardrail_instruction=None,
         )
 
         # Step 6: Guardrail check and one-shot regeneration when needed
@@ -166,15 +165,13 @@ class DialogueEngine:
         violations = self._detect_guardrail_violations(response=response, newly_disclosed=newly_disclosed)
         if violations:
             guardrail_actions.append({"type": "validation_failure", "action": "regenerate_once"})
-            response = await self.generator.generate(
+            response, rag_sources = await self.generator.generate(
                 state=self.state,
                 trainee_utterance=trainee_utterance,
                 classification=classification,
                 newly_disclosed=newly_disclosed,
                 emotional_event=emotional_event,
                 case=self.case,
-                external_knowledge_context=knowledge_context,
-                guardrail_instruction="Previous response violated disclosure/timeline rules. Avoid any new symptoms or timeline contradictions.",
             )
             violations = self._detect_guardrail_violations(response=response, newly_disclosed=newly_disclosed)
             if violations:
@@ -223,6 +220,7 @@ class DialogueEngine:
             retrieved_sources=self._serialize_sources(knowledge_context),
             guardrail_actions=guardrail_actions,
             discovered_study=discovered_study,
+            rag_sources=rag_sources,
         )
 
     def _serialize_sources(self, hits: List[RetrievedKnowledge]) -> List[dict]:
