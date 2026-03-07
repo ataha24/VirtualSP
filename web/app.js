@@ -217,6 +217,9 @@ class NeuroSim {
         // Theme toggle
         document.getElementById('themeToggle')?.addEventListener('click', () => this.toggleTheme());
 
+        // Logo home link
+        document.querySelector('.logo')?.addEventListener('click', () => this.resetToHome());
+
         // Navigation tabs
         document.querySelectorAll('.nav-tab').forEach(tab => {
             tab.addEventListener('click', () => {
@@ -303,6 +306,86 @@ class NeuroSim {
     }
 
     // ================================
+<<<<<<< Updated upstream
+=======
+    // LABS & IMAGING
+    // ================================
+    async openLabsImaging() {
+        const overlay = document.getElementById('labsModalOverlay');
+        if (!overlay || !this.sessionId) return;
+
+        overlay.classList.remove('hidden');
+
+        try {
+            const response = await fetch(`/api/session/${this.sessionId}/studies`);
+            if (!response.ok) throw new Error('Failed to fetch studies');
+            const data = await response.json();
+
+            // Render labs
+            const labsList = document.getElementById('labsList');
+            if (data.labs && data.labs.length > 0) {
+                labsList.innerHTML = data.labs.map(lab => `
+                    <div class="study-card" onclick="this.classList.toggle('expanded')">
+                        <div class="study-card-header">
+                            <span class="study-icon">🧪</span>
+                            <span class="study-name">${lab.name}</span>
+                            <span class="study-expand">▼</span>
+                        </div>
+                        <div class="study-result">
+                            <pre>${lab.result}</pre>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                labsList.innerHTML = '<p class="studies-empty">No labs available for this case.</p>';
+            }
+
+            // Render imaging
+            const imagingList = document.getElementById('imagingList');
+            if (data.imaging && data.imaging.length > 0) {
+                imagingList.innerHTML = data.imaging.map(img => {
+                    if (img.type === 'image') {
+                        return `
+                            <div class="study-card expanded">
+                                <div class="study-card-header">
+                                    <span class="study-icon">🩻</span>
+                                    <span class="study-name">${img.name}</span>
+                                </div>
+                                <div class="study-result">
+                                    <img src="${img.result_path}" alt="${img.name}" class="study-image" onclick="window.open('${img.result_path}', '_blank')">
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        return `
+                            <div class="study-card" onclick="this.classList.toggle('expanded')">
+                                <div class="study-card-header">
+                                    <span class="study-icon">🩻</span>
+                                    <span class="study-name">${img.name}</span>
+                                    <span class="study-expand">▼</span>
+                                </div>
+                                <div class="study-result">
+                                    <pre>${img.result}</pre>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }).join('');
+            } else {
+                imagingList.innerHTML = '<p class="studies-empty">No imaging available for this case.</p>';
+            }
+        } catch (err) {
+            console.error('Failed to load studies:', err);
+            this.showToast('error', 'Error', 'Failed to load labs/imaging data');
+        }
+    }
+
+    closeLabsImaging() {
+        document.getElementById('labsModalOverlay')?.classList.add('hidden');
+    }
+
+    // ================================
+>>>>>>> Stashed changes
     // TOAST NOTIFICATIONS
     // ================================
     showToast(type, title, message, duration = 4000) {
@@ -1106,8 +1189,17 @@ class NeuroSim {
     }
 
     async showTranscript() {
+        if (!this.sessionId) {
+            this.showToast('warning', 'No Session', 'Please start a case to view the transcript.');
+            return;
+        }
         try {
             const response = await fetch(`/api/session/${this.sessionId}/transcript`);
+            if (!response.ok) {
+                let errData;
+                try { errData = await response.json(); } catch(e) {}
+                throw new Error((errData && errData.detail) || `HTTP error ${response.status}`);
+            }
             const data = await response.json();
 
             const transcriptHtml = data.transcript.map(t =>
