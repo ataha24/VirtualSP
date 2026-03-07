@@ -35,42 +35,64 @@ class DocumentChunk:
 
 
 # ── Source catalogue ──────────────────────────────────────────────────────────
+# URL-based sources (commented out — using local PDFs instead)
+# SOURCES_URLS = [
+#     {
+#         "url": "https://practicalneurology.com/case-reports/",
+#         "category": "clinical",
+#         "name": "Practical Neurology Case Reports",
+#         "type": "html",
+#     },
+#     {
+#         "url": "https://www.physio-pedia.com/Category:Neurological_-_Case_Studies",
+#         "category": "clinical",
+#         "name": "Physiopedia Neurological Case Studies",
+#         "type": "html",
+#     },
+#     {
+#         "url": "https://www.medscape.com/index/section_1729_0",
+#         "category": "clinical",
+#         "name": "Medscape Neurology Cases",
+#         "type": "html",
+#     },
+#     {
+#         "url": "https://www.sciencedirect.com/journal/neurologic-clinics/vol/24/issue/2",
+#         "category": "clinical",
+#         "name": "Neurologic Clinics Vol 24 Issue 2",
+#         "type": "html",
+#     },
+#     {
+#         "url": "https://www.aan.com/globals/axon/assets/5585.pdf",
+#         "category": "ethics",
+#         "name": "AAN Ethics in Neurology",
+#         "type": "pdf",
+#     },
+#     {
+#         "url": "https://jamanetwork.com/journals/jama/article-abstract/1845147",
+#         "category": "ethics",
+#         "name": "JAMA Ethics in Clinical Neurology",
+#         "type": "html",
+#     },
+# ]
+
 SOURCES = [
     {
-        "url": "https://practicalneurology.com/case-reports/",
+        "path": "/Users/helenxu/Library/CloudStorage/OneDrive-Stanford/MS1/NBIO 206/NBIO206CourseReader2025_Module1.pdf",
         "category": "clinical",
-        "name": "Practical Neurology Case Reports",
-        "type": "html",
+        "name": "NBIO206 Course Reader 2025 – Module 1",
+        "type": "local_pdf",
     },
     {
-        "url": "https://www.physio-pedia.com/Category:Neurological_-_Case_Studies",
+        "path": "/Users/helenxu/Library/CloudStorage/OneDrive-Stanford/MS1/NBIO 206/NBIO206CourseReader2025_Module2.pdf",
         "category": "clinical",
-        "name": "Physiopedia Neurological Case Studies",
-        "type": "html",
+        "name": "NBIO206 Course Reader 2025 – Module 2",
+        "type": "local_pdf",
     },
     {
-        "url": "https://www.medscape.com/index/section_1729_0",
+        "path": "/Users/helenxu/Library/CloudStorage/OneDrive-Stanford/MS1/NBIO 206/NBIO206CourseReader2025_Module3.pdf",
         "category": "clinical",
-        "name": "Medscape Neurology Cases",
-        "type": "html",
-    },
-    {
-        "url": "https://www.sciencedirect.com/journal/neurologic-clinics/vol/24/issue/2",
-        "category": "clinical",
-        "name": "Neurologic Clinics Vol 24 Issue 2",
-        "type": "html",
-    },
-    {
-        "url": "https://www.aan.com/globals/axon/assets/5585.pdf",
-        "category": "ethics",
-        "name": "AAN Ethics in Neurology",
-        "type": "pdf",
-    },
-    {
-        "url": "https://jamanetwork.com/journals/jama/article-abstract/1845147",
-        "category": "ethics",
-        "name": "JAMA Ethics in Clinical Neurology",
-        "type": "html",
+        "name": "NBIO206 Course Reader 2025 – Module 3",
+        "type": "local_pdf",
     },
 ]
 
@@ -138,6 +160,24 @@ def extract_pdf_text(pdf_bytes: bytes) -> str:
         return ""
 
 
+def read_local_pdf(path: str) -> str:
+    """Extract text from a local PDF file using pypdf."""
+    if not HAS_PYPDF:
+        print(f"  [RAG] pypdf not installed — cannot read {path}")
+        return ""
+    try:
+        reader = pypdf.PdfReader(path)
+        pages = []
+        for page in reader.pages:
+            page_text = page.extract_text()
+            if page_text:
+                pages.append(page_text)
+        return "\n".join(pages)
+    except Exception as e:
+        print(f"  [RAG] Local PDF read error for {path}: {e}")
+        return ""
+
+
 # ── Network fetching ──────────────────────────────────────────────────────────
 
 _HEADERS = {
@@ -170,23 +210,27 @@ async def fetch_url(url: str, content_type: str = "html") -> Optional[bytes | st
 # ── Per-source ingestion ──────────────────────────────────────────────────────
 
 async def ingest_source(source: dict) -> List[DocumentChunk]:
-    """Fetch, clean, and chunk one source entry."""
-    url = source["url"]
+    """Fetch/read, clean, and chunk one source entry."""
     category = source["category"]
     name = source["name"]
     content_type = source.get("type", "html")
 
-    print(f"  [RAG] Fetching: {name}")
-    raw = await fetch_url(url, content_type)
-    if raw is None:
-        print(f"  [RAG] Skipped (fetch failed): {name}")
-        return []
-
-    # Extract text
-    if content_type == "pdf":
-        text = extract_pdf_text(raw)
+    # ── Local PDF ──────────────────────────────────────────────────────────────
+    if content_type == "local_pdf":
+        path = source["path"]
+        print(f"  [RAG] Reading local PDF: {name}")
+        text = read_local_pdf(path)
+        source_ref = f"file://{path}"
     else:
-        text = clean_html(raw)
+        # ── Remote URL ────────────────────────────────────────────────────────
+        url = source["url"]
+        source_ref = url
+        print(f"  [RAG] Fetching: {name}")
+        raw = await fetch_url(url, content_type)
+        if raw is None:
+            print(f"  [RAG] Skipped (fetch failed): {name}")
+            return []
+        text = extract_pdf_text(raw) if content_type == "pdf" else clean_html(raw)
 
     if not text or len(text) < 100:
         print(f"  [RAG] Skipped (insufficient content): {name}")
@@ -196,7 +240,7 @@ async def ingest_source(source: dict) -> List[DocumentChunk]:
     chunks = [
         DocumentChunk(
             text=c,
-            source_url=url,
+            source_url=source_ref,
             category=category,
             chunk_index=i,
             metadata={"source_name": name, "content_type": content_type},
