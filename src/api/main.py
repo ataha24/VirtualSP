@@ -570,11 +570,14 @@ async def process_turn(request: TurnRequest):
                 "guardrail_actions": result.guardrail_actions or [],
             }
         
+        state_changes = result.state_changes.copy()
+        state_changes["newly_disclosed"] = result.newly_disclosed
+        
         return TurnResponse(
             patient_response=result.patient_response,
             turn_number=session["state"].turn_count,
             classification=result.classification.to_dict(),
-            state_changes=result.state_changes,
+            state_changes=state_changes,
             emotional_event=result.emotional_event,
             debug=debug_payload,
         )
