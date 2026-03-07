@@ -159,15 +159,24 @@ class DialogueEngine:
             req_type = (classification.requested_imaging_type or "").lower()
             studies = getattr(self.case, "available_studies", {})
             
-            # Combine imaging and labs for easier searching
-            all_possible_studies = studies.get("imaging", []) + studies.get("labs", [])
-            
-            for study in all_possible_studies:
-                study_name = study.get("name", "").lower()
-                if req_type in study_name or study_name in req_type:
-                    discovered_study = study.get("name")
-                    self.state.clinical.disclose_study(discovered_study)
-                    break
+            if req_type in ["labs", "blood work", "imaging", "scan"]:
+                # Unlock all of that category
+                category = "labs" if req_type in ["labs", "blood work"] else "imaging"
+                items = studies.get(category, [])
+                if items:
+                    for item in items:
+                        self.state.clinical.disclose_study(item.get("name"))
+                    discovered_study = "All Labs" if category == "labs" else "All Imaging"
+            else:
+                # Combine imaging and labs for easier searching
+                all_possible_studies = studies.get("imaging", []) + studies.get("labs", [])
+                
+                for study in all_possible_studies:
+                    study_name = study.get("name", "").lower()
+                    if req_type in study_name or study_name in req_type:
+                        discovered_study = study.get("name")
+                        self.state.clinical.disclose_study(discovered_study)
+                        break
 
         return TurnResult(
             patient_response=response,

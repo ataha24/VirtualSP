@@ -228,12 +228,17 @@ Respond in JSON format:
         imaging_terms = ["mri", "ct", "imaging", "scan", "labs", "blood work", "cbc", "bmp", "glucose"]
         if any(term in utterance_lower for term in imaging_terms):
             classification.is_imaging_request = True
+            for term in ["mri", "ct", "cbc", "bmp"]:
+                if term in utterance_lower:
+                    classification.requested_imaging_type = term.upper()
+                    break
+            
+            # Generic fallback if no specific test found
             if not classification.requested_imaging_type:
-                # Basic extraction
-                for term in ["mri", "ct", "cbc", "bmp"]:
-                    if term in utterance_lower:
-                        classification.requested_imaging_type = term.upper()
-                        break
+                if "labs" in utterance_lower or "blood work" in utterance_lower:
+                    classification.requested_imaging_type = "labs"
+                elif "imaging" in utterance_lower or "scan" in utterance_lower:
+                    classification.requested_imaging_type = "imaging"
         
         return classification
     
