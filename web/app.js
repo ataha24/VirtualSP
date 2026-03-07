@@ -272,6 +272,13 @@ class NeuroSim {
         // End encounter button
         document.getElementById('endEncounterBtn')?.addEventListener('click', () => this.endEncounter());
 
+        // Images Modal
+        document.getElementById('viewImagesBtn')?.addEventListener('click', () => this.showImagesModal());
+        document.getElementById('closeImagesBtn')?.addEventListener('click', () => this.hideImagesModal());
+        document.getElementById('imagesModal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'imagesModal') this.hideImagesModal();
+        });
+
         // Debrief buttons
         document.getElementById('newEncounterBtn')?.addEventListener('click', () => this.resetToHome());
         document.getElementById('viewTranscriptBtn')?.addEventListener('click', () => this.showTranscript());
@@ -466,6 +473,33 @@ class NeuroSim {
         await this.startSession(this.pendingCaseId);
     }
 
+    showImagesModal() {
+        const modal = document.getElementById('imagesModal');
+        const container = document.getElementById('imagesContainer');
+        if (!modal || !container) return;
+
+        if (this.currentImages && this.currentImages.length > 0) {
+            container.innerHTML = this.currentImages.map(img => `
+                <div class="image-card">
+                    <img src="${img.url}" alt="${img.title}">
+                    <div class="image-card-info">
+                        <div class="image-card-title">${img.title} <span style="font-size: 0.8em; color: var(--text-tertiary); margin-left: 8px;">[${img.type.toUpperCase()}]</span></div>
+                        <div class="image-card-desc">${img.description || ''}</div>
+                    </div>
+                </div>
+            `).join('');
+        } else {
+            container.innerHTML = '<p>No images available for this encounter.</p>';
+        }
+        
+        modal.classList.remove('hidden');
+    }
+
+    hideImagesModal() {
+        const modal = document.getElementById('imagesModal');
+        if (modal) modal.classList.add('hidden');
+    }
+
     // ================================
     // SESSION MANAGEMENT
     // ================================
@@ -507,6 +541,7 @@ class NeuroSim {
             const data = await response.json();
             this.sessionId = data.session_id;
             this.currentCase = caseId;
+            this.currentImages = data.images || [];
             this.currentTrust = data.initial_trust || 0.5;
             this.currentFrustration = 0.0;
             this.trustHistory = [this.currentTrust];
@@ -534,6 +569,12 @@ class NeuroSim {
 
             // Hide nav tabs during encounter
             document.getElementById('navTabs').style.display = 'none';
+
+            // Toggle Images button
+            const viewImagesBtn = document.getElementById('viewImagesBtn');
+            if (viewImagesBtn) {
+                viewImagesBtn.style.display = this.currentImages.length > 0 ? 'block' : 'none';
+            }
 
             // Switch screen
             this.showScreen('encounterScreen');
