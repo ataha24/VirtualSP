@@ -94,6 +94,18 @@ SOURCES = [
         "name": "NBIO206 Course Reader 2025 – Module 3",
         "type": "local_pdf",
     },
+    {
+        "url": "https://www.physio-pedia.com/Bell%27s_Palsy:_A_Case_Study",
+        "category": "clinical",
+        "name": "Physiopedia – Bell's Palsy Case Study",
+        "type": "html",
+    },
+    {
+        "url": "https://www.physio-pedia.com/Parkinson%27s_Disease_(PD):_A_Case_Study",
+        "category": "clinical",
+        "name": "Physiopedia – Parkinson's Disease Case Study",
+        "type": "html",
+    },
 ]
 
 
