@@ -34,16 +34,15 @@ class DummyGenerator:
         newly_disclosed,
         emotional_event,
         case,
-        external_knowledge_context=None,
-        guardrail_instruction=None,
     ):
         self.calls += 1
         if self.calls == 1:
-            return "It started gradually over hours and my face is droopy."
-        return "I am not sure. It happened this morning."
+            return "It started gradually over hours and my face is droopy.", []
+        return "I am not sure. It happened this morning.", []
 
     def _generate_fallback(self, state, newly_disclosed, emotional_event_type):
         return "I don't want to talk about that."
+
 
 
 class DummyRetriever:
