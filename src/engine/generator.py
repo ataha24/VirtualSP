@@ -215,7 +215,7 @@ Describe them naturally in your own words based on your health literacy level.""
     async def _generate_with_llm(self, prompt: str) -> str:
         """Generate response using LLM"""
         try:
-            if self.provider == "ollama":
+            if self.provider in ["ollama", "huggingface"]:
                 response = await self.llm_client.chat_completions_create(
                     model=self.model,
                     messages=[{"role": "user", "content": prompt}],

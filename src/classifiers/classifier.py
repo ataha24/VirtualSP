@@ -232,7 +232,7 @@ Respond in JSON format:
         )
         
         try:
-            if self.provider == "ollama":
+            if self.provider in ["ollama", "huggingface"]:
                 response = await self.llm_client.chat_completions_create(
                     model=self.model,
                     messages=[{"role": "user", "content": prompt}],
