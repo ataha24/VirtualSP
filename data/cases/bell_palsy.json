@@ -122,7 +122,7 @@
             "bp": "128/82 mmHg",
             "hr": "76 bpm",
             "rr": "14/min",
-            "temp": "36.5°C",
+            "temp": "36.5\u00b0C",
             "o2_sat": "99% RA"
         },
         "instructions": [
@@ -131,5 +131,35 @@
             "Rule out stroke symptoms",
             "Assess for alternative causes"
         ]
-    }
+    },
+    "available_studies": {
+        "imaging": [
+            {
+                "name": "MRI Brain Without Contrast",
+                "type": "image",
+                "result_path": "/static/images/normal_brain_mri_1772850094226.png",
+                "description": "Normal brain MRI. No evidence of acute stroke, demyelination, or structural lesions."
+            }
+        ],
+        "labs": [
+            {
+                "name": "CBC",
+                "type": "text",
+                "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL"
+            },
+            {
+                "name": "BMP",
+                "type": "text",
+                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
+            }
+        ]
+    },
+    "physical_findings": [
+        "right-sided upper and lower facial weakness",
+        "decreased right forehead wrinkling",
+        "incomplete right eye closure",
+        "flattened right nasolabial fold",
+        "asymmetric smile with right mouth droop",
+        "no arm or leg weakness"
+    ]
 }

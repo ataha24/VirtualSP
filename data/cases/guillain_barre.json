@@ -1,6 +1,6 @@
 {
     "case_id": "guillain_barre",
-    "diagnosis": "Guillain-Barré Syndrome",
+    "diagnosis": "Guillain-Barr\u00e9 Syndrome",
     "localization": "peripheral_nerves",
     "display_category": "Progressive Weakness",
     "display_presentation": "Patient with ascending weakness over days",
@@ -134,7 +134,7 @@
             "bp": "132/78 mmHg",
             "hr": "88 bpm",
             "rr": "20/min",
-            "temp": "36.7°C",
+            "temp": "36.7\u00b0C",
             "o2_sat": "96% RA"
         },
         "instructions": [
@@ -143,5 +143,36 @@
             "Assess respiratory function",
             "Evaluate for signs of autonomic dysfunction"
         ]
-    }
+    },
+    "available_studies": {
+        "imaging": [
+            {
+                "name": "MRI Lumbar Spine",
+                "type": "image",
+                "result_path": "/static/images/normal_brain_mri_1772850094226.png",
+                "description": "MRI of the lumbar spine without definitive nerve root enhancement. Often ordered to rule out compressive lesions."
+            }
+        ],
+        "labs": [
+            {
+                "name": "CBC",
+                "type": "text",
+                "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL"
+            },
+            {
+                "name": "BMP",
+                "type": "text",
+                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
+            }
+        ]
+    },
+    "physical_findings": [
+        "symmetric weakness in both legs greater than both arms",
+        "absent patellar reflexes bilaterally",
+        "absent Achilles reflexes bilaterally",
+        "reduced biceps reflexes bilaterally",
+        "bilateral facial weakness",
+        "distal sensory loss in both feet and hands",
+        "unsteady weak gait"
+    ]
 }

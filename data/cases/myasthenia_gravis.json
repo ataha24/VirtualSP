@@ -121,7 +121,7 @@
             "bp": "118/74 mmHg",
             "hr": "72 bpm",
             "rr": "14/min",
-            "temp": "36.4°C",
+            "temp": "36.4\u00b0C",
             "o2_sat": "99% RA"
         },
         "instructions": [
@@ -130,5 +130,42 @@
             "Assess for bulbar involvement",
             "Rule out respiratory muscle weakness"
         ]
-    }
+    },
+    "available_studies": {
+        "imaging": [
+            {
+                "name": "CT Chest (Without Contrast)",
+                "type": "image",
+                "result_path": "/static/images/normal_brain_mri_1772850094226.png",
+                "description": "CT of the chest performed to evaluate for thymoma. No thymic enlargement or anterior mediastinal mass is seen."
+            }
+        ],
+        "labs": [
+            {
+                "name": "CBC",
+                "type": "text",
+                "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL"
+            },
+            {
+                "name": "BMP",
+                "type": "text",
+                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
+            },
+            {
+                "name": "AChR Antibodies",
+                "type": "text",
+                "result": "AChR Binding Ab: 2.5 nmol/L (High, Positive)\nAChR Blocking Ab: Positive"
+            }
+        ]
+    },
+    "physical_findings": [
+        "bilateral fatigable ptosis",
+        "variable ophthalmoparesis",
+        "fatigable diplopia on sustained upgaze",
+        "mild bifacial weakness",
+        "nasal dysarthria after prolonged speech",
+        "fatigable proximal arm weakness",
+        "normal deep tendon reflexes",
+        "normal sensation"
+    ]
 }
