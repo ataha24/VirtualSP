@@ -1,0 +1,23 @@
+{
+  "chunk_count": 337,
+  "corpus_digest": "d60e3cfcfbe2dad61bb97a5f0ea9972c52f7017c5986a4646f81f6848c6c1ebd",
+  "schema_version": 1,
+  "sources": [
+    {
+      "file": "Module 3 - Systems Neurophysiology - Review - 2026 (1).pdf",
+      "sha256": "e34b5c84a6d90f82d28f77566c440ed44bf0402fc2535d90fcbe834c2b7d547b"
+    },
+    {
+      "file": "NBIO206CourseReader2025_Module3.pdf",
+      "sha256": "31e7b92cb49f1c1ea67a70afbf28cead03676d22f7ffb048372e7f167d0c3015"
+    },
+    {
+      "file": "NEJMcpc2115852.pdf",
+      "sha256": "c1a6a9609cc82a99664ac29eb07d01354339d98fe2bcf1079b86dee7215f3d21"
+    },
+    {
+      "file": "Tutorial 6 - Motor Systems 2026.pdf",
+      "sha256": "3bd097ced71a7ff3d24fd5985e77525a846aa06df40a0a0b921d343bda5321e4"
+    }
+  ]
+}

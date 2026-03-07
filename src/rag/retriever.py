@@ -1,287 +1,284 @@
 """
-Knowledge Retriever for RAG
-
-Provides disease-specific content for realistic patient responses.
-Used for CONTENT (symptom phrasing), not BEHAVIOR (that's state-controlled).
-
-Two retriever implementations are available:
-  KnowledgeRetriever       – embedded keyword-based fallback (always available)
-  VectorKnowledgeRetriever – ChromaDB semantic search backed by ingested URLs
+Hybrid retriever backed by Chroma vectors with keyword rerank fallback.
 """
 
-from typing import List, Optional
-from dataclasses import dataclass
+from __future__ import annotations
+
 import json
+import os
 from pathlib import Path
+import re
+import hashlib
+from typing import Dict, List, Optional
+
+from .schemas import RetrievedKnowledge
 
 
-@dataclass
-class RetrievedKnowledge:
-    """Retrieved knowledge chunk"""
-    content: str
-    category: str  # e.g., "symptom_phrasing", "temporal_pattern"
-    relevance: float
-    source: str
+def _tokenize(text: str) -> List[str]:
+    return re.findall(r"[a-z0-9']+", text.lower())
 
 
-class KnowledgeRetriever:
+def _keyword_overlap_score(query: str, content: str) -> float:
+    q = set(_tokenize(query))
+    if not q:
+        return 0.0
+    c = set(_tokenize(content))
+    if not c:
+        return 0.0
+    return len(q & c) / float(len(q))
+
+
+class HashEmbeddingFunction:
     """
-    Retrieves domain knowledge for realistic patient responses.
-    
-    For the initial implementation, uses a simple keyword-based lookup.
-    Can be upgraded to vector embeddings for production.
+    Deterministic embedding without remote downloads.
     """
-    
-    def __init__(self, knowledge_dir: str = None):
-        self.knowledge_dir = knowledge_dir
-        self.knowledge_base = {}
-        self._load_knowledge()
-    
-    def _load_knowledge(self):
-        """Load knowledge from files or initialize with embedded knowledge"""
-        # Embedded neurology knowledge for stroke presentations
-        self.knowledge_base = {
-            "stroke_symptoms": {
-                "mca": {
-                    "motor": [
-                        "My arm feels heavy, like I can't lift it properly",
-                        "I tried to pick up my coffee and I just couldn't hold it",
-                        "My hand isn't working right",
-                        "It's like my arm went to sleep but won't wake up",
-                    ],
-                    "facial": [
-                        "My face feels weird on one side",
-                        "I noticed my smile looks crooked in the mirror",
-                        "The left side of my face feels droopy",
-                        "My cheek feels numb",
-                    ],
-                    "speech": [
-                        "I'm having trouble finding the right words",
-                        "People say I'm not making sense but I think I am",
-                        "It's like the words are stuck",
-                        "I know what I want to say but it comes out wrong",
-                    ],
-                    "timing": [
-                        "It came on suddenly this morning",
-                        "I woke up and something was wrong",
-                        "It happened all at once, not gradually",
-                        "One minute I was fine, the next this started",
-                    ],
-                },
-                "brainstem": {
-                    "vertigo": [
-                        "The room is spinning like I'm on a merry-go-round",
-                        "I feel like I'm going to fall over",
-                        "Everything is moving even when I'm sitting still",
-                        "I feel dizzy but it's not like regular dizziness",
-                    ],
-                    "diplopia": [
-                        "I'm seeing double",
-                        "There's two of everything",
-                        "Things look blurry and split",
-                    ],
-                    "dysphagia": [
-                        "I'm having trouble swallowing",
-                        "Food gets stuck in my throat",
-                        "I choked on my water this morning",
-                    ],
-                    "ataxia": [
-                        "I'm walking like I'm drunk but I haven't had anything",
-                        "I keep stumbling",
-                        "My balance is all off",
-                    ],
-                },
-            },
-            "temporal_patterns": {
-                "stroke": [
-                    "Sudden onset, maximum deficit at start",
-                    "No gradual progression over hours",
-                    "Patient often knows exact time it started",
-                ],
-                "progressive": [
-                    "Getting worse over hours or days",
-                    "Started mild, now more severe",
-                    "New symptoms appearing over time",
-                ],
-                "tia": [
-                    "Symptoms resolved within minutes to hours",
-                    "Complete return to baseline",
-                    "May have happened before",
-                ],
-            },
-            "red_flag_responses": {
-                "worst_headache": [
-                    "This is the worst headache of my life",
-                    "It feels like someone hit me with a baseball bat",
-                    "I've never felt anything like this",
-                ],
-                "sudden_onset": [
-                    "It happened so suddenly",
-                    "I remember exactly when it started",
-                    "One second I was fine, the next I wasn't",
-                ],
-            },
-            "health_literacy_variants": {
-                "high": {
-                    "weakness": "I'm experiencing unilateral weakness in my right arm",
-                    "numbness": "I have paresthesias in my face",
-                    "vision": "I'm having some visual disturbances",
-                },
-                "medium": {
-                    "weakness": "My arm feels weak on one side",
-                    "numbness": "My face is numb and tingly",
-                    "vision": "My vision is messed up",
-                },
-                "low": {
-                    "weakness": "My arm don't work right",
-                    "numbness": "My face feels funny",
-                    "vision": "Can't see good",
-                },
-            },
+
+    def __init__(self, dim: int = 256):
+        self.dim = dim
+
+    def name(self) -> str:
+        return f"virtualsp-hash-{self.dim}"
+
+    def is_legacy(self) -> bool:
+        return True
+
+    def __call__(self, input: List[str]) -> List[List[float]]:
+        vectors: List[List[float]] = []
+        for text in input:
+            vec = [0.0] * self.dim
+            tokens = _tokenize(text)
+            if not tokens:
+                vectors.append(vec)
+                continue
+            for token in tokens:
+                digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+                idx = int(digest[:8], 16) % self.dim
+                vec[idx] += 1.0
+            norm = sum(v * v for v in vec) ** 0.5
+            if norm > 0:
+                vec = [v / norm for v in vec]
+            vectors.append(vec)
+        return vectors
+
+
+class HybridRetriever:
+    """
+    Contract:
+    - Vector retrieval from Chroma
+    - Keyword rerank and fallback from local chunks.jsonl
+    """
+
+    COLLECTION_NAME = "knowledge_chunks"
+
+    def __init__(
+        self,
+        base_dir: Optional[str] = None,
+        top_k: int = 4,
+        min_score: float = 0.15,
+        enabled: bool = True,
+    ):
+        self.enabled = enabled
+        self.top_k = top_k
+        self.min_score = min_score
+
+        root = Path(base_dir or Path(__file__).resolve().parents[2] / "data" / "knowledge")
+        self.base_dir = root
+        self.chroma_dir = root / "index" / "chroma"
+        self.chunks_path = root / "index" / "chunks.jsonl"
+        self.manifest_path = root / "index" / "knowledge_manifest.json"
+
+        self._chunks: List[dict] = []
+        self._collection = None
+        self._status: Dict[str, object] = {
+            "enabled": enabled,
+            "vector_ready": False,
+            "chunks_loaded": 0,
+            "manifest_present": self.manifest_path.exists(),
+            "documents_indexed": 0,
+            "last_build_digest": None,
         }
-    
-    def retrieve(
-        self,
-        query: str,
-        category: str = None,
-        top_k: int = 3,
-    ) -> List[RetrievedKnowledge]:
-        """
-        Retrieve relevant knowledge chunks.
-        
-        For now, uses simple keyword matching.
-        Can be upgraded to embeddings/vector search.
-        """
-        results = []
-        query_lower = query.lower()
-        
-        # Simple keyword-based matching
-        keywords = query_lower.split()
-        
-        def search_dict(d, path=""):
-            if isinstance(d, dict):
-                for key, value in d.items():
-                    new_path = f"{path}/{key}" if path else key
-                    search_dict(value, new_path)
-            elif isinstance(d, list):
-                for item in d:
-                    if isinstance(item, str):
-                        # Score by keyword overlap
-                        score = sum(1 for kw in keywords if kw in item.lower())
-                        if score > 0:
-                            results.append(RetrievedKnowledge(
-                                content=item,
-                                category=path.split("/")[0] if path else "general",
-                                relevance=score / len(keywords),
-                                source="embedded_knowledge",
-                            ))
-        
-        search_dict(self.knowledge_base)
-        
-        # Sort by relevance and return top_k
-        results.sort(key=lambda x: x.relevance, reverse=True)
-        return results[:top_k]
-    
-    def get_symptom_phrasing(
-        self,
-        symptom_type: str,
-        stroke_type: str = "mca",
-        health_literacy: float = 0.5,
-    ) -> Optional[str]:
-        """
-        Get realistic symptom phrasing based on literacy level.
-        """
+        self._load_local_chunks()
+        self._init_vector_collection()
+        self._load_manifest_status()
+
+    def _load_manifest_status(self) -> None:
+        if not self.manifest_path.exists():
+            return
         try:
-            symptoms = self.knowledge_base["stroke_symptoms"].get(stroke_type, {})
-            phrases = symptoms.get(symptom_type, [])
-            
-            if not phrases:
-                return None
-            
-            # Could add literacy-based selection
-            import random
-            return random.choice(phrases)
-        except:
-            return None
-    
-    def get_temporal_pattern(self, pattern_type: str = "stroke") -> List[str]:
-        """Get temporal pattern descriptions"""
-        return self.knowledge_base.get("temporal_patterns", {}).get(pattern_type, [])
+            manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+            self._status["documents_indexed"] = len(manifest.get("sources", []))
+            self._status["last_build_digest"] = manifest.get("corpus_digest")
+        except Exception:
+            return
 
+    def _load_local_chunks(self) -> None:
+        if not self.chunks_path.exists():
+            self._chunks = []
+            self._status["chunks_loaded"] = 0
+            return
+        rows: List[dict] = []
+        with self.chunks_path.open("r", encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rows.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+        self._chunks = rows
+        self._status["chunks_loaded"] = len(rows)
 
-class VectorKnowledgeRetriever:
-    """
-    Semantic retriever backed by ChromaDB vector store.
+    def _init_vector_collection(self) -> None:
+        if not self.enabled:
+            return
+        try:
+            import chromadb
+        except Exception:
+            self._collection = None
+            return
 
-    Falls back to the embedded KnowledgeRetriever when the vector store is
-    empty or unavailable (e.g. before /api/rag/ingest has been called).
-    """
+        if not self.chroma_dir.exists():
+            self._collection = None
+            return
 
-    def __init__(self, vector_store=None):
-        """
-        Args:
-            vector_store: An initialised VectorStore instance, or None to use
-                          keyword fallback only.
-        """
-        self._store = vector_store
-        self._fallback = KnowledgeRetriever()
+        client = chromadb.PersistentClient(path=str(self.chroma_dir))
+        self._collection = client.get_or_create_collection(
+            name=self.COLLECTION_NAME,
+            embedding_function=HashEmbeddingFunction(),
+        )
+        self._status["vector_ready"] = True
+
+    def get_status(self) -> Dict[str, object]:
+        return dict(self._status)
+
+    def _passes_filters(self, row: dict, context_filters: Optional[dict]) -> bool:
+        if not context_filters:
+            return True
+
+        text = (row.get("text") or "").lower()
+        topics = row.get("topics") or []
+        if isinstance(topics, str):
+            topics = [t for t in topics.split("|") if t]
+
+        localization = context_filters.get("localization")
+        if localization and localization.lower().replace("_", " ") not in text:
+            # For localization, allow related-topic chunks if explicit mention absent.
+            if "localization" not in topics and "stroke" not in topics:
+                return False
+
+        diagnosis_family = context_filters.get("diagnosis_family")
+        if diagnosis_family and diagnosis_family.lower() not in text:
+            if diagnosis_family.lower() not in " ".join(topics):
+                return False
+
+        difficulty = context_filters.get("difficulty")
+        if isinstance(difficulty, int):
+            if difficulty >= 7 and row.get("difficulty_tag") == "basic":
+                return False
+
+        intent = context_filters.get("intent")
+        if intent and intent == "timeline":
+            if "onset" not in text and "timeline" not in text and "sudden" not in text and "gradual" not in text:
+                return False
+
+        return True
+
+    def _vector_query(self, query: str, top_k: int) -> List[RetrievedKnowledge]:
+        if not self._collection:
+            return []
+        try:
+            result = self._collection.query(
+                query_texts=[query],
+                n_results=max(top_k * 3, top_k),
+                include=["documents", "metadatas", "distances"],
+            )
+        except Exception:
+            return []
+
+        docs = result.get("documents", [[]])[0]
+        metas = result.get("metadatas", [[]])[0]
+        distances = result.get("distances", [[]])[0]
+        rows: List[RetrievedKnowledge] = []
+
+        for doc, meta, dist in zip(docs, metas, distances):
+            meta = meta or {}
+            score = 1.0 - float(dist or 0.0)
+            topics = meta.get("topics") or []
+            if isinstance(topics, str):
+                topics = [t for t in topics.split("|") if t]
+            rows.append(
+                RetrievedKnowledge(
+                    content=doc or "",
+                    score=score,
+                    source_file=str(meta.get("source_file", "unknown")),
+                    page=int(meta.get("page", 0)),
+                    chunk_id=str(meta.get("chunk_id", "unknown")),
+                    topics=topics,
+                )
+            )
+        return rows
+
+    def _keyword_fallback(self, query: str, top_k: int, context_filters: Optional[dict]) -> List[RetrievedKnowledge]:
+        scored: List[RetrievedKnowledge] = []
+        for row in self._chunks:
+            if not self._passes_filters(row, context_filters):
+                continue
+            score = _keyword_overlap_score(query, row.get("text", ""))
+            if score <= 0:
+                continue
+            topics = row.get("topics") or []
+            if isinstance(topics, str):
+                topics = [t for t in topics.split("|") if t]
+            scored.append(
+                RetrievedKnowledge(
+                    content=row.get("text", ""),
+                    score=score,
+                    source_file=str(row.get("source_file", "unknown")),
+                    page=int(row.get("page", 0)),
+                    chunk_id=str(row.get("chunk_id", "unknown")),
+                    topics=topics,
+                )
+            )
+        scored.sort(key=lambda item: item.score, reverse=True)
+        return scored[:top_k]
 
     def retrieve(
         self,
         query: str,
-        category: Optional[str] = None,
-        top_k: int = 3,
+        top_k: Optional[int] = None,
+        context_filters: Optional[dict] = None,
     ) -> List[RetrievedKnowledge]:
-        """
-        Retrieve relevant knowledge chunks via semantic search.
+        if not self.enabled:
+            return []
 
-        Args:
-            query:    Natural-language query (e.g. diagnosis + trainee utterance).
-            category: "clinical", "ethics", or None for both.
-            top_k:    Maximum number of results to return.
-        """
-        if self._store is None or not self._store.is_populated():
-            return self._fallback.retrieve(query, category=category, top_k=top_k)
+        k = top_k or self.top_k
+        vector_hits = self._vector_query(query=query, top_k=k)
 
-        results: List[RetrievedKnowledge] = []
+        # Combine vector + keyword rerank score.
+        merged: List[RetrievedKnowledge] = []
+        for hit in vector_hits:
+            pseudo_row = {
+                "text": hit.content,
+                "topics": hit.topics,
+                "difficulty_tag": "intermediate",
+            }
+            if not self._passes_filters(pseudo_row, context_filters):
+                continue
+            kw = _keyword_overlap_score(query, hit.content)
+            hit.score = (0.8 * hit.score) + (0.2 * kw)
+            if hit.score >= self.min_score:
+                merged.append(hit)
 
-        if category in (None, "clinical"):
-            for hit in self._store.query_clinical(query, top_k=top_k):
-                results.append(
-                    RetrievedKnowledge(
-                        content=hit["content"],
-                        category="clinical",
-                        relevance=hit["relevance"],
-                        source=hit["source"] or hit["source_url"],
-                    )
-                )
+        if not merged:
+            return self._keyword_fallback(query=query, top_k=k, context_filters=context_filters)
 
-        if category in (None, "ethics"):
-            for hit in self._store.query_ethics(query, top_k=min(2, top_k)):
-                results.append(
-                    RetrievedKnowledge(
-                        content=hit["content"],
-                        category="ethics",
-                        relevance=hit["relevance"],
-                        source=hit["source"] or hit["source_url"],
-                    )
-                )
+        merged.sort(key=lambda item: item.score, reverse=True)
+        return merged[:k]
 
-        # Sort by relevance and cap at top_k
-        results.sort(key=lambda x: x.relevance, reverse=True)
-        return results[:top_k]
 
-    def get_symptom_phrasing(
-        self,
-        symptom_type: str,
-        stroke_type: str = "mca",
-        health_literacy: float = 0.5,
-    ) -> Optional[str]:
-        """Delegate to embedded fallback (always available)."""
-        return self._fallback.get_symptom_phrasing(
-            symptom_type, stroke_type, health_literacy
-        )
-
-    def get_temporal_pattern(self, pattern_type: str = "stroke") -> List[str]:
-        """Delegate to embedded fallback (always available)."""
-        return self._fallback.get_temporal_pattern(pattern_type)
+def create_default_retriever() -> HybridRetriever:
+    rag_enabled = os.getenv("RAG_ENABLED", "true").lower() == "true"
+    top_k = int(os.getenv("RAG_TOP_K", "4"))
+    min_score = float(os.getenv("RAG_MIN_SCORE", "0.15"))
+    return HybridRetriever(enabled=rag_enabled, top_k=top_k, min_score=min_score)
