@@ -135,5 +135,20 @@
             "Assess for systemic involvement",
             "Consider hereditary and degenerative etiologies"
         ]
+    },
+    "available_studies": {
+        "imaging": [],
+        "labs": [
+            {
+                "name": "CBC",
+                "type": "text",
+                "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL"
+            },
+            {
+                "name": "BMP",
+                "type": "text",
+                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
+            }
+        ]
     }
 }
