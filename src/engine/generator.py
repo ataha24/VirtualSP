@@ -58,7 +58,7 @@ Respond only with the patient's spoken words, nothing else."""
     def __init__(self, llm_client=None, provider: str = "openai", model: str = None):
         self.llm_client = llm_client
         self.provider = provider
-        self.model = model or os.getenv("OLLAMA_MODEL", "llama3.2")
+        self.model = model
     
     async def generate(
         self,
@@ -215,7 +215,7 @@ Describe them naturally in your own words based on your health literacy level.""
     async def _generate_with_llm(self, prompt: str) -> str:
         """Generate response using LLM"""
         try:
-            if self.provider == "ollama":
+            if self.provider == "huggingface":
                 response = await self.llm_client.chat_completions_create(
                     model=self.model,
                     messages=[{"role": "user", "content": prompt}],

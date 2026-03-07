@@ -136,5 +136,16 @@
             "Differentiate central from peripheral causes",
             "Consider demyelinating disease"
         ]
-    }
+    },
+    "physical_findings": [
+        "decreased visual acuity in the left eye",
+        "pain with left eye movement",
+        "left relative afferent pupillary defect",
+        "red color desaturation in the left eye",
+        "patchy decreased pinprick sensation in the right arm and left leg",
+        "mild spastic weakness of the left leg",
+        "left-sided hyperreflexia",
+        "extensor plantar response on the left",
+        "mildly unsteady gait"
+    ]
 }

@@ -23,6 +23,7 @@ class TurnResult:
     state_changes: dict
     newly_disclosed: List[str]
     emotional_event: Optional[str] = None  # e.g., "escalation", "rapport_established"
+    images: List[str] = None  # List of image filenames for physical findings
 
 
 class DialogueEngine:
@@ -152,14 +153,23 @@ class DialogueEngine:
         })
         self.state.turn_count += 1
         
+        # Step 6: Check for physical finding queries and include images
+        images = self._get_physical_finding_images(trainee_utterance)
+        
+        
+
         return TurnResult(
             patient_response=response,
             classification=classification,
             state_changes=state_changes,
             newly_disclosed=newly_disclosed,
             emotional_event=emotional_event,
+            images=images,
         )
-    
+
+    def _get_physical_finding_images(self, trainee_utterance: str) -> List[str]:
+        return []    
+
     def _update_state(self, classification: UtteranceClassification) -> dict:
         """
         Update patient state based on utterance classification.
