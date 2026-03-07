@@ -23,6 +23,7 @@ class TurnResult:
     state_changes: dict
     newly_disclosed: List[str]
     emotional_event: Optional[str] = None  # e.g., "escalation", "rapport_established"
+    rag_sources: Optional[List[dict]] = None  # RAG chunks used to generate the response
 
 
 class DialogueEngine:
@@ -131,7 +132,7 @@ class DialogueEngine:
         newly_disclosed = self._process_disclosure(trainee_utterance, classification)
         
         # Step 5: Generate constrained response
-        response = await self.generator.generate(
+        response, rag_sources = await self.generator.generate(
             state=self.state,
             trainee_utterance=trainee_utterance,
             classification=classification,
@@ -139,7 +140,7 @@ class DialogueEngine:
             emotional_event=emotional_event,
             case=self.case,
         )
-        
+
         # Update conversation history
         self.state.conversation_history.append({
             "role": "trainee",
@@ -151,13 +152,14 @@ class DialogueEngine:
             "content": response,
         })
         self.state.turn_count += 1
-        
+
         return TurnResult(
             patient_response=response,
             classification=classification,
             state_changes=state_changes,
             newly_disclosed=newly_disclosed,
             emotional_event=emotional_event,
+            rag_sources=rag_sources,
         )
     
     def _update_state(self, classification: UtteranceClassification) -> dict:

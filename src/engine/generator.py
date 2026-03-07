@@ -6,7 +6,7 @@ The LLM generates natural language, but WHAT it says is determined by state.
 """
 
 import os
-from typing import Optional, List
+from typing import Optional, List, Tuple
 import json
 from ..models.state import PatientState, DisclosureLevel
 from ..models.case import Case
@@ -69,10 +69,19 @@ Respond only with the patient's spoken words, nothing else."""
         newly_disclosed: List[str],
         emotional_event: Optional[str],
         case: Case,
-    ) -> str:
+    ) -> Tuple[str, List[dict]]:
         """
         Generate a patient response constrained by state.
+
+        Returns:
+            (response_text, rag_sources) where rag_sources is a list of dicts
+            with keys: content, relevance, source.  Empty list when RAG is off.
         """
+        rag_hits = self._get_rag_hits(
+            diagnosis=state.clinical.diagnosis,
+            trainee_utterance=trainee_utterance,
+        )
+
         # Build the prompt with state constraints
         prompt = self._build_prompt(
             state=state,
@@ -81,14 +90,19 @@ Respond only with the patient's spoken words, nothing else."""
             newly_disclosed=newly_disclosed,
             emotional_event=emotional_event,
             case=case,
+            rag_hits=rag_hits,
         )
-        
+
         if self.llm_client:
             response = await self._generate_with_llm(prompt)
         else:
             response = self._generate_fallback(state, newly_disclosed, emotional_event_type=emotional_event)
-        
-        return response
+
+        rag_sources = [
+            {"content": h.content[:400], "relevance": round(h.relevance, 3), "source": h.source}
+            for h in rag_hits
+        ]
+        return response, rag_sources
     
     def _build_prompt(
         self,
@@ -98,6 +112,7 @@ Respond only with the patient's spoken words, nothing else."""
         newly_disclosed: List[str],
         emotional_event: Optional[str],
         case: Case,
+        rag_hits: Optional[List] = None,
     ) -> str:
         """Build the generation prompt with all constraints"""
         
@@ -198,10 +213,7 @@ Describe them naturally in your own words based on your health literacy level.""
             lit_level = "low - uses simple words, may struggle to describe symptoms"
         
         # RAG context (optional — empty string when retriever is unavailable)
-        rag_section = self._get_rag_context(
-            diagnosis=state.clinical.diagnosis,
-            trainee_utterance=trainee_utterance,
-        )
+        rag_section = self._format_rag_context(rag_hits or [])
 
         return self.GENERATION_PROMPT.format(
             patient_name=case.persona.name if case.persona else "Patient",
@@ -220,33 +232,27 @@ Describe them naturally in your own words based on your health literacy level.""
             trainee_utterance=trainee_utterance,
         )
 
-    def _get_rag_context(self, diagnosis: str, trainee_utterance: str) -> str:
-        """
-        Retrieve relevant chunks from the vector store and format them as a
-        prompt section.  Returns an empty string when no retriever is set or
-        the store is empty.
-        """
+    def _get_rag_hits(self, diagnosis: str, trainee_utterance: str) -> List:
+        """Retrieve relevant chunks from the vector store. Returns [] on failure."""
         if self.retriever is None:
-            return ""
+            return []
         try:
             query = f"{diagnosis} {trainee_utterance}"
             hits = self.retriever.retrieve(query, category="clinical", top_k=3)
-            # Only use hits with meaningful relevance
-            hits = [h for h in hits if h.relevance >= 0.20]
-            if not hits:
-                return ""
-            lines = [
-                f"- {h.content[:300].strip()}  [{h.source}]"
-                for h in hits
-            ]
-            context_body = "\n".join(lines)
-            return (
-                f"\nRELEVANT CLINICAL LITERATURE (use only for authentic symptom phrasing):\n"
-                f"{context_body}\n"
-            )
+            return [h for h in hits if h.relevance >= 0.20]
         except Exception as e:
             print(f"[RAG] Context retrieval error: {e}")
+            return []
+
+    def _format_rag_context(self, hits: List) -> str:
+        """Format RAG hits as a prompt section string."""
+        if not hits:
             return ""
+        lines = [f"- {h.content[:300].strip()}  [{h.source}]" for h in hits]
+        return (
+            f"\nRELEVANT CLINICAL LITERATURE (use only for authentic symptom phrasing):\n"
+            + "\n".join(lines) + "\n"
+        )
     
     async def _generate_with_llm(self, prompt: str) -> str:
         """Generate response using LLM"""

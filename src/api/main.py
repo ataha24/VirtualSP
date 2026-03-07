@@ -102,6 +102,7 @@ class TurnResponse(BaseModel):
     classification: Optional[dict] = None
     state_changes: Optional[dict] = None
     emotional_event: Optional[str] = None
+    rag_sources: Optional[List[dict]] = None
 
 
 class StateResponse(BaseModel):
@@ -380,6 +381,7 @@ async def process_turn(request: TurnRequest):
             classification=result.classification.to_dict(),
             state_changes=result.state_changes,
             emotional_event=result.emotional_event,
+            rag_sources=result.rag_sources or [],
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
