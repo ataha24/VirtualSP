@@ -16,7 +16,7 @@ The system separates:
 
 
 
-**Prerequisites**: Python 3.9+, OpenAI API Key.
+**Prerequisites**: Python 3.9+.
 
 ```bash
 # Quick Start (Mac/Linux)
@@ -103,12 +103,53 @@ pytest tests/ -v
 pytest tests/test_state.py -v
 ```
 
+## RAG Knowledge Index
+
+Build the knowledge index from PDFs in `data/knowledge/raw`:
+
+```bash
+python scripts/build_knowledge_index.py
+```
+
+Runtime toggles:
+- `RAG_ENABLED=true|false`
+- `RAG_TOP_K=4`
+- `RAG_MIN_SCORE=0.15`
+- `RAG_DEBUG_SOURCES=true|false`
+
+MVP demo (dynamic cases, not limited to static JSON):
+
+```bash
+./scripts/demo_rag_mvp.sh
+```
+
+## Local Open-Source LLM (llama.cpp)
+
+You can run without OpenAI/Anthropic by using a local OpenAI-compatible llama.cpp server.
+
+Example:
+
+```bash
+llama-server -m /path/to/model.gguf --host 127.0.0.1 --port 8080
+```
+
+Then set:
+
+```bash
+DEFAULT_LLM_PROVIDER=llama_cpp
+LLAMA_CPP_BASE_URL=http://127.0.0.1:8080/v1
+LLAMA_CPP_MODEL=tinyllama
+LLAMA_CPP_API_KEY=local
+```
+
 ## API Endpoints
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/api/cases` | GET | List available cases |
+| `/api/cases/rag/preview` | POST | Build dynamic case packet from RAG query |
 | `/api/session/start` | POST | Start new encounter |
+| `/api/session/start_rag` | POST | Start encounter from dynamic RAG case |
 | `/api/session/turn` | POST | Process trainee utterance |
 | `/api/session/{id}/state` | GET | Get current state (debug) |
 | `/api/session/{id}/transcript` | GET | Export transcript |

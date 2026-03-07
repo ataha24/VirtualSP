@@ -1,11 +1,9 @@
-from .retriever import KnowledgeRetriever, VectorKnowledgeRetriever
-from .vector_store import VectorStore
-from .ingestion import ingest_all_sources, SOURCES
+from .schemas import KnowledgeChunk, RetrievedKnowledge
+from .retriever import HybridRetriever, create_default_retriever
 
 __all__ = [
-    "KnowledgeRetriever",
-    "VectorKnowledgeRetriever",
-    "VectorStore",
-    "ingest_all_sources",
-    "SOURCES",
+    "KnowledgeChunk",
+    "RetrievedKnowledge",
+    "HybridRetriever",
+    "create_default_retriever",
 ]
