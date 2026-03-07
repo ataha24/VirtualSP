@@ -130,15 +130,5 @@
             "Assess for bulbar involvement",
             "Rule out respiratory muscle weakness"
         ]
-    },
-    "physical_findings": [
-        "bilateral fatigable ptosis",
-        "variable ophthalmoparesis",
-        "fatigable diplopia on sustained upgaze",
-        "mild bifacial weakness",
-        "nasal dysarthria after prolonged speech",
-        "fatigable proximal arm weakness",
-        "normal deep tendon reflexes",
-        "normal sensation"
-    ]
+    }
 }

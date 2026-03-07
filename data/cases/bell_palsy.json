@@ -131,13 +131,5 @@
             "Rule out stroke symptoms",
             "Assess for alternative causes"
         ]
-    },
-    "physical_findings": [
-        "right-sided upper and lower facial weakness",
-        "decreased right forehead wrinkling",
-        "incomplete right eye closure",
-        "flattened right nasolabial fold",
-        "asymmetric smile with right mouth droop",
-        "no arm or leg weakness"
-    ]
+    }
 }

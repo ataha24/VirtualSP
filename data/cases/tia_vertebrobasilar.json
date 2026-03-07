@@ -121,13 +121,5 @@
             "Evaluate stroke risk factors",
             "Discuss with spouse if available"
         ]
-    },
-    "physical_findings": [
-        "neurologic exam currently normal",
-        "no dysarthria on current exam",
-        "extraocular movements intact without diplopia",
-        "full strength in all extremities",
-        "intact finger-to-nose testing bilaterally",
-        "normal gait"
-    ]
+    }
 }

@@ -142,13 +142,5 @@
             "Differentiate stroke from stroke mimic",
             "Assess for migraine with aura"
         ]
-    },
-    "physical_findings": [
-        "decreased light touch over the right forearm and hand",
-        "mild give-way weakness of the right arm",
-        "photophobia",
-        "no facial droop",
-        "no aphasia",
-        "normal gait between episodes"
-    ]
+    }
 }
