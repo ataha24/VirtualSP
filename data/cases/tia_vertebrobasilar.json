@@ -112,7 +112,7 @@
             "bp": "158/92 mmHg",
             "hr": "84 bpm",
             "rr": "16/min",
-            "temp": "36.6°C",
+            "temp": "36.6\u00b0C",
             "o2_sat": "97% RA"
         },
         "instructions": [
@@ -121,5 +121,35 @@
             "Evaluate stroke risk factors",
             "Discuss with spouse if available"
         ]
-    }
+    },
+    "available_studies": {
+        "imaging": [
+            {
+                "name": "MRA Head and Neck",
+                "type": "image",
+                "result_path": "/static/images/mra_vertebral_stenosis_1772850109170.png",
+                "description": "Severe focal stenosis of the basilar artery with decreased flow distally, supporting vertebrobasilar insufficiency."
+            }
+        ],
+        "labs": [
+            {
+                "name": "CBC",
+                "type": "text",
+                "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL"
+            },
+            {
+                "name": "BMP",
+                "type": "text",
+                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
+            }
+        ]
+    },
+    "physical_findings": [
+        "neurologic exam currently normal",
+        "no dysarthria on current exam",
+        "extraocular movements intact without diplopia",
+        "full strength in all extremities",
+        "intact finger-to-nose testing bilaterally",
+        "normal gait"
+    ]
 }

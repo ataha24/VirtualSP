@@ -50,6 +50,10 @@ class UtteranceClassification:
     asks_sensitive_topic: bool = False  # Touches on stigma/social issues
     repeats_question: bool = False      # Already asked this
     
+    # Imaging requests
+    is_imaging_request: bool = False
+    requested_imaging_type: Optional[str] = None
+    
     # Confidence in classification
     confidence: float = 0.8
     reasoning: str = ""
@@ -123,6 +127,8 @@ class UtteranceClassification:
             "frustration_delta": self.get_frustration_delta(),
             "confidence": self.confidence,
             "reasoning": self.reasoning,
+            "is_imaging_request": self.is_imaging_request,
+            "requested_imaging_type": self.requested_imaging_type,
         }
 
 
@@ -183,7 +189,7 @@ Respond in JSON format:
     def __init__(self, llm_client=None, provider: str = "openai", model: str = None):
         self.llm_client = llm_client
         self.provider = provider
-        self.model = model or os.getenv("OLLAMA_MODEL", "llama3.2")
+        self.model = model
         self._previous_questions: list[str] = []
     
     async def classify(
@@ -216,6 +222,24 @@ Respond in JSON format:
             classification = self._classify_heuristic(trainee_utterance)
         
         classification.repeats_question = is_repeat
+        
+        # Heuristic fallbacks for common imaging terms
+        utterance_lower = trainee_utterance.lower()
+        imaging_terms = ["mri", "ct", "imaging", "scan", "labs", "blood work", "cbc", "bmp", "glucose"]
+        if any(term in utterance_lower for term in imaging_terms):
+            classification.is_imaging_request = True
+            for term in ["mri", "ct", "cbc", "bmp"]:
+                if term in utterance_lower:
+                    classification.requested_imaging_type = term.upper()
+                    break
+            
+            # Generic fallback if no specific test found
+            if not classification.requested_imaging_type:
+                if "labs" in utterance_lower or "blood work" in utterance_lower:
+                    classification.requested_imaging_type = "labs"
+                elif "imaging" in utterance_lower or "scan" in utterance_lower:
+                    classification.requested_imaging_type = "imaging"
+        
         return classification
     
     async def _classify_with_llm(
@@ -232,7 +256,7 @@ Respond in JSON format:
         )
         
         try:
-            if self.provider == "ollama":
+            if self.provider == "huggingface":
                 response = await self.llm_client.chat_completions_create(
                     model=self.model,
                     messages=[{"role": "user", "content": prompt}],
