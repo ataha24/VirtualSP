@@ -138,7 +138,14 @@
         ]
     },
     "available_studies": {
-        "imaging": [],
+        "imaging": [
+            {
+                "name": "MRI Spine",
+                "type": "image",
+                "result_path": "/static/images/normal_brain_mri_1772850094226.png",
+                "description": "MRI of the spine. Hyperintensity in the dorsal columns may be seen, but this scan is relatively unremarkable."
+            }
+        ],
         "labs": [
             {
                 "name": "CBC",
