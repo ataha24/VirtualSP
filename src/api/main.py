@@ -90,6 +90,7 @@ class TurnResponse(BaseModel):
     state_changes: Optional[dict] = None
     emotional_event: Optional[str] = None
     debug: Optional[dict] = None
+    discovered_study: Optional[str] = None
 
 
 class StateResponse(BaseModel):
@@ -577,6 +578,7 @@ async def process_turn(request: TurnRequest):
             state_changes=result.state_changes,
             emotional_event=result.emotional_event,
             debug=debug_payload,
+            discovered_study=result.discovered_study,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -631,6 +633,27 @@ async def get_transcript(session_id: str):
         "rag_corpus_id": session.get("rag_corpus_id"),
         "transcript": session["state"].conversation_history,
         "final_state": session["state"].to_dict(),
+    }
+
+
+@app.get("/api/session/{session_id}/studies")
+async def get_studies(session_id: str):
+    """Return available labs and imaging for this session's case"""
+    if session_id not in sessions:
+        raise HTTPException(status_code=404, detail="Session not found")
+    
+    session = sessions[session_id]
+    case = session.get("case")
+    
+    if not case:
+        return {"imaging": [], "labs": []}
+    
+    studies = getattr(case, 'available_studies', {})
+    discovered = session["state"].clinical.discovered_studies
+    
+    return {
+        "imaging": [s for s in studies.get("imaging", []) if s.get("name") in discovered],
+        "labs": [s for s in studies.get("labs", []) if s.get("name") in discovered],
     }
 
 

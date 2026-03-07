@@ -301,6 +301,24 @@ class NeuroSim {
         // Hint button
         document.getElementById('hintButton')?.addEventListener('click', () => this.showHint());
 
+        // Labs/Imaging button
+        document.getElementById('labsImagingBtn')?.addEventListener('click', () => this.openLabsImaging());
+        document.getElementById('labsModalClose')?.addEventListener('click', () => this.closeLabsImaging());
+        document.getElementById('labsModalOverlay')?.addEventListener('click', (e) => {
+            if (e.target.id === 'labsModalOverlay') this.closeLabsImaging();
+        });
+
+        // Labs/Imaging tabs
+        document.querySelectorAll('.labs-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.labs-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                document.querySelectorAll('.labs-tab-content').forEach(c => c.classList.remove('active'));
+                const targetId = tab.dataset.tab === 'labs' ? 'labsTabContent' : 'imagingTabContent';
+                document.getElementById(targetId)?.classList.add('active');
+            });
+        });
+
         // Briefing screen buttons
         document.getElementById('beginEncounterBtn')?.addEventListener('click', () => this.startEncounterFromBriefing());
         document.getElementById('briefingBack')?.addEventListener('click', () => this.showScreen('caseSelectionScreen'));
@@ -325,6 +343,58 @@ class NeuroSim {
             if (Number.isNaN(idx)) return;
             this.removeRAGCorpusFile(idx);
         });
+
+        // RAG drag-and-drop
+        const dropZone = document.getElementById('ragDropZone');
+        if (dropZone) {
+            dropZone.addEventListener('dragover', (event) => {
+                event.preventDefault();
+                dropZone.classList.add('drag-over');
+            });
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('drag-over');
+            });
+            dropZone.addEventListener('drop', (event) => {
+                event.preventDefault();
+                dropZone.classList.remove('drag-over');
+                const files = event.dataTransfer?.files || [];
+                this.addRAGCorpusFiles(files);
+            });
+        }
+    }
+
+    // ================================
+    // LABS & IMAGING
+    // ================================
+    async openLabsImaging() {
+        const overlay = document.getElementById('labsModalOverlay');
+        if (!overlay || !this.sessionId) return;
+
+        overlay.classList.remove('hidden');
+
+        try {
+            const response = await fetch(`/api/session/${this.sessionId}/studies`);
+            if (!response.ok) throw new Error('Failed to fetch studies');
+            const data = await response.json();
+
+            // Render labs
+            const labsList = document.getElementById('labsList');
+            if (data.labs && data.labs.length > 0) {
+                labsList.innerHTML = data.labs.map(lab => `
+                    <div class="study-card" onclick="this.classList.toggle('expanded')">
+                        <div class="study-card-header">
+                            <span class="study-icon">🧪</span>
+                            <span class="study-name">${lab.name}</span>
+                            <span class="study-expand">▼</span>
+                        </div>
+                        <div class="study-result">
+                            <pre>${lab.result}</pre>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                labsList.innerHTML = '<p class="studies-empty">No labs available for this case.</p>';
+            }
 
             // Render imaging
             const imagingList = document.getElementById('imagingList');
@@ -357,14 +427,18 @@ class NeuroSim {
                             </div>
                         `;
                     }
-                });
-            });
-            dropZone.addEventListener('drop', (event) => {
-                dropZone.classList.remove('drag-over');
-                const files = event.dataTransfer?.files || [];
-                this.addRAGCorpusFiles(files);
-            });
+                }).join('');
+            } else {
+                imagingList.innerHTML = '<p class="studies-empty">No imaging available for this case.</p>';
+            }
+        } catch (err) {
+            console.error('Failed to load studies:', err);
+            this.showToast('error', 'Error', 'Failed to load labs/imaging data');
         }
+    }
+
+    closeLabsImaging() {
+        document.getElementById('labsModalOverlay')?.classList.add('hidden');
     }
 
     // ================================
@@ -974,6 +1048,15 @@ class NeuroSim {
             this.hideTypingIndicator();
             this.addMessage('patient', data.patient_response, data.emotional_event);
 
+            // Notify of discovered study
+            if (data.discovered_study) {
+                this.showToast('success', '🔬 Study Ordered', `${data.discovered_study} results are now available in the Labs/Imaging tab.`);
+                // If the modal is currently open, refresh it
+                if (!document.getElementById('labsModalOverlay').classList.contains('hidden')) {
+                    this.openLabsImaging();
+                }
+            }
+
             // Update turn count
             this.turnCount = data.turn_number;
             const turnEl = document.getElementById('turnCount');
@@ -1071,9 +1154,9 @@ class NeuroSim {
         const cleanContent = content.replace(/^["']|["']$/g, '');
 
         messageDiv.innerHTML = `
+            <div class="message-label">${label}</div>
             <div class="message-bubble">
-                <div class="message-label">${role === 'patient' ? 'Patient' : 'You'}</div>
-                <div class="message-content">${content}</div>
+                <div class="message-content">${cleanContent}</div>
             </div>
         `;
 
