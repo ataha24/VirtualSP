@@ -144,7 +144,14 @@
         ]
     },
     "available_studies": {
-        "imaging": [],
+        "imaging": [
+            {
+                "name": "Electroencephalogram (EEG)",
+                "type": "image",
+                "result_path": "/static/images/eeg_spike_wave_1772850070637.png",
+                "description": "Interictal EEG demonstrating generalized 3-Hz spike-and-wave discharges indicative of a primary generalized epilepsy."
+            }
+        ],
         "labs": [
             {
                 "name": "CBC",
