@@ -136,14 +136,5 @@
             "Assess for autonomic dysfunction",
             "Elicit risk factors for neurosyphilis"
         ]
-    },
-    "physical_findings": [
-        "wide-based sensory ataxic gait",
-        "positive Romberg sign",
-        "decreased vibration sense in both great toes and ankles",
-        "impaired joint position sense in both great toes",
-        "absent patellar reflexes bilaterally",
-        "absent Achilles reflexes bilaterally",
-        "Argyll Robertson pupils bilaterally"
-    ]
+    }
 }

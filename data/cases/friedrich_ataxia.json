@@ -136,15 +136,19 @@
             "Consider hereditary and degenerative etiologies"
         ]
     },
-    "physical_findings": [
-        "wide-based ataxic gait",
-        "positive Romberg sign",
-        "bilateral dysmetria on finger-to-nose testing",
-        "bilateral heel-to-shin ataxia",
-        "decreased vibration sense at both great toes",
-        "decreased proprioception at both great toes",
-        "absent patellar reflexes bilaterally",
-        "absent Achilles reflexes bilaterally",
-        "ataxic dysarthria"
-    ]
+    "available_studies": {
+        "imaging": [],
+        "labs": [
+            {
+                "name": "CBC",
+                "type": "text",
+                "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL"
+            },
+            {
+                "name": "BMP",
+                "type": "text",
+                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
+            }
+        ]
+    }
 }

@@ -84,6 +84,83 @@
                     </div>
                 </div>
 
+                <!-- RAG Dynamic Case Generator -->
+                <div class="rag-section">
+                    <div class="section-header">
+                        <h3>🧪 RAG Case Lab</h3>
+                        <span class="specialty-badge">Dynamic</span>
+                    </div>
+
+                    <div class="rag-grid">
+                        <div class="settings-card rag-builder">
+                            <div class="card-header">
+                                <span class="card-icon">🧠</span>
+                                <h3>Generate Case From Prompt</h3>
+                            </div>
+                            <p class="card-subtitle">Create a new SP encounter at runtime from your curriculum knowledge base.</p>
+
+                            <label class="rag-label" for="ragCaseQuery">Case Prompt</label>
+                            <textarea id="ragCaseQuery" class="rag-textarea" rows="3"
+                                placeholder="e.g., posterior circulation syndrome with vertigo, dysphagia, and crossed sensory deficits"></textarea>
+
+                            <label class="rag-label">Corpus Files</label>
+                            <div class="rag-dropzone" id="ragDropZone">
+                                <input id="ragCorpusFileInput" type="file" multiple
+                                    accept=".pdf,.txt,.md,.rst,.json,.csv,.log" hidden>
+                                <p>Drag and drop files here, or <button type="button" class="rag-link-btn" id="ragBrowseFilesBtn">browse</button></p>
+                                <p class="rag-dropzone-sub">These files are uploaded to temporary server storage and used for RAG case generation.</p>
+                            </div>
+                            <ul class="rag-file-list" id="ragSelectedCorpusFiles"></ul>
+                            <button class="btn btn-secondary rag-clear-btn" id="ragClearFilesBtn" type="button">Clear Uploaded Files</button>
+
+                            <label class="rag-label" for="ragCorpusPaths">Corpus Paths (Advanced, Optional)</label>
+                            <textarea id="ragCorpusPaths" class="rag-textarea" rows="3"
+                                placeholder="One file path per line. Supported: .pdf, .txt, .md, .json, .csv, .log"></textarea>
+
+                            <div class="rag-controls">
+                                <div>
+                                    <label class="rag-label" for="ragPersonaPreset">Persona</label>
+                                    <select id="ragPersonaPreset" class="form-select">
+                                        <option value="guarded">Guarded</option>
+                                        <option value="cooperative">Cooperative</option>
+                                        <option value="anxious">Anxious</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="rag-label" for="ragDifficultyInput">Difficulty</label>
+                                    <input id="ragDifficultyInput" class="rag-number" type="number" min="1" max="10" value="8">
+                                </div>
+                            </div>
+
+                            <div class="rag-actions">
+                                <button class="btn btn-secondary" id="ragPreviewBtn">Preview RAG Case</button>
+                                <button class="btn btn-primary" id="ragStartBtn" disabled>Start RAG Encounter</button>
+                            </div>
+                        </div>
+
+                        <div class="settings-card rag-preview hidden" id="ragPreviewCard">
+                            <div class="card-header">
+                                <span class="card-icon">📄</span>
+                                <h3>RAG Case Preview</h3>
+                            </div>
+                            <div class="rag-preview-meta">
+                                <div><strong>ID:</strong> <span id="ragPreviewCaseId">-</span></div>
+                                <div><strong>Localization:</strong> <span id="ragPreviewLocalization">-</span></div>
+                                <div><strong>Diagnosis:</strong> <span id="ragPreviewDiagnosis">-</span></div>
+                            </div>
+                            <p class="rag-preview-cc" id="ragPreviewChiefComplaint">-</p>
+                            <div>
+                                <strong>Symptoms</strong>
+                                <ul class="rag-preview-list" id="ragPreviewSymptoms"></ul>
+                            </div>
+                            <div>
+                                <strong>Sources</strong>
+                                <ul class="rag-preview-list" id="ragPreviewSources"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Quick Tips -->
                 <div class="tips-section">
                     <h4>💡 Pro Tips</h4>
@@ -243,9 +320,10 @@
                             <p class="card-subtitle">Select which model provider to use for patient responses</p>
                             <div class="provider-select">
                                 <select id="llmProviderSelect" class="form-select">
+                                    <option value="ollama">Ollama (local)</option>
+                                    <option value="llama_cpp">llama.cpp (local)</option>
                                     <option value="openai">OpenAI (cloud)</option>
                                     <option value="anthropic">Anthropic (cloud)</option>
-                                    <option value="huggingface">Hugging Face (cloud)</option>
                                     <option value="none">Fallback (heuristic)</option>
                                 </select>
                             </div>

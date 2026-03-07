@@ -75,6 +75,9 @@ class Case:
     # Difficulty rating 1-10
     difficulty: int = 5
     
+    # Available studies (labs and imaging)
+    available_studies: dict = field(default_factory=dict)
+    
     @classmethod
     def from_json(cls, json_path: str) -> "Case":
         """Load case from JSON file"""
@@ -127,6 +130,7 @@ class Case:
             expected_questions=data.get("expected_questions", []),
             key_findings=data.get("key_findings", []),
             difficulty=data.get("difficulty", 5),
+            available_studies=data.get("available_studies", {}),
         )
     
     def to_dict(self) -> dict:
@@ -150,6 +154,7 @@ class Case:
                 "age": self.persona.age if self.persona else 50,
             },
             "difficulty": self.difficulty,
+            "available_studies": self.available_studies,
         }
 
 
