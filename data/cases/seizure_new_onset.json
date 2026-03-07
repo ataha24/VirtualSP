@@ -133,7 +133,7 @@
             "bp": "142/86 mmHg",
             "hr": "92 bpm",
             "rr": "16/min",
-            "temp": "37.1°C",
+            "temp": "37.1\u00b0C",
             "o2_sat": "98% RA"
         },
         "instructions": [
@@ -141,6 +141,21 @@
             "Document postictal symptoms",
             "Explore potential triggers",
             "Sensitively ask about substance use"
+        ]
+    },
+    "available_studies": {
+        "imaging": [],
+        "labs": [
+            {
+                "name": "CBC",
+                "type": "text",
+                "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL"
+            },
+            {
+                "name": "BMP",
+                "type": "text",
+                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
+            }
         ]
     },
     "physical_findings": [

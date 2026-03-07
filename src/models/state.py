@@ -45,6 +45,7 @@ class ClinicalState:
     symptom_timeline: List[Symptom] = field(default_factory=list)
     red_flags: List[str] = field(default_factory=list)
     disclosed_symptoms: Set[str] = field(default_factory=set)
+    discovered_studies: Set[str] = field(default_factory=set)  # Names of labs/imaging ordered
     
     def get_undisclosed_symptoms(self) -> List[Symptom]:
         """Symptoms that haven't been revealed yet"""
@@ -65,6 +66,10 @@ class ClinicalState:
                 self.disclosed_symptoms.add(symptom_name)
                 return symptom
         return None
+    
+    def disclose_study(self, study_name: str):
+        """Mark a lab/imaging study as ordered/discovered"""
+        self.discovered_studies.add(study_name)
 
 
 @dataclass
@@ -150,6 +155,7 @@ class PatientState:
             "clinical": {
                 "diagnosis": self.clinical.diagnosis,
                 "disclosed_symptoms": list(self.clinical.disclosed_symptoms),
+                "discovered_studies": list(self.clinical.discovered_studies),
                 "total_symptoms": len(self.clinical.symptom_timeline),
             },
             "interpersonal": {

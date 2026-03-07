@@ -5,14 +5,15 @@ The core state machine that processes each turn.
 This is where the magic happens - deterministic, auditable state updates.
 """
 
-from typing import Optional, Tuple, List
-from dataclasses import dataclass
-import asyncio
+from typing import Optional, List, Dict
+from dataclasses import dataclass, field
 
-from ..models.state import PatientState, DisclosureLevel, Symptom
+from ..models.state import PatientState, Symptom
 from ..models.case import Case
 from ..classifiers.classifier import UtteranceClassifier, UtteranceClassification
 from .generator import ResponseGenerator
+from ..rag.schemas import RetrievedKnowledge
+from ..rag.retriever import HybridRetriever
 
 
 @dataclass
@@ -23,7 +24,9 @@ class TurnResult:
     state_changes: dict
     newly_disclosed: List[str]
     emotional_event: Optional[str] = None  # e.g., "escalation", "rapport_established"
-    images: List[str] = None  # List of image filenames for physical findings
+    retrieval_used: bool = False
+    retrieved_sources: List[dict] = field(default_factory=list)
+    guardrail_actions: List[dict] = field(default_factory=list)
 
 
 class DialogueEngine:
@@ -44,18 +47,25 @@ class DialogueEngine:
         self,
         classifier: UtteranceClassifier,
         generator: ResponseGenerator,
+        retriever: Optional[HybridRetriever] = None,
+        rag_enabled: bool = True,
     ):
         self.classifier = classifier
         self.generator = generator
+        self.retriever = retriever
+        self.rag_enabled = rag_enabled
         self.state: Optional[PatientState] = None
         self.case: Optional[Case] = None
+        self.session_knowledge_packet: List[RetrievedKnowledge] = []
+        self.session_difficulty: Optional[int] = None
     
-    def initialize_session(self, case: Case) -> PatientState:
+    def initialize_session(self, case: Case, difficulty_override: Optional[int] = None) -> PatientState:
         """
         Initialize a new session from a case definition.
         Returns the initial patient state.
         """
         self.case = case
+        self.session_difficulty = difficulty_override
         
         # Create symptoms from case
         symptoms = [
@@ -90,6 +100,7 @@ class DialogueEngine:
             self.state.social.sensitive_topics = case.persona.sensitive_topics
         
         self.classifier.reset()
+        self.session_knowledge_packet = self._retrieve_case_knowledge_packet()
         return self.state
     
     async def process_turn(self, trainee_utterance: str) -> TurnResult:
@@ -131,6 +142,12 @@ class DialogueEngine:
         # Step 4: Determine disclosable symptoms
         newly_disclosed = self._process_disclosure(trainee_utterance, classification)
         
+        turn_knowledge = self._retrieve_turn_context_packet(
+            trainee_utterance=trainee_utterance,
+            classification=classification,
+        )
+        knowledge_context = self.session_knowledge_packet + turn_knowledge
+
         # Step 5: Generate constrained response
         response = await self.generator.generate(
             state=self.state,
@@ -139,7 +156,33 @@ class DialogueEngine:
             newly_disclosed=newly_disclosed,
             emotional_event=emotional_event,
             case=self.case,
+            external_knowledge_context=knowledge_context,
+            guardrail_instruction=None,
         )
+
+        # Step 6: Guardrail check and one-shot regeneration when needed
+        guardrail_actions: List[dict] = []
+        violations = self._detect_guardrail_violations(response=response, newly_disclosed=newly_disclosed)
+        if violations:
+            guardrail_actions.append({"type": "validation_failure", "action": "regenerate_once"})
+            response = await self.generator.generate(
+                state=self.state,
+                trainee_utterance=trainee_utterance,
+                classification=classification,
+                newly_disclosed=newly_disclosed,
+                emotional_event=emotional_event,
+                case=self.case,
+                external_knowledge_context=knowledge_context,
+                guardrail_instruction="Previous response violated disclosure/timeline rules. Avoid any new symptoms or timeline contradictions.",
+            )
+            violations = self._detect_guardrail_violations(response=response, newly_disclosed=newly_disclosed)
+            if violations:
+                guardrail_actions.append({"type": "validation_failure", "action": "fallback_safe_response"})
+                response = self.generator._generate_fallback(
+                    state=self.state,
+                    newly_disclosed=newly_disclosed,
+                    emotional_event_type=emotional_event,
+                )
         
         # Update conversation history
         self.state.conversation_history.append({
@@ -153,23 +196,114 @@ class DialogueEngine:
         })
         self.state.turn_count += 1
         
-        # Step 6: Check for physical finding queries and include images
-        images = self._get_physical_finding_images(trainee_utterance)
-        
-        
-
         return TurnResult(
             patient_response=response,
             classification=classification,
             state_changes=state_changes,
             newly_disclosed=newly_disclosed,
             emotional_event=emotional_event,
-            images=images,
+            retrieval_used=bool(knowledge_context),
+            retrieved_sources=self._serialize_sources(knowledge_context),
+            guardrail_actions=guardrail_actions,
         )
 
-    def _get_physical_finding_images(self, trainee_utterance: str) -> List[str]:
-        return []    
+    def _serialize_sources(self, hits: List[RetrievedKnowledge]) -> List[dict]:
+        dedup: Dict[str, dict] = {}
+        for hit in hits:
+            dedup[hit.chunk_id] = {
+                "chunk_id": hit.chunk_id,
+                "source_file": hit.source_file,
+                "page": hit.page,
+                "score": round(hit.score, 4),
+            }
+        return list(dedup.values())
 
+    def _retrieve_case_knowledge_packet(self) -> List[RetrievedKnowledge]:
+        if not self.rag_enabled or not self.retriever or not self.case:
+            return []
+        query = f"{self.case.diagnosis}. {self.case.localization}. {self.case.chief_complaint}"
+        filters = {
+            "localization": self.case.localization,
+            "diagnosis_family": self._diagnosis_family(self.case.diagnosis),
+            "difficulty": self.session_difficulty if self.session_difficulty is not None else self.case.difficulty,
+            "intent": "initial_case_packet",
+        }
+        return self.retriever.retrieve(query=query, context_filters=filters)
+
+    def _retrieve_turn_context_packet(
+        self,
+        trainee_utterance: str,
+        classification: UtteranceClassification,
+    ) -> List[RetrievedKnowledge]:
+        if not self.rag_enabled or not self.retriever or not self.case:
+            return []
+        intent = "timeline" if any(x in trainee_utterance.lower() for x in ["when", "start", "onset", "timeline"]) else "general"
+        query = f"{trainee_utterance} | diagnosis: {self.case.diagnosis} | disclosure: {self.state.interpersonal.get_disclosure_level().value}"
+        filters = {
+            "localization": self.case.localization,
+            "diagnosis_family": self._diagnosis_family(self.case.diagnosis),
+            "difficulty": self.session_difficulty if self.session_difficulty is not None else self.case.difficulty,
+            "intent": intent,
+        }
+        top_k = 2 if classification.question_type.value == "closed" else 4
+        return self.retriever.retrieve(query=query, top_k=top_k, context_filters=filters)
+
+    def _diagnosis_family(self, diagnosis: str) -> str:
+        lowered = diagnosis.lower()
+        if lowered.startswith("rag-generated neurology case:"):
+            lowered = lowered.split(":", 1)[1].strip()
+        if "stroke" in lowered or "ischemi" in lowered or "tia" in lowered:
+            return "stroke"
+        if "brainstem" in lowered or "posterior circulation" in lowered:
+            return "stroke"
+        if "migraine" in lowered:
+            return "migraine"
+        if "multiple sclerosis" in lowered:
+            return "multiple sclerosis"
+        return lowered.split()[0] if lowered else "neurology"
+
+    def _detect_guardrail_violations(self, response: str, newly_disclosed: List[str]) -> List[str]:
+        violations: List[str] = []
+        response_lower = response.lower()
+        allowed = set(self.state.clinical.disclosed_symptoms) | set(newly_disclosed)
+
+        # Detect prompt leakage/meta-instruction leakage from weaker local models.
+        leakage_markers = [
+            "patient profile",
+            "current state",
+            "what you can disclose",
+            "behavioral constraints",
+            "external_knowledge_context",
+            "trainee just said",
+            "respond only with",
+        ]
+        if any(marker in response_lower for marker in leakage_markers):
+            violations.append("prompt_leakage")
+
+        # Check symptom leakage against case truth.
+        for symptom in self.state.clinical.symptom_timeline:
+            if symptom.name in allowed:
+                continue
+            keywords = [w for w in symptom.layperson_description.lower().split() if len(w) > 4]
+            if not keywords:
+                continue
+            matches = sum(1 for word in keywords if word in response_lower)
+            if matches >= 2:
+                violations.append(f"undisclosed_symptom:{symptom.name}")
+
+        # Basic timeline contradiction checks for common sudden/gradual mismatch.
+        onset_markers = " ".join(s.onset.lower() for s in self.state.clinical.symptom_timeline)
+        case_sudden = "sudden" in onset_markers
+        case_gradual = "gradual" in onset_markers
+        response_sudden = "sudden" in response_lower or "all at once" in response_lower
+        response_gradual = "gradual" in response_lower or "over hours" in response_lower or "slowly" in response_lower
+        if case_sudden and response_gradual:
+            violations.append("timeline_contradiction:gradual")
+        if case_gradual and response_sudden:
+            violations.append("timeline_contradiction:sudden")
+
+        return violations
+    
     def _update_state(self, classification: UtteranceClassification) -> dict:
         """
         Update patient state based on utterance classification.
@@ -328,3 +462,12 @@ class DialogueEngine:
         if not self.state:
             return []
         return self.state.conversation_history
+
+    def _get_physical_finding_images(self) -> List[dict]:
+        """
+        Backward-compatibility shim for UI/debug paths that request physical finding images.
+
+        Some deployments include optional media attachment hooks; when unavailable, we
+        return an empty list so core dialogue flow remains functional.
+        """
+        return []

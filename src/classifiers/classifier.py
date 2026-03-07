@@ -50,6 +50,10 @@ class UtteranceClassification:
     asks_sensitive_topic: bool = False  # Touches on stigma/social issues
     repeats_question: bool = False      # Already asked this
     
+    # Imaging requests
+    is_imaging_request: bool = False
+    requested_imaging_type: Optional[str] = None
+    
     # Confidence in classification
     confidence: float = 0.8
     reasoning: str = ""
@@ -123,6 +127,8 @@ class UtteranceClassification:
             "frustration_delta": self.get_frustration_delta(),
             "confidence": self.confidence,
             "reasoning": self.reasoning,
+            "is_imaging_request": self.is_imaging_request,
+            "requested_imaging_type": self.requested_imaging_type,
         }
 
 
@@ -216,6 +222,24 @@ Respond in JSON format:
             classification = self._classify_heuristic(trainee_utterance)
         
         classification.repeats_question = is_repeat
+        
+        # Heuristic fallbacks for common imaging terms
+        utterance_lower = trainee_utterance.lower()
+        imaging_terms = ["mri", "ct", "imaging", "scan", "labs", "blood work", "cbc", "bmp", "glucose"]
+        if any(term in utterance_lower for term in imaging_terms):
+            classification.is_imaging_request = True
+            for term in ["mri", "ct", "cbc", "bmp"]:
+                if term in utterance_lower:
+                    classification.requested_imaging_type = term.upper()
+                    break
+            
+            # Generic fallback if no specific test found
+            if not classification.requested_imaging_type:
+                if "labs" in utterance_lower or "blood work" in utterance_lower:
+                    classification.requested_imaging_type = "labs"
+                elif "imaging" in utterance_lower or "scan" in utterance_lower:
+                    classification.requested_imaging_type = "imaging"
+        
         return classification
     
     async def _classify_with_llm(
@@ -246,14 +270,20 @@ Respond in JSON format:
                     result = json.loads(json_match.group())
                 else:
                     result = json.loads(content)
-            elif self.provider == "openai":
+            elif self.provider in ["openai", "llama_cpp"]:
+                model_name = self.model or ("gpt-4-turbo-preview" if self.provider == "openai" else "tinyllama")
                 response = await self.llm_client.chat.completions.create(
-                    model="gpt-4-turbo-preview",
+                    model=model_name,
                     messages=[{"role": "user", "content": prompt}],
-                    response_format={"type": "json_object"},
                     temperature=0.1,
                 )
-                result = json.loads(response.choices[0].message.content)
+                content = response.choices[0].message.content
+                # OpenAI-compatible local servers may wrap JSON in markdown or text.
+                json_match = re.search(r'\{[^{}]*\}', content or "", re.DOTALL)
+                if json_match:
+                    result = json.loads(json_match.group())
+                else:
+                    result = json.loads(content)
             else:  # anthropic
                 response = await self.llm_client.messages.create(
                     model="claude-3-opus-20240229",
