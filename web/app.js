@@ -39,7 +39,7 @@ class NeuroSim {
             showTimeline: true,
             enableMic: true,
             autoSend: false,
-            llmProvider: 'ollama',     // 'ollama' | 'openai' | 'anthropic' | 'none'
+            llmProvider: 'openai',     // 'openai' | 'anthropic' | 'huggingface' | 'none'
         };
 
         // Neurology-focused case metadata
@@ -149,7 +149,7 @@ class NeuroSim {
 
         // LLM provider select
         const providerSelect = document.getElementById('llmProviderSelect');
-        if (providerSelect) providerSelect.value = this.settings.llmProvider || 'ollama';
+        if (providerSelect) providerSelect.value = this.settings.llmProvider || 'openai';
     }
 
     setSliderValue(id, value) {

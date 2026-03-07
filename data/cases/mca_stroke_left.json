@@ -140,5 +140,13 @@
             "Assess for thrombolysis eligibility",
             "Review relevant vascular risk factors"
         ]
-    }
+    },
+    "physical_findings": [
+        "nonfluent aphasia",
+        "right lower facial weakness with forehead sparing",
+        "right arm weakness greater than right leg weakness",
+        "right pronator drift",
+        "decreased right hand grip strength",
+        "mild right leg weakness"
+    ]
 }
