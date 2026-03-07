@@ -8,7 +8,7 @@ Provides REST endpoints for:
 - Transcript export
 """
 
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -39,6 +39,42 @@ app.add_middleware(
 
 # Store active sessions (in production, use Redis or database)
 sessions: Dict[str, dict] = {}
+
+# ── RAG globals ───────────────────────────────────────────────────────────────
+_vector_store = None
+_retriever = None
+_rag_ingest_running = False
+
+
+def _init_rag() -> None:
+    """
+    Initialise the vector store and retriever.
+    Called once at startup.  Does NOT fetch remote URLs — that requires
+    an explicit POST /api/rag/ingest call.
+    """
+    global _vector_store, _retriever
+    try:
+        from ..rag.vector_store import VectorStore
+        from ..rag.retriever import VectorKnowledgeRetriever
+
+        _vector_store = VectorStore()
+        _vector_store.initialize()
+        _retriever = VectorKnowledgeRetriever(vector_store=_vector_store)
+        counts = _vector_store.get_collection_counts()
+        total = sum(counts.values())
+        if total:
+            print(f"[RAG] Loaded existing store — {counts['clinical']} clinical, {counts['ethics']} ethics chunks")
+        else:
+            print("[RAG] Vector store is empty — call POST /api/rag/ingest to populate")
+    except Exception as e:
+        print(f"[RAG] Initialisation failed: {e}. RAG context will be unavailable.")
+        _vector_store = None
+        _retriever = None
+
+
+@app.on_event("startup")
+async def startup_event() -> None:
+    _init_rag()
 
 
 # Pydantic models for API
@@ -131,9 +167,9 @@ def get_engine():
             print("⚠️  No LLM client configured, using heuristic fallbacks")
         
         classifier = UtteranceClassifier(llm_client=llm_client, provider=provider, model=model)
-        generator = ResponseGenerator(llm_client=llm_client, provider=provider, model=model)
+        generator = ResponseGenerator(llm_client=llm_client, provider=provider, model=model, retriever=_retriever)
         _engine = DialogueEngine(classifier=classifier, generator=generator)
-    
+
     return _engine
 
 
@@ -171,7 +207,7 @@ def create_engine(provider: Optional[str] = None, model: Optional[str] = None):
         resolved_model = None
 
     classifier = UtteranceClassifier(llm_client=llm_client, provider=provider, model=resolved_model)
-    generator = ResponseGenerator(llm_client=llm_client, provider=provider, model=resolved_model)
+    generator = ResponseGenerator(llm_client=llm_client, provider=provider, model=resolved_model, retriever=_retriever)
     return DialogueEngine(classifier=classifier, generator=generator)
 
 
@@ -403,6 +439,78 @@ async def end_session(session_id: str):
     if session_id in sessions:
         del sessions[session_id]
     return {"status": "ok"}
+
+
+# ── RAG endpoints ─────────────────────────────────────────────────────────────
+
+@app.get("/api/rag/status")
+async def rag_status():
+    """Return current RAG vector store status."""
+    if _vector_store is None:
+        return {
+            "available": False,
+            "reason": "Vector store not initialised (chromadb may not be installed)",
+            "collections": {"clinical": 0, "ethics": 0},
+            "ingest_running": _rag_ingest_running,
+        }
+    counts = _vector_store.get_collection_counts()
+    return {
+        "available": True,
+        "populated": _vector_store.is_populated(),
+        "collections": counts,
+        "total_chunks": sum(counts.values()),
+        "ingest_running": _rag_ingest_running,
+        "sources": [
+            "practicalneurology.com/case-reports",
+            "physio-pedia.com/Neurological_Case_Studies",
+            "medscape.com/neurology",
+            "sciencedirect.com/neurologic-clinics",
+            "aan.com/ethics-pdf",
+            "jamanetwork.com/jama-ethics",
+        ],
+    }
+
+
+async def _run_ingest() -> None:
+    """Background task: fetch sources and populate vector store."""
+    global _rag_ingest_running
+    _rag_ingest_running = True
+    try:
+        from ..rag.ingestion import ingest_all_sources
+        chunks = await ingest_all_sources()
+        if _vector_store and chunks:
+            added = _vector_store.add_chunks(chunks)
+            print(f"[RAG] Ingest complete — {added} chunks added to vector store")
+        elif not chunks:
+            print("[RAG] Ingest complete — no chunks retrieved (sources may be unreachable)")
+    except Exception as e:
+        print(f"[RAG] Ingest error: {e}")
+    finally:
+        _rag_ingest_running = False
+
+
+@app.post("/api/rag/ingest")
+async def rag_ingest(background_tasks: BackgroundTasks):
+    """
+    Trigger ingestion of all configured medical education URLs.
+
+    This is a non-blocking call — ingestion runs in the background.
+    Poll GET /api/rag/status to check progress.
+    """
+    global _rag_ingest_running
+    if _vector_store is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Vector store not available. Ensure chromadb is installed.",
+        )
+    if _rag_ingest_running:
+        return {"status": "already_running", "message": "Ingestion already in progress"}
+    background_tasks.add_task(_run_ingest)
+    return {
+        "status": "started",
+        "message": "Ingestion started in background. Poll GET /api/rag/status for progress.",
+        "sources_count": 6,
+    }
 
 
 # Mount static files for web interface
