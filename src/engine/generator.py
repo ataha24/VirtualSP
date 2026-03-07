@@ -257,7 +257,7 @@ Describe them naturally in your own words based on your health literacy level.""
     async def _generate_with_llm(self, prompt: str) -> str:
         """Generate response using LLM"""
         try:
-            if self.provider == "huggingface":
+            if self.provider in ["ollama", "huggingface"]:
                 response = await self.llm_client.chat_completions_create(
                     model=self.model,
                     messages=[{"role": "user", "content": prompt}],
@@ -265,8 +265,8 @@ Describe them naturally in your own words based on your health literacy level.""
                     max_tokens=300,
                 )
                 return response["message"]["content"].strip()
-            elif self.provider == "openai":
-                model_name = self.model or "gpt-4o-mini"
+            elif self.provider in ["openai", "llama_cpp"]:
+                model_name = self.model or ("gpt-4o-mini" if self.provider == "openai" else "tinyllama")
                 response = await self.llm_client.chat.completions.create(
                     model=model_name,
                     messages=[{"role": "user", "content": prompt}],
