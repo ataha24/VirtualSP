@@ -133,7 +133,7 @@
             "bp": "142/86 mmHg",
             "hr": "92 bpm",
             "rr": "16/min",
-            "temp": "37.1°C",
+            "temp": "37.1\u00b0C",
             "o2_sat": "98% RA"
         },
         "instructions": [
@@ -142,5 +142,9 @@
             "Explore potential triggers",
             "Sensitively ask about substance use"
         ]
+    },
+    "available_studies": {
+        "imaging": [],
+        "labs": []
     }
 }

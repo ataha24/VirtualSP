@@ -133,7 +133,7 @@
             "bp": "165/95 mmHg",
             "hr": "78 bpm",
             "rr": "16/min",
-            "temp": "36.7°C",
+            "temp": "36.7\u00b0C",
             "o2_sat": "98% RA"
         },
         "instructions": [
@@ -145,16 +145,55 @@
     },
     "available_studies": {
         "imaging": [
-            { "name": "MRI Brain", "type": "image", "result_path": "/static/images/wallenberg_medullary.jpeg", "description": "Axial DWI showing restricted diffusion in the left lateral medulla" },
-            { "name": "CT Head (non-contrast)", "type": "text", "result": "No acute intracranial hemorrhage. No midline shift. Gray-white matter differentiation preserved." },
-            { "name": "CTA Head/Neck", "type": "text", "result": "Left vertebral artery occlusion at V4 segment. Remainder of intracranial circulation patent. No aneurysm." }
+            {
+                "name": "MRI Brain",
+                "type": "image",
+                "result_path": "/static/images/wallenberg_medullary.jpeg",
+                "description": "Axial DWI showing restricted diffusion in the left lateral medulla"
+            },
+            {
+                "name": "CT Head (non-contrast)",
+                "type": "text",
+                "result": "No acute intracranial hemorrhage. No midline shift. Gray-white matter differentiation preserved."
+            },
+            {
+                "name": "CTA Head/Neck",
+                "type": "text",
+                "result": "Left vertebral artery occlusion at V4 segment. Remainder of intracranial circulation patent. No aneurysm."
+            },
+            {
+                "name": "MRI Brain (DWI Sequence)",
+                "type": "image",
+                "result_path": "/static/images/medullary_infarct_mri_1772849980391.png",
+                "description": "Restricted diffusion demonstrating an acute infarct in the lateral medulla (Wallenberg Syndrome)."
+            }
         ],
         "labs": [
-            { "name": "CBC", "type": "text", "result": "WBC 7.2 K/uL | Hgb 14.1 g/dL | Plt 245 K/uL" },
-            { "name": "BMP", "type": "text", "result": "Na 139 | K 4.1 | Cl 102 | CO2 24 | BUN 15 | Cr 0.9 | Glucose 105" },
-            { "name": "Coagulation", "type": "text", "result": "PT 12.5 sec | INR 1.0 | PTT 28 sec" },
-            { "name": "Lipid Panel", "type": "text", "result": "Total Chol 245 | LDL 165 | HDL 42 | Triglycerides 190" },
-            { "name": "HbA1c", "type": "text", "result": "6.8% (elevated)" }
+            {
+                "name": "CBC",
+                "type": "text",
+                "result": "WBC 7.2 K/uL | Hgb 14.1 g/dL | Plt 245 K/uL"
+            },
+            {
+                "name": "BMP",
+                "type": "text",
+                "result": "Na 139 | K 4.1 | Cl 102 | CO2 24 | BUN 15 | Cr 0.9 | Glucose 105"
+            },
+            {
+                "name": "Coagulation",
+                "type": "text",
+                "result": "PT 12.5 sec | INR 1.0 | PTT 28 sec"
+            },
+            {
+                "name": "Lipid Panel",
+                "type": "text",
+                "result": "Total Chol 245 | LDL 165 | HDL 42 | Triglycerides 190"
+            },
+            {
+                "name": "HbA1c",
+                "type": "text",
+                "result": "6.8% (elevated)"
+            }
         ]
     }
 }

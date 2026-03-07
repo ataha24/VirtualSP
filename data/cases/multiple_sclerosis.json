@@ -127,7 +127,7 @@
             "bp": "118/72 mmHg",
             "hr": "74 bpm",
             "rr": "14/min",
-            "temp": "36.7°C",
+            "temp": "36.7\u00b0C",
             "o2_sat": "99% RA"
         },
         "instructions": [
@@ -136,5 +136,16 @@
             "Differentiate central from peripheral causes",
             "Consider demyelinating disease"
         ]
+    },
+    "available_studies": {
+        "imaging": [
+            {
+                "name": "MRI Brain (FLAIR Sagittal)",
+                "type": "image",
+                "result_path": "/static/images/ms_mri_plaques_1772850045414.png",
+                "description": "Demonstrates multiple hyperintense ovoid periventricular demyelinating plaques radiating outward (Dawson's fingers)."
+            }
+        ],
+        "labs": []
     }
 }

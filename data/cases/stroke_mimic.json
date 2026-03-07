@@ -133,7 +133,7 @@
             "bp": "124/78 mmHg",
             "hr": "72 bpm",
             "rr": "14/min",
-            "temp": "36.5°C",
+            "temp": "36.5\u00b0C",
             "o2_sat": "99% RA"
         },
         "instructions": [
@@ -145,12 +145,34 @@
     },
     "available_studies": {
         "imaging": [
-            { "name": "CT Head (non-contrast)", "type": "text", "result": "No acute intracranial hemorrhage. No midline shift. No acute territorial infarction. Gray-white matter differentiation preserved. Normal ventricles." }
+            {
+                "name": "CT Head (non-contrast)",
+                "type": "text",
+                "result": "No acute intracranial hemorrhage. No midline shift. No acute territorial infarction. Gray-white matter differentiation preserved. Normal ventricles."
+            },
+            {
+                "name": "MRI Brain Without Contrast",
+                "type": "image",
+                "result_path": "/static/images/normal_brain_mri_1772850094226.png",
+                "description": "Normal brain MRI. No acute ischemia, hemorrhage, or structural lesions."
+            }
         ],
         "labs": [
-            { "name": "CBC", "type": "text", "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL" },
-            { "name": "BMP", "type": "text", "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92" },
-            { "name": "TSH", "type": "text", "result": "2.1 mIU/L (normal)" }
+            {
+                "name": "CBC",
+                "type": "text",
+                "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL"
+            },
+            {
+                "name": "BMP",
+                "type": "text",
+                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
+            },
+            {
+                "name": "TSH",
+                "type": "text",
+                "result": "2.1 mIU/L (normal)"
+            }
         ]
     }
 }

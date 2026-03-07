@@ -121,7 +121,7 @@
             "bp": "118/74 mmHg",
             "hr": "72 bpm",
             "rr": "14/min",
-            "temp": "36.4°C",
+            "temp": "36.4\u00b0C",
             "o2_sat": "99% RA"
         },
         "instructions": [
@@ -129,6 +129,17 @@
             "Document diurnal variation",
             "Assess for bulbar involvement",
             "Rule out respiratory muscle weakness"
+        ]
+    },
+    "available_studies": {
+        "imaging": [],
+        "labs": [
+            {
+                "name": "AChR Antibody Panel",
+                "type": "image",
+                "result_path": "/static/images/achr_ab_labs_1772850059382.png",
+                "description": "Strongly positive Acetylcholine Receptor (AChR) binding, blocking, and modulating antibodies, diagnostic for Myasthenia Gravis."
+            }
         ]
     }
 }

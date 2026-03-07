@@ -131,7 +131,7 @@
             "bp": "172/98 mmHg",
             "hr": "88 bpm",
             "rr": "18/min",
-            "temp": "36.6°C",
+            "temp": "36.6\u00b0C",
             "o2_sat": "97% RA"
         },
         "instructions": [
@@ -139,6 +139,24 @@
             "Determine time last known well",
             "Assess for thrombolysis eligibility",
             "Review relevant vascular risk factors"
+        ]
+    },
+    "available_studies": {
+        "imaging": [
+            {
+                "name": "CT Head Without Contrast",
+                "type": "image",
+                "result_path": "/static/images/mca_stroke_ct.png",
+                "description": "Hyperdense middle cerebral artery (MCA) sign visible on the left side."
+            }
+        ],
+        "labs": [
+            {
+                "name": "Complete Blood Count (CBC)",
+                "type": "image",
+                "result_path": "/static/images/cbc_results.png",
+                "description": "Mild leukocytosis observed."
+            }
         ]
     }
 }
