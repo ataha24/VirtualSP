@@ -438,6 +438,11 @@
                             </div>
                         </div>
 
+                        <!-- Images Button -->
+                        <button class="btn btn-secondary" id="viewImagesBtn" style="margin-top: 10px; width: 100%; display: none;">
+                            🖼️ View Labs & Imaging
+                        </button>
+
                         <!-- End Encounter Button -->
                         <button class="btn btn-end-encounter" id="endEncounterBtn">
                             ✨ End Encounter
@@ -565,6 +570,19 @@
 
         <!-- Debug Toggle -->
         <button class="debug-toggle" id="debugToggle" title="Toggle Debug Panel">🔍</button>
+        
+        <!-- Images Modal -->
+        <div class="modal hidden" id="imagesModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>🖼️ Labs & Imaging</h2>
+                    <button class="btn-close" id="closeImagesBtn">&times;</button>
+                </div>
+                <div class="modal-body" id="imagesContainer">
+                    <!-- Images will be injected here -->
+                </div>
+            </div>
+        </div>
     </div>
 
     <script src="/static/app.js"></script>

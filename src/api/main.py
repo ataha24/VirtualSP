@@ -53,6 +53,7 @@ class StartSessionResponse(BaseModel):
     session_id: str
     patient_name: str
     opening_statement: str
+    images: Optional[List[dict]] = None
 
 
 class TurnRequest(BaseModel):
@@ -323,6 +324,7 @@ async def start_session(request: StartSessionRequest):
         session_id=session_id,
         patient_name=case.persona.name if case.persona else "Patient",
         opening_statement=case.chief_complaint,
+        images=case.model_dump().get("images", []) if hasattr(case, "model_dump") else getattr(case, "images", [])
     )
 
 

@@ -125,6 +125,22 @@
         "Language difficulty with right-sided weakness suggests left hemisphere",
         "Ask about vascular risk factors"
     ],
+    "images": [
+        {
+            "id": "ct_head_1",
+            "type": "radiology",
+            "title": "CT Head Without Contrast",
+            "url": "/static/images/mca_stroke_ct.png",
+            "description": "Hyperdense middle cerebral artery (MCA) sign visible on the left side."
+        },
+        {
+            "id": "lab_cbc",
+            "type": "lab",
+            "title": "Complete Blood Count (CBC)",
+            "url": "/static/images/cbc_results.png",
+            "description": "Mild leukocytosis observed."
+        }
+    ],
     "briefing": {
         "setting": "Emergency Department",
         "vitals": {
