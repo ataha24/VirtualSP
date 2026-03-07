@@ -542,6 +542,7 @@ class NeuroSim {
             this.sessionId = data.session_id;
             this.currentCase = caseId;
             this.currentImages = data.images || [];
+            this.imagesRequested = false; // By default, hide until requested
             this.currentTrust = data.initial_trust || 0.5;
             this.currentFrustration = 0.0;
             this.trustHistory = [this.currentTrust];
@@ -573,7 +574,8 @@ class NeuroSim {
             // Toggle Images button
             const viewImagesBtn = document.getElementById('viewImagesBtn');
             if (viewImagesBtn) {
-                viewImagesBtn.style.display = this.currentImages.length > 0 ? 'block' : 'none';
+                // Images are initially hidden until requested
+                viewImagesBtn.style.display = 'none';
             }
 
             // Switch screen
@@ -683,6 +685,22 @@ class NeuroSim {
 
         this.addMessage('trainee', message);
         this.showTypingIndicator();
+
+        // Check if student is requesting images
+        if (!this.imagesRequested && this.currentImages && this.currentImages.length > 0) {
+            const lowerMsg = message.toLowerCase();
+            const imageKeywords = ['mri', 'lab', 'pathology', 'imaging', 'xray', 'x-ray', 'ct ', 'scan', 'blood test', 'blood work', 'ekg', 'ecg'];
+            const requested = imageKeywords.some(keyword => lowerMsg.includes(keyword));
+            
+            if (requested) {
+                this.imagesRequested = true;
+                const viewImagesBtn = document.getElementById('viewImagesBtn');
+                if (viewImagesBtn) {
+                    viewImagesBtn.style.display = 'block';
+                    this.showToast('info', 'Results Available', 'Requested labs/imaging are now available to view.');
+                }
+            }
+        }
 
         try {
             const response = await fetch('/api/session/turn', {
