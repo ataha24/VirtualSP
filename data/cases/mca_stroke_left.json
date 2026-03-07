@@ -162,5 +162,13 @@
                 "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
             }
         ]
-    }
+    },
+    "physical_findings": [
+        "nonfluent aphasia",
+        "right lower facial weakness with forehead sparing",
+        "right arm weakness greater than right leg weakness",
+        "right pronator drift",
+        "decreased right hand grip strength",
+        "mild right leg weakness"
+    ]
 }

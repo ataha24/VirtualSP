@@ -157,5 +157,11 @@
                 "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
             }
         ]
-    }
+    },
+    "physical_findings": [
+        "postictal confusion",
+        "small lateral tongue laceration",
+        "diffuse postictal myalgias",
+        "no persistent focal neurologic deficits"
+    ]
 }

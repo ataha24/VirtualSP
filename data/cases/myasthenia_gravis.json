@@ -152,5 +152,15 @@
                 "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
             }
         ]
-    }
+    },
+    "physical_findings": [
+        "bilateral fatigable ptosis",
+        "variable ophthalmoparesis",
+        "fatigable diplopia on sustained upgaze",
+        "mild bifacial weakness",
+        "nasal dysarthria after prolonged speech",
+        "fatigable proximal arm weakness",
+        "normal deep tendon reflexes",
+        "normal sensation"
+    ]
 }

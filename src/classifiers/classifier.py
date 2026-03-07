@@ -189,7 +189,7 @@ Respond in JSON format:
     def __init__(self, llm_client=None, provider: str = "openai", model: str = None):
         self.llm_client = llm_client
         self.provider = provider
-        self.model = model or os.getenv("OLLAMA_MODEL", "llama3.2")
+        self.model = model
         self._previous_questions: list[str] = []
     
     async def classify(
@@ -256,7 +256,7 @@ Respond in JSON format:
         )
         
         try:
-            if self.provider == "ollama":
+            if self.provider == "huggingface":
                 response = await self.llm_client.chat_completions_create(
                     model=self.model,
                     messages=[{"role": "user", "content": prompt}],
@@ -270,14 +270,20 @@ Respond in JSON format:
                     result = json.loads(json_match.group())
                 else:
                     result = json.loads(content)
-            elif self.provider == "openai":
+            elif self.provider in ["openai", "llama_cpp"]:
+                model_name = self.model or ("gpt-4-turbo-preview" if self.provider == "openai" else "tinyllama")
                 response = await self.llm_client.chat.completions.create(
-                    model="gpt-4-turbo-preview",
+                    model=model_name,
                     messages=[{"role": "user", "content": prompt}],
-                    response_format={"type": "json_object"},
                     temperature=0.1,
                 )
-                result = json.loads(response.choices[0].message.content)
+                content = response.choices[0].message.content
+                # OpenAI-compatible local servers may wrap JSON in markdown or text.
+                json_match = re.search(r'\{[^{}]*\}', content or "", re.DOTALL)
+                if json_match:
+                    result = json.loads(json_match.group())
+                else:
+                    result = json.loads(content)
             else:  # anthropic
                 response = await self.llm_client.messages.create(
                     model="claude-3-opus-20240229",

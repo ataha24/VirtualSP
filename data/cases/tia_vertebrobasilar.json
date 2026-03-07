@@ -143,5 +143,13 @@
                 "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
             }
         ]
-    }
+    },
+    "physical_findings": [
+        "neurologic exam currently normal",
+        "no dysarthria on current exam",
+        "extraocular movements intact without diplopia",
+        "full strength in all extremities",
+        "intact finger-to-nose testing bilaterally",
+        "normal gait"
+    ]
 }
