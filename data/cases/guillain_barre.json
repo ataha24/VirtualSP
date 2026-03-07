@@ -148,10 +148,14 @@
         "imaging": [],
         "labs": [
             {
-                "name": "Cerebrospinal Fluid (CSF) Analysis",
-                "type": "image",
-                "result_path": "/static/images/gbs_csf_report_1772850008224.png",
-                "description": "Significant albuminocytologic dissociation (elevated protein of 220 mg/dL with normal WBC count)."
+                "name": "CBC",
+                "type": "text",
+                "result": "WBC 6.8 K/uL | Hgb 13.2 g/dL | Plt 268 K/uL"
+            },
+            {
+                "name": "BMP",
+                "type": "text",
+                "result": "Na 140 | K 3.9 | Cl 103 | CO2 25 | BUN 12 | Cr 0.7 | Glucose 92"
             }
         ]
     }
