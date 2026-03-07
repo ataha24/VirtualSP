@@ -106,6 +106,15 @@
         "Time course of symptoms is very important here",
         "Ask about vascular risk factors"
     ],
+    "images": [
+        {
+            "id": "mra_head_neck_1",
+            "type": "radiology",
+            "title": "MRA Head and Neck",
+            "url": "/static/images/mra_vertebral_stenosis_1772850109170.png",
+            "description": "Severe focal stenosis of the basilar artery with decreased flow distally, supporting vertebrobasilar insufficiency."
+        }
+    ],
     "briefing": {
         "setting": "Emergency Department",
         "vitals": {

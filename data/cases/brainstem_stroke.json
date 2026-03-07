@@ -127,6 +127,15 @@
         "Bulbar symptoms like swallowing difficulty are concerning",
         "Ask about any associated symptoms that started at the same time"
     ],
+    "images": [
+        {
+            "id": "mri_brain_dwi_1",
+            "type": "radiology",
+            "title": "MRI Brain (DWI Sequence)",
+            "url": "/static/images/medullary_infarct_mri_1772849980391.png",
+            "description": "Restricted diffusion demonstrating an acute infarct in the lateral medulla (Wallenberg Syndrome)."
+        }
+    ],
     "briefing": {
         "setting": "Emergency Department",
         "vitals": {

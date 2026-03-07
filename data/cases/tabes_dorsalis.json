@@ -121,6 +121,15 @@
         "Lightning pains are a classic historical clue",
         "Always consider infectious causes of progressive myelopathy"
     ],
+    "images": [
+        {
+            "id": "syphilis_serology_1",
+            "type": "lab",
+            "title": "Syphilis Serology (Serum and CSF)",
+            "url": "/static/images/syphilis_serology_labs_1772850133575.png",
+            "description": "Positive VDRL and FTA-ABS in both serum and cerebrospinal fluid, consistent with neurosyphilis."
+        }
+    ],
     "briefing": {
         "setting": "Outpatient Neurology Clinic",
         "vitals": {

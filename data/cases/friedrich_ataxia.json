@@ -120,6 +120,15 @@
         "Loss of reflexes helps distinguish from purely cerebellar disease",
         "Ask about cardiac symptoms in hereditary ataxias"
     ],
+    "images": [
+        {
+            "id": "ekg_1",
+            "type": "lab",
+            "title": "12-Lead Electrocardiogram (EKG)",
+            "url": "/static/images/hypertrophic_ekg_1772849996011.png",
+            "description": "Shows criteria for left ventricular hypertrophy (LVH), commonly seen with hypertrophic cardiomyopathy in Friedreich Ataxia."
+        }
+    ],
     "briefing": {
         "setting": "Outpatient Neurology Clinic",
         "vitals": {
