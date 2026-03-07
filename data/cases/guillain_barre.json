@@ -143,5 +143,14 @@
             "Assess respiratory function",
             "Evaluate for signs of autonomic dysfunction"
         ]
-    }
+    },
+    "physical_findings": [
+        "symmetric weakness in both legs greater than both arms",
+        "absent patellar reflexes bilaterally",
+        "absent Achilles reflexes bilaterally",
+        "reduced biceps reflexes bilaterally",
+        "bilateral facial weakness",
+        "distal sensory loss in both feet and hands",
+        "unsteady weak gait"
+    ]
 }

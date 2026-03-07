@@ -139,17 +139,11 @@ def get_engine():
         from ..engine.generator import ResponseGenerator
         
         # Initialize LLM client based on provider
-        provider = os.getenv("DEFAULT_LLM_PROVIDER", "ollama")
+        provider = os.getenv("DEFAULT_LLM_PROVIDER", "openai")
         llm_client = None
         model = None
         
-        if provider == "ollama":
-            from ..engine.ollama_client import OllamaClient
-            base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-            model = os.getenv("OLLAMA_MODEL", "llama3.2")
-            llm_client = OllamaClient(base_url=base_url)
-            print(f"🦙 Using Ollama with model '{model}' at {base_url}")
-        elif provider == "openai":
+        if provider == "openai":
             try:
                 import openai
                 llm_client = openai.AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
@@ -162,6 +156,15 @@ def get_engine():
                 llm_client = anthropic.AsyncAnthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
                 print("🔑 Using Anthropic API")
             except:
+                pass
+        elif provider == "huggingface":
+            try:
+                from ..engine.huggingface_client import HuggingFaceClient
+                model = os.getenv("HUGGINGFACE_MODEL", "meta-llama/Llama-3.1-8B-Instruct:fastest")
+                llm_client = HuggingFaceClient(model_name=model)
+                print(f"🤗 Using Hugging Face with model '{model}'")
+            except Exception as e:
+                print(f"⚠️  Failed to load Hugging Face model: {e}")
                 pass
         
         if not llm_client:
@@ -182,15 +185,11 @@ def create_engine(provider: Optional[str] = None, model: Optional[str] = None):
     from ..engine.engine import DialogueEngine
     from ..engine.generator import ResponseGenerator
 
-    provider = provider or os.getenv("DEFAULT_LLM_PROVIDER", "ollama")
+    provider = provider or os.getenv("DEFAULT_LLM_PROVIDER", "openai")
     llm_client = None
-    resolved_model = model or os.getenv("OLLAMA_MODEL", "llama3.2")
+    resolved_model = model
 
-    if provider == "ollama":
-        from ..engine.ollama_client import OllamaClient
-        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        llm_client = OllamaClient(base_url=base_url)
-    elif provider == "openai":
+    if provider == "openai":
         try:
             import openai
             llm_client = openai.AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
@@ -200,6 +199,13 @@ def create_engine(provider: Optional[str] = None, model: Optional[str] = None):
         try:
             import anthropic
             llm_client = anthropic.AsyncAnthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+        except Exception:
+            llm_client = None
+    elif provider == "huggingface":
+        try:
+            from ..engine.huggingface_client import HuggingFaceClient
+            resolved_model = resolved_model or os.getenv("HUGGINGFACE_MODEL", "meta-llama/Llama-3.1-8B-Instruct:fastest")
+            llm_client = HuggingFaceClient(model_name=resolved_model)
         except Exception:
             llm_client = None
 

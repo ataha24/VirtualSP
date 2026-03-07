@@ -141,5 +141,14 @@
             "Look for any skin rashes",
             "Determine vaccination status"
         ]
-    }
+    },
+    "physical_findings": [
+        "ill-appearing and febrile",
+        "nuchal rigidity",
+        "positive Kernig sign",
+        "positive Brudzinski sign",
+        "photophobia",
+        "disorientation to time",
+        "petechial rash over bilateral lower extremities"
+    ]
 }
