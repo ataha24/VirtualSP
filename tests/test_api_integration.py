@@ -44,7 +44,7 @@ def test_session_lifecycle():
         "session_id": session_id,
         "trainee_utterance": "Hello, how are you feeling today?"
     })
-    assert turn_resp.status_code == 200
+    assert turn_resp.status_code == 200, turn_resp.text
     turn_data = turn_resp.json()
     assert "patient_response" in turn_data
     assert turn_data["turn_number"] == 1
