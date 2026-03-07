@@ -64,6 +64,7 @@ class Case:
     # Clinical content
     symptoms: List[SymptomDefinition] = field(default_factory=list)
     red_flags: List[str] = field(default_factory=list)
+    images: List[dict] = field(default_factory=list)
     
     # Patient persona
     persona: Optional[PatientPersona] = None
@@ -123,6 +124,7 @@ class Case:
             chief_complaint_variations=data.get("chief_complaint_variations", []),
             symptoms=symptoms,
             red_flags=data.get("red_flags", []),
+            images=data.get("images", []),
             persona=persona,
             expected_questions=data.get("expected_questions", []),
             key_findings=data.get("key_findings", []),
@@ -145,6 +147,7 @@ class Case:
                 }
                 for s in self.symptoms
             ],
+            "images": self.images,
             "persona": {
                 "name": self.persona.name if self.persona else "Patient",
                 "age": self.persona.age if self.persona else 50,

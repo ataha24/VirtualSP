@@ -2164,8 +2164,11 @@ body::before {
 }
 
 .image-card img {
+    /* Use object-fit so the image scales down into the container without cropping. */
     width: 100%;
-    height: auto;
+    max-height: 400px;
+    object-fit: contain;
+    background: #000;
     display: block;
 }
 
