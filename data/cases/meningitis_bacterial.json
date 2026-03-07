@@ -126,6 +126,15 @@
         "Living situation matters for certain pathogens",
         "Vaccination history is important"
     ],
+    "images": [
+        {
+            "id": "gram_stain_1",
+            "type": "pathology",
+            "title": "CSF Gram Stain",
+            "url": "/static/images/gram_stain_bacteria_1772850020627.png",
+            "description": "Numerous polymorphonuclear leukocytes (neutrophils) and Gram-positive diplococci, characteristic of Streptococcus pneumoniae."
+        }
+    ],
     "briefing": {
         "setting": "Emergency Department",
         "vitals": {

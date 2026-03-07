@@ -128,6 +128,15 @@
         "Breathing difficulties are a red flag for respiratory failure",
         "Symmetric involvement is typical"
     ],
+    "images": [
+        {
+            "id": "csf_lab_1",
+            "type": "lab",
+            "title": "Cerebrospinal Fluid (CSF) Analysis",
+            "url": "/static/images/gbs_csf_report_1772850008224.png",
+            "description": "Significant albuminocytologic dissociation (elevated protein of 220 mg/dL with normal WBC count)."
+        }
+    ],
     "briefing": {
         "setting": "Emergency Department",
         "vitals": {

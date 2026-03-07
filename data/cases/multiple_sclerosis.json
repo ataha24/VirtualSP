@@ -121,6 +121,15 @@
         "Heat sensitivity is a helpful historical clue",
         "Young women are a high-risk population"
     ],
+    "images": [
+        {
+            "id": "mri_brain_flair_1",
+            "type": "radiology",
+            "title": "MRI Brain (FLAIR Sagittal)",
+            "url": "/static/images/ms_mri_plaques_1772850045414.png",
+            "description": "Demonstrates multiple hyperintense ovoid periventricular demyelinating plaques radiating outward (Dawson's fingers)."
+        }
+    ],
     "briefing": {
         "setting": "Outpatient Neurology Clinic",
         "vitals": {

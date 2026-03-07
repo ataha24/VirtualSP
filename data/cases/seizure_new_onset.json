@@ -127,6 +127,15 @@
         "Sleep deprivation and alcohol are common triggers",
         "Don't forget to ask about recreational drugs sensitively"
     ],
+    "images": [
+        {
+            "id": "eeg_1",
+            "type": "pathology",
+            "title": "Electroencephalogram (EEG)",
+            "url": "/static/images/eeg_spike_wave_1772850070637.png",
+            "description": "EEG demonstrating generalized 3-Hz spike-and-wave discharges consistent with primary generalized epilepsy."
+        }
+    ],
     "briefing": {
         "setting": "Emergency Department",
         "vitals": {

@@ -115,6 +115,15 @@
         "Bulbar symptoms suggest more severe disease",
         "Breathing difficulties would be concerning"
     ],
+    "images": [
+        {
+            "id": "achr_labs_1",
+            "type": "lab",
+            "title": "AChR Antibody Panel",
+            "url": "/static/images/achr_ab_labs_1772850059382.png",
+            "description": "Strongly positive Acetylcholine Receptor (AChR) binding, blocking, and modulating antibodies, diagnostic for Myasthenia Gravis."
+        }
+    ],
     "briefing": {
         "setting": "Outpatient Neurology Clinic",
         "vitals": {
