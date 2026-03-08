@@ -237,9 +237,12 @@ Describe them naturally in your own words based on your health literacy level.""
         if self.retriever is None:
             return []
         try:
+            import types
             query = f"{diagnosis} {trainee_utterance}"
-            hits = self.retriever.retrieve(query, category="clinical", top_k=3)
-            return [h for h in hits if h.relevance >= 0.20]
+            raw_hits = self.retriever.query_clinical(query, top_k=3)
+            # query_clinical returns dicts; wrap as SimpleNamespace so the
+            # rest of the generator can use attribute access (h.content etc.)
+            return [types.SimpleNamespace(**h) for h in raw_hits]
         except Exception as e:
             print(f"[RAG] Context retrieval error: {e}")
             return []
