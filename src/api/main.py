@@ -118,6 +118,7 @@ class TranscriptionResponse(BaseModel):
 _engine = None
 _cases = {}
 _retriever = None
+_vector_store = None          # shared VectorStore instance used by ResponseGenerator
 _uploaded_corpora: Dict[str, dict] = {}
 
 RAG_CORPUS_TTL_SECONDS = int(os.getenv("RAG_CORPUS_TTL_SECONDS", "3600"))
@@ -199,14 +200,17 @@ def get_engine():
             print("⚠️  No LLM client configured, using heuristic fallbacks")
         
         classifier = UtteranceClassifier(llm_client=llm_client, provider=provider, model=model)
-        generator = ResponseGenerator(llm_client=llm_client, provider=provider, model=model)
+        generator = ResponseGenerator(
+            llm_client=llm_client, provider=provider, model=model,
+            retriever=get_vector_store(),
+        )
         _engine = DialogueEngine(
             classifier=classifier,
             generator=generator,
             retriever=create_default_retriever(),
             rag_enabled=os.getenv("RAG_ENABLED", "true").lower() == "true",
         )
-    
+
     return _engine
 
 
@@ -227,7 +231,10 @@ def create_engine(provider: Optional[str] = None, model: Optional[str] = None):
         resolved_model = None
 
     classifier = UtteranceClassifier(llm_client=llm_client, provider=provider, model=resolved_model)
-    generator = ResponseGenerator(llm_client=llm_client, provider=provider, model=resolved_model)
+    generator = ResponseGenerator(
+        llm_client=llm_client, provider=provider, model=resolved_model,
+        retriever=get_vector_store(),
+    )
     return DialogueEngine(
         classifier=classifier,
         generator=generator,
@@ -242,6 +249,41 @@ def get_retriever():
         from ..rag.retriever import create_default_retriever
         _retriever = create_default_retriever()
     return _retriever
+
+
+def get_vector_store():
+    """Return the singleton VectorStore, initialising the backend on first call."""
+    global _vector_store
+    if _vector_store is None:
+        from ..rag.vector_store import VectorStore
+        _vector_store = VectorStore()
+        _vector_store.initialize()
+    return _vector_store
+
+
+@app.on_event("startup")
+async def startup_rag():
+    """On server start: initialise the VectorStore and ingest all web sources if empty."""
+    if os.getenv("RAG_ENABLED", "true").lower() != "true":
+        print("[RAG] RAG disabled via RAG_ENABLED – skipping startup ingestion.")
+        return
+
+    print("[RAG] Initialising vector store…")
+    store = get_vector_store()   # creates + initialises ChromaDB / TF-IDF backend
+
+    if store.is_populated():
+        counts = store.get_collection_counts()
+        print(f"[RAG] Vector store already populated: {counts}")
+        return
+
+    print("[RAG] Vector store empty – ingesting configured web sources…")
+    try:
+        from ..rag.ingestion import ingest_all_sources
+        chunks = await ingest_all_sources()
+        added = store.add_chunks(chunks)
+        print(f"[RAG] Startup ingestion complete: {added} chunks added from {len(chunks)} raw chunks.")
+    except Exception as exc:
+        print(f"[RAG] Startup ingestion failed: {exc}")
 
 
 def build_rag_case(

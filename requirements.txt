@@ -12,6 +12,7 @@ anthropic>=0.18.0
 chromadb>=0.4.22
 sentence-transformers>=2.3.1
 pypdf>=4.2.0
+beautifulsoup4>=4.12.0   # HTML parsing for web source ingestion
 
 # Utilities
 python-dotenv>=1.0.0
