@@ -195,6 +195,7 @@ body::before {
     font-weight: 800;
     color: var(--text-primary);
     letter-spacing: -0.02em;
+    cursor: pointer;
 }
 
 .logo-accent {
