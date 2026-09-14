@@ -6,12 +6,11 @@ The LLM generates natural language, but WHAT it says is determined by state.
 """
 
 import os
-from typing import Optional, List
+from typing import Optional, List, Tuple
 import json
 from ..models.state import PatientState, DisclosureLevel
 from ..models.case import Case
 from ..classifiers.classifier import UtteranceClassification
-from ..rag.schemas import RetrievedKnowledge
 
 
 class ResponseGenerator:
@@ -29,7 +28,7 @@ Name: {patient_name}
 Age: {patient_age}
 Presenting complaint: {chief_complaint}
 Health literacy: {literacy_level}
-
+{rag_context_section}
 CURRENT STATE (internal, hidden from trainee):
 - Trust level: {trust_level} ({trust_description})
 - Disclosure level: {disclosure_level}
@@ -42,9 +41,6 @@ WHAT YOU CAN DISCLOSE THIS TURN:
 BEHAVIORAL CONSTRAINTS:
 {behavioral_constraints}
 
-EXTERNAL_KNOWLEDGE_CONTEXT (for phrasing guidance only):
-{external_knowledge_context}
-
 CONVERSATION SO FAR:
 {conversation_history}
 
@@ -56,14 +52,14 @@ Generate a realistic patient response. Stay in character. Your response should:
 2. Reflect your current emotional state
 3. Only reveal information you're allowed to disclose
 4. Sound natural, not like a medical textbook
-5. Use external knowledge only for wording/clarity; do not add new patient facts
 
 Respond only with the patient's spoken words, nothing else."""
 
-    def __init__(self, llm_client=None, provider: str = "openai", model: str = None):
+    def __init__(self, llm_client=None, provider: str = "openai", model: str = None, retriever=None):
         self.llm_client = llm_client
         self.provider = provider
         self.model = model or os.getenv("OLLAMA_MODEL", "llama3.2")
+        self.retriever = retriever  # VectorKnowledgeRetriever or None
     
     async def generate(
         self,
@@ -73,12 +69,19 @@ Respond only with the patient's spoken words, nothing else."""
         newly_disclosed: List[str],
         emotional_event: Optional[str],
         case: Case,
-        external_knowledge_context: Optional[List[RetrievedKnowledge]] = None,
-        guardrail_instruction: Optional[str] = None,
-    ) -> str:
+    ) -> Tuple[str, List[dict]]:
         """
         Generate a patient response constrained by state.
+
+        Returns:
+            (response_text, rag_sources) where rag_sources is a list of dicts
+            with keys: content, relevance, source.  Empty list when RAG is off.
         """
+        rag_hits = self._get_rag_hits(
+            diagnosis=state.clinical.diagnosis,
+            trainee_utterance=trainee_utterance,
+        )
+
         # Build the prompt with state constraints
         prompt = self._build_prompt(
             state=state,
@@ -87,16 +90,19 @@ Respond only with the patient's spoken words, nothing else."""
             newly_disclosed=newly_disclosed,
             emotional_event=emotional_event,
             case=case,
-            external_knowledge_context=external_knowledge_context or [],
-            guardrail_instruction=guardrail_instruction,
+            rag_hits=rag_hits,
         )
-        
+
         if self.llm_client:
             response = await self._generate_with_llm(prompt)
         else:
             response = self._generate_fallback(state, newly_disclosed, emotional_event_type=emotional_event)
-        
-        return response
+
+        rag_sources = [
+            {"content": h.content[:400], "relevance": round(h.relevance, 3), "source": h.source}
+            for h in rag_hits
+        ]
+        return response, rag_sources
     
     def _build_prompt(
         self,
@@ -106,8 +112,7 @@ Respond only with the patient's spoken words, nothing else."""
         newly_disclosed: List[str],
         emotional_event: Optional[str],
         case: Case,
-        external_knowledge_context: List[RetrievedKnowledge],
-        guardrail_instruction: Optional[str],
+        rag_hits: Optional[List] = None,
     ) -> str:
         """Build the generation prompt with all constraints"""
         
@@ -193,18 +198,6 @@ Describe them naturally in your own words based on your health literacy level.""
             constraints.append("The trainee was dismissive - you feel less heard")
         
         behavioral_str = "\n".join(f"- {c}" for c in constraints) if constraints else "No special constraints."
-
-        external_knowledge_str = "None."
-        if external_knowledge_context:
-            lines = []
-            for item in external_knowledge_context[:6]:
-                snippet = item.content[:220].replace("\n", " ").strip()
-                lines.append(
-                    f"- [{item.chunk_id}] {snippet} (source={item.source_file}, page={item.page})"
-                )
-            external_knowledge_str = "\n".join(lines)
-        if guardrail_instruction:
-            behavioral_str = f"{behavioral_str}\n- Guardrail override: {guardrail_instruction}"
         
         # Conversation history (last 6 turns)
         history = state.conversation_history[-6:] if state.conversation_history else []
@@ -219,11 +212,15 @@ Describe them naturally in your own words based on your health literacy level.""
         else:
             lit_level = "low - uses simple words, may struggle to describe symptoms"
         
+        # RAG context (optional — empty string when retriever is unavailable)
+        rag_section = self._format_rag_context(rag_hits or [])
+
         return self.GENERATION_PROMPT.format(
             patient_name=case.persona.name if case.persona else "Patient",
             patient_age=case.persona.age if case.persona else 50,
             chief_complaint=case.chief_complaint,
             literacy_level=lit_level,
+            rag_context_section=rag_section,
             trust_level=f"{trust:.2f}",
             trust_description=trust_desc,
             disclosure_level=disclosure_level.value,
@@ -231,42 +228,40 @@ Describe them naturally in your own words based on your health literacy level.""
             emotional_event_instruction=emotional_instruction,
             disclosure_instructions=disclosure_instr,
             behavioral_constraints=behavioral_str,
-            external_knowledge_context=external_knowledge_str,
             conversation_history=history_str,
             trainee_utterance=trainee_utterance,
+        )
+
+    def _get_rag_hits(self, diagnosis: str, trainee_utterance: str) -> List:
+        """Retrieve relevant chunks from the vector store. Returns [] on failure."""
+        if self.retriever is None:
+            return []
+        try:
+            import types
+            query = f"{diagnosis} {trainee_utterance}"
+            raw_hits = self.retriever.query_clinical(query, top_k=3)
+            # query_clinical returns dicts; wrap as SimpleNamespace so the
+            # rest of the generator can use attribute access (h.content etc.)
+            return [types.SimpleNamespace(**h) for h in raw_hits]
+        except Exception as e:
+            print(f"[RAG] Context retrieval error: {e}")
+            return []
+
+    def _format_rag_context(self, hits: List) -> str:
+        """Format RAG hits as a prompt section string."""
+        if not hits:
+            return ""
+        lines = [f"- {h.content[:300].strip()}  [{h.source}]" for h in hits]
+        return (
+            f"\nRELEVANT CLINICAL LITERATURE (use only for authentic symptom phrasing):\n"
+            + "\n".join(lines) + "\n"
         )
     
     async def _generate_with_llm(self, prompt: str) -> str:
         """Generate response using LLM"""
-        try:
-            if self.provider == "ollama":
-                response = await self.llm_client.chat_completions_create(
-                    model=self.model,
-                    messages=[{"role": "user", "content": prompt}],
-                    temperature=0.7,
-                    max_tokens=300,
-                )
-                return response["message"]["content"].strip().strip('"').strip("'")
-            elif self.provider in ["openai", "llama_cpp"]:
-                model_name = self.model or ("gpt-4o-mini" if self.provider == "openai" else "tinyllama")
-                response = await self.llm_client.chat.completions.create(
-                    model=model_name,
-                    messages=[{"role": "user", "content": prompt}],
-                    temperature=0.7,
-                    max_tokens=300,
-                )
-                return response.choices[0].message.content.strip().strip('"').strip("'")
-            else:  # anthropic
-                response = await self.llm_client.messages.create(
-                    model="claude-3-opus-20240229",
-                    max_tokens=300,
-                    messages=[{"role": "user", "content": prompt}],
-                )
-                return response.content[0].text.strip().strip('"').strip("'")
-        except Exception as e:
-            print(f"LLM generation error: {e}")
-            return "I'm sorry, I'm having trouble explaining that right now."
-    
+        from .llm import complete
+        return await complete(self.llm_client, self.provider, self.model, prompt, max_tokens=500)
+
     def _generate_fallback(
         self,
         state: PatientState,

@@ -256,42 +256,11 @@ Respond in JSON format:
         )
         
         try:
-            if self.provider == "huggingface":
-                response = await self.llm_client.chat_completions_create(
-                    model=self.model,
-                    messages=[{"role": "user", "content": prompt}],
-                    temperature=0.1,
-                    format="json",
-                )
-                content = response["message"]["content"]
-                # Extract JSON from response (handle potential markdown wrapping)
-                json_match = re.search(r'\{[^{}]*\}', content, re.DOTALL)
-                if json_match:
-                    result = json.loads(json_match.group())
-                else:
-                    result = json.loads(content)
-            elif self.provider in ["openai", "llama_cpp"]:
-                model_name = self.model or ("gpt-4-turbo-preview" if self.provider == "openai" else "tinyllama")
-                response = await self.llm_client.chat.completions.create(
-                    model=model_name,
-                    messages=[{"role": "user", "content": prompt}],
-                    temperature=0.1,
-                )
-                content = response.choices[0].message.content
-                # OpenAI-compatible local servers may wrap JSON in markdown or text.
-                json_match = re.search(r'\{[^{}]*\}', content or "", re.DOTALL)
-                if json_match:
-                    result = json.loads(json_match.group())
-                else:
-                    result = json.loads(content)
-            else:  # anthropic
-                response = await self.llm_client.messages.create(
-                    model="claude-3-opus-20240229",
-                    max_tokens=500,
-                    messages=[{"role": "user", "content": prompt}],
-                )
-                result = json.loads(response.content[0].text)
-            
+            from ..engine.llm import complete
+            content = await complete(self.llm_client, self.provider, self.model, prompt, max_tokens=1000)
+            json_match = re.search(r'\{[^{}]*\}', content, re.DOTALL)
+            result = json.loads(json_match.group() if json_match else content)
+
             return UtteranceClassification(
                 question_type=QuestionType(result.get("question_type", "closed")),
                 empathy_level=EmpathyLevel(result.get("empathy_level", "neutral")),
@@ -303,7 +272,7 @@ Respond in JSON format:
                 reasoning=result.get("reasoning", ""),
             )
         except Exception as e:
-            print(f"Classification error: {e}")
+            print("Classification unavailable; using heuristic classification.")
             # Fallback on error
             return self._classify_heuristic(trainee_utterance)
     

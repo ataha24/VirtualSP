@@ -40,6 +40,7 @@ plugins:
 nav:
   - Home: index.md
   - Setup: setup.md
+  - Custom Cases and Models: case-generation.md
   - Contributing: contributing.md
   - API Reference:
       - API Endpoints: api/endpoints.md

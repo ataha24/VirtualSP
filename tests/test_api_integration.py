@@ -4,6 +4,13 @@ import pytest
 
 client = TestClient(app)
 
+@pytest.fixture(autouse=True)
+def offline_settings(monkeypatch):
+    monkeypatch.setenv("DEFAULT_LLM_PROVIDER", "none")
+    monkeypatch.setenv("RAG_ENABLED", "false")
+    monkeypatch.setenv("ALLOW_SERVER_CORPUS_PATHS", "true")
+
+
 def test_root():
     """Verify that root endpoint serves the index.html"""
     response = client.get("/")

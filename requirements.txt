@@ -5,7 +5,7 @@ pydantic>=2.5.3
 python-multipart>=0.0.9  # For file uploads
 
 # LLM Integration
-openai>=1.12.0
+openai>=1.66.0
 anthropic>=0.18.0
 
 # RAG / Embeddings

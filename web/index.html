@@ -87,7 +87,7 @@
                 <!-- RAG Dynamic Case Generator -->
                 <div class="rag-section">
                     <div class="section-header">
-                        <h3>🧪 RAG Case Lab</h3>
+                        <h3>🧪 Case Lab</h3>
                         <span class="specialty-badge">Dynamic</span>
                     </div>
 
@@ -97,25 +97,24 @@
                                 <span class="card-icon">🧠</span>
                                 <h3>Generate Case From Prompt</h3>
                             </div>
-                            <p class="card-subtitle">Create a new SP encounter at runtime from your curriculum knowledge base.</p>
+                            <p class="card-subtitle">Enter a chief complaint. Add course material to ground the case in your uploads, or leave files empty to generate from the complaint alone. Uses the provider selected in Settings.</p>
 
-                            <label class="rag-label" for="ragCaseQuery">Case Prompt</label>
-                            <textarea id="ragCaseQuery" class="rag-textarea" rows="3"
-                                placeholder="e.g., posterior circulation syndrome with vertigo, dysphagia, and crossed sensory deficits"></textarea>
+                            <label class="rag-label" for="ragCaseQuery">Chief Complaint (required)</label>
+                            <textarea id="ragCaseQuery" class="rag-textarea" rows="3" required minlength="2" maxlength="2000"
+                                placeholder="e.g., My right hand has been numb since yesterday"></textarea>
 
-                            <label class="rag-label">Corpus Files</label>
+                            <label class="rag-label">Course Material (optional)</label>
                             <div class="rag-dropzone" id="ragDropZone">
                                 <input id="ragCorpusFileInput" type="file" multiple
                                     accept=".pdf,.txt,.md,.rst,.json,.csv,.log" hidden>
-                                <p>Drag and drop files here, or <button type="button" class="rag-link-btn" id="ragBrowseFilesBtn">browse</button></p>
-                                <p class="rag-dropzone-sub">These files are uploaded to temporary server storage and used for RAG case generation.</p>
+                                <p>Drag and drop files here, or <button type="button" class="rag-link-btn"
+                                        id="ragBrowseFilesBtn">browse</button></p>
+                                <p class="rag-dropzone-sub">These files are uploaded to temporary server storage and
+                                    used for RAG case generation.</p>
                             </div>
                             <ul class="rag-file-list" id="ragSelectedCorpusFiles"></ul>
-                            <button class="btn btn-secondary rag-clear-btn" id="ragClearFilesBtn" type="button">Clear Uploaded Files</button>
-
-                            <label class="rag-label" for="ragCorpusPaths">Corpus Paths (Advanced, Optional)</label>
-                            <textarea id="ragCorpusPaths" class="rag-textarea" rows="3"
-                                placeholder="One file path per line. Supported: .pdf, .txt, .md, .json, .csv, .log"></textarea>
+                            <button class="btn btn-secondary rag-clear-btn" id="ragClearFilesBtn" type="button">Clear
+                                Uploaded Files</button>
 
                             <div class="rag-controls">
                                 <div>
@@ -128,13 +127,14 @@
                                 </div>
                                 <div>
                                     <label class="rag-label" for="ragDifficultyInput">Difficulty</label>
-                                    <input id="ragDifficultyInput" class="rag-number" type="number" min="1" max="10" value="8">
+                                    <input id="ragDifficultyInput" class="rag-number" type="number" min="1" max="10"
+                                        value="8">
                                 </div>
                             </div>
 
                             <div class="rag-actions">
-                                <button class="btn btn-secondary" id="ragPreviewBtn">Preview RAG Case</button>
-                                <button class="btn btn-primary" id="ragStartBtn" disabled>Start RAG Encounter</button>
+                                <button class="btn btn-secondary" id="ragPreviewBtn">Generate Preview</button>
+                                <button class="btn btn-primary" id="ragStartBtn" disabled>Start Previewed Encounter</button>
                             </div>
                         </div>
 
@@ -148,6 +148,7 @@
                                 <div><strong>Localization:</strong> <span id="ragPreviewLocalization">-</span></div>
                                 <div><strong>Diagnosis:</strong> <span id="ragPreviewDiagnosis">-</span></div>
                             </div>
+                            <p>AI-generated teaching case. Review clinical coherence before use.</p>
                             <p class="rag-preview-cc" id="ragPreviewChiefComplaint">-</p>
                             <div>
                                 <strong>Symptoms</strong>
@@ -317,16 +318,22 @@
                                 <span class="card-icon">🤖</span>
                                 <h3>LLM Provider</h3>
                             </div>
-                            <p class="card-subtitle">Select which model provider to use for patient responses</p>
+                            <p class="card-subtitle">Select a provider for case generation and patient encounters</p>
                             <div class="provider-select">
                                 <select id="llmProviderSelect" class="form-select">
                                     <option value="ollama">Ollama (local)</option>
                                     <option value="llama_cpp">llama.cpp (local)</option>
                                     <option value="openai">OpenAI (cloud)</option>
                                     <option value="anthropic">Anthropic (cloud)</option>
+                                    <option value="huggingface">Hugging Face (cloud)</option>
                                     <option value="none">Fallback (heuristic)</option>
                                 </select>
                             </div>
+                            <label for="llmModelInput">Model ID (optional for local models and OpenAI)</label>
+                            <input id="llmModelInput" class="form-select" type="text" placeholder="Provider model ID" autocomplete="off">
+                            <label for="llmApiKeyInput">API key (OpenAI or Anthropic)</label>
+                            <input id="llmApiKeyInput" class="form-select" type="password" autocomplete="off" spellcheck="false">
+                            <p class="card-subtitle">Keys stay in this tab's memory and active server sessions; they are not saved with preferences. Cloud providers receive your prompts and selected course excerpts. Settings apply to new encounters.</p>
                         </div>
                     </div>
 
@@ -560,7 +567,8 @@
                         </div>
 
                         <div class="chat-input-container">
-                            <textarea id="messageInput" placeholder="Ask your patient a question..."
+                            <textarea id="messageInput"
+                                placeholder="Ask your patient a question, or request imaging, labs, or pathology..."
                                 rows="2"></textarea>
                             <button class="btn-icon hint-button" id="hintButton" title="Get a hint">
                                 <span class="hint-icon">💡</span>

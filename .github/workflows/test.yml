@@ -28,3 +28,13 @@ jobs:
     - name: Run tests
       run: |
         pytest tests/ -v
+
+    - name: Set up Node for Case Lab UI tests
+      uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+
+    - name: Check Case Lab UI
+      run: |
+        node --check web/app.js
+        node --test tests/test_case_lab_ui.cjs

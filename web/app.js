@@ -109,6 +109,9 @@ class NeuroSim {
     }
 
     resetSettings() {
+        this.llmApiKey = '';
+        const keyInput = document.getElementById('llmApiKeyInput');
+        if (keyInput) keyInput.value = '';
         this.settings = {
             difficulty: 3,
             stateVisibility: 'hidden',
@@ -154,6 +157,8 @@ class NeuroSim {
         // LLM provider select
         const providerSelect = document.getElementById('llmProviderSelect');
         if (providerSelect) providerSelect.value = this.settings.llmProvider || 'ollama';
+        const modelInput = document.getElementById('llmModelInput');
+        if (modelInput) modelInput.value = this.settings.llmModel || '';
     }
 
     setSliderValue(id, value) {
@@ -190,6 +195,8 @@ class NeuroSim {
         // LLM provider
         const providerSelect = document.getElementById('llmProviderSelect');
         if (providerSelect) this.settings.llmProvider = providerSelect.value;
+        this.settings.llmModel = document.getElementById('llmModelInput')?.value.trim() || '';
+        this.llmApiKey = document.getElementById('llmApiKeyInput')?.value.trim() || '';
     }
 
     // ================================
@@ -220,6 +227,9 @@ class NeuroSim {
     bindEvents() {
         // Theme toggle
         document.getElementById('themeToggle')?.addEventListener('click', () => this.toggleTheme());
+
+        // Logo home link
+        document.querySelector('.logo')?.addEventListener('click', () => this.resetToHome());
 
         // Navigation tabs
         document.querySelectorAll('.nav-tab').forEach(tab => {
@@ -327,6 +337,17 @@ class NeuroSim {
         document.getElementById('ragPreviewBtn')?.addEventListener('click', () => this.previewRAGCase());
         document.getElementById('ragStartBtn')?.addEventListener('click', () => this.startRAGSessionFromPreview());
 
+        document.getElementById('llmProviderSelect')?.addEventListener('change', () => {
+            document.getElementById('llmApiKeyInput').value = '';
+            document.getElementById('llmModelInput').value = '';
+            this.llmApiKey = '';
+        });
+        for (const id of ['ragCaseQuery', 'ragPersonaPreset', 'ragDifficultyInput']) {
+            document.getElementById(id)?.addEventListener('input', () => {
+                this.ragPreviewCase = null;
+                document.getElementById('ragStartBtn').disabled = true;
+            });
+        }
         // RAG drag-and-drop corpus upload
         document.getElementById('ragBrowseFilesBtn')?.addEventListener('click', () => {
             document.getElementById('ragCorpusFileInput')?.click();
@@ -442,6 +463,83 @@ class NeuroSim {
     }
 
     // ================================
+    // LABS & IMAGING
+    // ================================
+    async openLabsImaging() {
+        const overlay = document.getElementById('labsModalOverlay');
+        if (!overlay || !this.sessionId) return;
+
+        overlay.classList.remove('hidden');
+
+        try {
+            const response = await fetch(`/api/session/${this.sessionId}/studies`);
+            if (!response.ok) throw new Error('Failed to fetch studies');
+            const data = await response.json();
+
+            // Render labs
+            const labsList = document.getElementById('labsList');
+            if (data.labs && data.labs.length > 0) {
+                labsList.innerHTML = data.labs.map(lab => `
+                    <div class="study-card" onclick="this.classList.toggle('expanded')">
+                        <div class="study-card-header">
+                            <span class="study-icon">🧪</span>
+                            <span class="study-name">${lab.name}</span>
+                            <span class="study-expand">▼</span>
+                        </div>
+                        <div class="study-result">
+                            <pre>${lab.result}</pre>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                labsList.innerHTML = '<p class="studies-empty">No labs available for this case.</p>';
+            }
+
+            // Render imaging
+            const imagingList = document.getElementById('imagingList');
+            if (data.imaging && data.imaging.length > 0) {
+                imagingList.innerHTML = data.imaging.map(img => {
+                    if (img.type === 'image') {
+                        return `
+                            <div class="study-card expanded">
+                                <div class="study-card-header">
+                                    <span class="study-icon">🩻</span>
+                                    <span class="study-name">${img.name}</span>
+                                </div>
+                                <div class="study-result">
+                                    <img src="${img.result_path}" alt="${img.name}" class="study-image" onclick="window.open('${img.result_path}', '_blank')">
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        return `
+                            <div class="study-card" onclick="this.classList.toggle('expanded')">
+                                <div class="study-card-header">
+                                    <span class="study-icon">🩻</span>
+                                    <span class="study-name">${img.name}</span>
+                                    <span class="study-expand">▼</span>
+                                </div>
+                                <div class="study-result">
+                                    <pre>${img.result}</pre>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }).join('');
+            } else {
+                imagingList.innerHTML = '<p class="studies-empty">No imaging available for this case.</p>';
+            }
+        } catch (err) {
+            console.error('Failed to load studies:', err);
+            this.showToast('error', 'Error', 'Failed to load labs/imaging data');
+        }
+    }
+
+    closeLabsImaging() {
+        document.getElementById('labsModalOverlay')?.classList.add('hidden');
+    }
+
+    // ================================
     // TOAST NOTIFICATIONS
     // ================================
     showToast(type, title, message, duration = 4000) {
@@ -455,8 +553,8 @@ class NeuroSim {
         toast.innerHTML = `
             <span class="toast-icon">${icons[type] || '📌'}</span>
             <div class="toast-content">
-                <div class="toast-title">${title}</div>
-                ${message ? `<div class="toast-message">${message}</div>` : ''}
+                <div class="toast-title">${this.escapeHtml(title)}</div>
+                ${message ? `<div class="toast-message">${this.escapeHtml(message)}</div>` : ''}
             </div>
         `;
 
@@ -618,6 +716,9 @@ class NeuroSim {
     invalidateRAGCorpusUploadCache() {
         this.ragUploadedCorpusId = null;
         this.ragCorpusFingerprint = null;
+        this.ragPreviewCase = null;
+        const startBtn = document.getElementById('ragStartBtn');
+        if (startBtn) startBtn.disabled = true;
     }
 
     addRAGCorpusFiles(fileList) {
@@ -667,7 +768,7 @@ class NeuroSim {
 
         list.innerHTML = this.ragCorpusFiles.map((file, idx) => `
             <li class="rag-file-item">
-                <span>${file.name} (${(file.size / 1024).toFixed(1)} KB)</span>
+                <span>${this.escapeHtml(file.name)} (${(file.size / 1024).toFixed(1)} KB)</span>
                 <button type="button" class="rag-file-remove" data-remove-index="${idx}" aria-label="Remove file">Remove</button>
             </li>
         `).join('');
@@ -701,13 +802,17 @@ class NeuroSim {
         return this.ragUploadedCorpusId;
     }
 
-    getRAGCorpusPaths() {
-        const corpusInput = document.getElementById('ragCorpusPaths');
-        const raw = corpusInput?.value || '';
-        return raw
-            .split(/\r?\n|,/)
-            .map(v => v.trim())
-            .filter(Boolean);
+    escapeHtml(value) {
+        const element = document.createElement('span');
+        element.textContent = String(value ?? '');
+        return element.innerHTML;
+    }
+
+    modelRequestSettings() {
+        const result = { provider: this.settings.llmProvider || 'ollama' };
+        if (this.settings.llmModel) result.model = this.settings.llmModel;
+        if (this.llmApiKey && ['openai', 'anthropic'].includes(result.provider)) result.api_key = this.llmApiKey;
+        return result;
     }
 
     async previewRAGCase() {
@@ -718,14 +823,13 @@ class NeuroSim {
         const startBtn = document.getElementById('ragStartBtn');
 
         const caseQuery = queryInput?.value?.trim();
-        if (!caseQuery || caseQuery.length < 8) {
-            this.showToast('warning', 'Prompt Too Short', 'Enter a detailed case prompt first.');
+        if (!caseQuery || caseQuery.length < 2) {
+            this.showToast('warning', 'Prompt Too Short', 'Enter a chief complaint first.');
             return;
         }
 
         const difficulty = Math.max(1, Math.min(10, parseInt(difficultyInput?.value || '6', 10)));
         const personaPreset = personaInput?.value || 'guarded';
-        const corpusFilePaths = this.getRAGCorpusPaths();
 
         if (previewBtn) previewBtn.disabled = true;
         if (startBtn) startBtn.disabled = true;
@@ -733,35 +837,33 @@ class NeuroSim {
         try {
             const corpusId = await this.ensureRAGCorpusUploaded();
             const payload = {
+                ...this.modelRequestSettings(),
                 case_query: caseQuery,
                 difficulty,
                 persona_preset: personaPreset,
             };
-            if (corpusFilePaths.length > 0) {
-                payload.corpus_file_paths = corpusFilePaths;
-            }
             if (corpusId) {
                 payload.corpus_id = corpusId;
             }
 
-            const response = await fetch('/api/cases/rag/preview', {
+            const response = await fetch('/api/cases/generate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
             });
             if (!response.ok) {
                 const err = await response.json().catch(() => ({}));
-                throw new Error(err.detail || 'Failed to preview dynamic case');
+                throw new Error(typeof err.detail === 'string' ? err.detail : 'Check your complaint, difficulty, and provider settings.');
             }
 
             const data = await response.json();
             this.ragPreviewCase = data;
             this.renderRAGPreview(data);
             if (startBtn) startBtn.disabled = false;
-            this.showToast('success', 'RAG Case Ready', 'Dynamic case preview generated.');
+            this.showToast('success', 'Case Ready', 'Dynamic case preview generated.');
         } catch (error) {
             console.error('Failed to preview RAG case:', error);
-            this.showToast('error', 'RAG Preview Failed', error.message || 'Could not generate case preview.');
+            this.showToast('error', 'Case Preview Failed', error.message || 'Could not generate case preview.');
         } finally {
             if (previewBtn) previewBtn.disabled = false;
         }
@@ -788,59 +890,28 @@ class NeuroSim {
         if (symptomsEl) {
             const symptoms = data.symptoms || [];
             symptomsEl.innerHTML = symptoms.slice(0, 6)
-                .map(s => `<li>${s.description || s.name}</li>`)
+                .map(s => `<li>${this.escapeHtml(s.description || s.name)}</li>`)
                 .join('');
         }
 
         if (sourcesEl) {
             const sources = data.retrieved_sources || [];
+            if (!sources.length) { sourcesEl.textContent = 'Generated from the chief complaint; no source material used.'; return; }
             sourcesEl.innerHTML = sources.slice(0, 6)
-                .map(s => `<li>${s.source_file} (p.${s.page})</li>`)
+                .map(s => `<li>${this.escapeHtml(s.source_file)} (p.${Number(s.page)})<p>${this.escapeHtml(s.excerpt || "")}</p></li>`)
                 .join('');
         }
     }
 
     async startRAGSessionFromPreview() {
-        const queryInput = document.getElementById('ragCaseQuery');
-        const personaInput = document.getElementById('ragPersonaPreset');
-        const difficultyInput = document.getElementById('ragDifficultyInput');
         const startBtn = document.getElementById('ragStartBtn');
-
-        const caseQuery = queryInput?.value?.trim();
-        if (!caseQuery) {
-            this.showToast('warning', 'Missing Prompt', 'Enter a RAG case prompt first.');
-            return;
-        }
-
-        const difficulty = Math.max(1, Math.min(10, parseInt(difficultyInput?.value || '6', 10)));
-        const personaPreset = personaInput?.value || 'guarded';
-        const corpusFilePaths = this.getRAGCorpusPaths();
-
+        if (!this.ragPreviewCase?.preview_id) return;
         if (startBtn) startBtn.disabled = true;
-
         try {
-            const corpusId = await this.ensureRAGCorpusUploaded();
-            const requestBody = {
-                case_query: caseQuery,
-                difficulty,
-                persona_preset: personaPreset,
-            };
-            if (corpusFilePaths.length > 0) {
-                requestBody.corpus_file_paths = corpusFilePaths;
-            }
-            if (corpusId) {
-                requestBody.corpus_id = corpusId;
-            }
-            if (this.settings.llmProvider && this.settings.llmProvider !== 'none') {
-                requestBody.provider = this.settings.llmProvider;
-            } else {
-                requestBody.provider = 'none';
-            }
-
-            const response = await fetch('/api/session/start_rag', {
+            const response = await fetch('/api/session/start_generated', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(requestBody),
+                body: JSON.stringify({ preview_id: this.ragPreviewCase.preview_id, ...this.modelRequestSettings() }),
             });
             if (!response.ok) {
                 const err = await response.json().catch(() => ({}));
@@ -850,13 +921,13 @@ class NeuroSim {
             const data = await response.json();
             this.initializeEncounterFromStart({
                 sessionData: data,
-                caseKey: this.ragPreviewCase?.case_id || `rag:${caseQuery.slice(0, 24)}`,
+                caseKey: this.ragPreviewCase.case_id,
                 hints: [],
             });
-            this.showToast('info', 'RAG Encounter Started', `Speaking with ${data.patient_name}`);
+            this.showToast('info', 'Encounter Started', `Speaking with ${data.patient_name}`);
         } catch (error) {
             console.error('Failed to start RAG session:', error);
-            this.showToast('error', 'RAG Start Failed', error.message || 'Could not start the dynamic case.');
+            this.showToast('error', 'Encounter Start Failed', error.message || 'Could not start the dynamic case.');
         } finally {
             if (startBtn) startBtn.disabled = false;
         }
@@ -873,10 +944,7 @@ class NeuroSim {
                 difficulty: this.settings.difficulty,
             };
 
-            // Attach provider override if user selected one (and not 'none')
-            if (this.settings.llmProvider && this.settings.llmProvider !== 'none') {
-                requestBody.provider = this.settings.llmProvider;
-            }
+            Object.assign(requestBody, this.modelRequestSettings());
 
             // Apply variance randomization
             if (this.settings.trustVariance > 0) {
@@ -1046,7 +1114,7 @@ class NeuroSim {
             const data = await response.json();
 
             this.hideTypingIndicator();
-            this.addMessage('patient', data.patient_response, data.emotional_event);
+            this.addMessage('patient', data.patient_response, data.emotional_event, data.rag_sources);
 
             // Notify of discovered study
             if (data.discovered_study) {
@@ -1135,7 +1203,7 @@ class NeuroSim {
         input?.focus();
     }
 
-    addMessage(role, content, emotionalEvent = null) {
+    addMessage(role, content, emotionalEvent = null, ragSources = null) {
         const container = document.getElementById('chatMessages');
         if (!container) return;
 
@@ -1153,12 +1221,62 @@ class NeuroSim {
         // Strip leading/trailing quotes if present
         const cleanContent = content.replace(/^["']|["']$/g, '');
 
+        // Build RAG sources badge + popover for patient messages (always shown)
+        let ragHtml = '';
+        if (role === 'patient') {
+            const sources = ragSources || [];
+            const chunksHtml = sources.length > 0
+                ? sources.map((s, i) => `
+                    <div class="rag-chunk">
+                        <div class="rag-chunk-header">
+                            <span class="rag-chunk-num">#${i + 1}</span>
+                            <span class="rag-chunk-source">${this.escapeHtml(s.source || 'Source')}</span>
+                            <span class="rag-chunk-score">${(s.relevance * 100).toFixed(0)}%</span>
+                        </div>
+                        <div class="rag-chunk-text">${this.escapeHtml(s.content)}</div>
+                    </div>
+                `).join('')
+                : '<div class="rag-no-sources">No relevant sources matched this turn.</div>';
+            const label2 = sources.length > 0
+                ? `📚 <span>${sources.length} source${sources.length > 1 ? 's' : ''}</span>`
+                : `📚 <span>no sources</span>`;
+            ragHtml = `
+                <div class="rag-sources-wrapper">
+                    <button class="rag-sources-btn${sources.length === 0 ? ' rag-sources-empty' : ''}" aria-label="View RAG sources">
+                        ${label2}
+                    </button>
+                    <div class="rag-popover">
+                        <div class="rag-popover-header">RAG Context Used</div>
+                        ${chunksHtml}
+                    </div>
+                </div>
+            `;
+        }
+
         messageDiv.innerHTML = `
             <div class="message-label">${label}</div>
             <div class="message-bubble">
-                <div class="message-content">${cleanContent}</div>
+                <div class="message-content">${this.escapeHtml(cleanContent)}</div>
+                ${ragHtml}
             </div>
         `;
+
+        // Toggle popover on button click (always active for patient messages)
+        if (role === 'patient') {
+            const btn = messageDiv.querySelector('.rag-sources-btn');
+            const popover = messageDiv.querySelector('.rag-popover');
+            if (btn && popover) {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    popover.classList.toggle('open');
+                    btn.classList.toggle('active');
+                });
+                document.addEventListener('click', () => {
+                    popover.classList.remove('open');
+                    btn.classList.remove('active');
+                }, { once: true });
+            }
+        }
 
         container.appendChild(messageDiv);
         container.scrollTop = container.scrollHeight;
@@ -1428,7 +1546,7 @@ class NeuroSim {
         if (missedList) {
             const missedCard = document.querySelector('.feedback-card.missed');
             if (this.settings.showMissed && missed.length > 0) {
-                missedList.innerHTML = missed.map(s => `<li>${s}</li>`).join('');
+                missedList.innerHTML = missed.map(s => `<li>${this.escapeHtml(s)}</li>`).join('');
                 if (missedCard) missedCard.style.display = 'block';
             } else if (missedCard) {
                 missedCard.style.display = 'none';
@@ -1451,7 +1569,7 @@ class NeuroSim {
             return `
                 <div class="state-event">
                     <span class="state-event-turn">Turn ${log.turn}</span>
-                    <span class="state-event-content">${log.question}...</span>
+                    <span class="state-event-content">${this.escapeHtml(log.question)}...</span>
                     <span class="state-event-delta ${deltaClass}">${deltaText}</span>
                 </div>
             `;
@@ -1470,6 +1588,9 @@ class NeuroSim {
     }
 
     resetToHome() {
+        if (this.sessionId) {
+            fetch(`/api/session/${this.sessionId}`, { method: 'DELETE' }).catch(() => {});
+        }
         this.sessionId = null;
         this.currentCase = null;
         this.turnCount = 0;
@@ -1516,8 +1637,17 @@ class NeuroSim {
     }
 
     async showTranscript() {
+        if (!this.sessionId) {
+            this.showToast('warning', 'No Session', 'Please start a case to view the transcript.');
+            return;
+        }
         try {
             const response = await fetch(`/api/session/${this.sessionId}/transcript`);
+            if (!response.ok) {
+                let errData;
+                try { errData = await response.json(); } catch (e) { }
+                throw new Error((errData && errData.detail) || `HTTP error ${response.status}`);
+            }
             const data = await response.json();
 
             const transcriptHtml = data.transcript.map(t =>
