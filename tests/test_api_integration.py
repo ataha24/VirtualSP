@@ -11,6 +11,12 @@ def test_root():
     # content-type might vary depending on OS implementation of mimetypes, but usually text/html
     assert "text/html" in response.headers["content-type"]
 
+def test_how_it_works_page():
+    """The walkthrough page is served at a clean URL"""
+    response = client.get("/how-it-works")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+
 def test_list_cases():
     """Verify that cases can be listed"""
     response = client.get("/api/cases")

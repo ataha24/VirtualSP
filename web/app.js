@@ -1,6 +1,6 @@
 /**
  * VirtualSP - Clinical Training Platform
- * Neurology-focused standardized patient simulation
+ * Standardized patient simulation
  */
 
 /**

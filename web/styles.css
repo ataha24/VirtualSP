@@ -205,8 +205,19 @@ ol {
     transition: color var(--transition-fast), border-color var(--transition-fast);
 }
 
-.nav-tab:hover {
+.nav-tab:hover,
+.nav-link:hover {
     color: var(--ink);
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--ink-3);
+    text-decoration: none;
+    padding-top: 2px;
 }
 
 .nav-tab.active {
@@ -263,6 +274,35 @@ ol {
     to { opacity: 1; }
 }
 
+.site-footer {
+    width: 100%;
+    max-width: var(--page-width);
+    margin: 0 auto;
+    padding: var(--space-5);
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+    font-size: var(--text-xs);
+    color: var(--ink-3);
+    border-top: 1px solid var(--rule);
+}
+
+.site-footer a {
+    color: var(--ink-2);
+    text-decoration: none;
+    border-bottom: 1px solid var(--rule-strong);
+}
+
+.site-footer a:hover {
+    color: var(--ink);
+}
+
+/* Keep the interview free of everything but the interview */
+.app-container:has(#encounterScreen:not(.hidden)) .site-footer {
+    display: none;
+}
+
 /* ================================
    BUTTONS & FORM CONTROLS
    ================================ */
@@ -279,6 +319,7 @@ ol {
     border: 1px solid transparent;
     transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
     white-space: nowrap;
+    text-decoration: none;
 }
 
 .btn:disabled {
