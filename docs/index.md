@@ -2,7 +2,7 @@
 
 > **When Patients Remember**: Enforcing Interpersonal Consequences in LLM-Based Clinical Simulations
 
-Welcome to the documentation for **VirtualSP**. This project implements a neurology-focused standardized patient (SP) simulation that moves beyond simple prompt engineering by introducing **explicit state control**.
+Welcome to the documentation for **VirtualSP**. This project implements a standardized patient (SP) simulation that moves beyond simple prompt engineering by introducing **explicit state control**.
 
 ## Key Concepts
 

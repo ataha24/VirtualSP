@@ -1,74 +1,100 @@
-# VirtualSP: Stateful Consequence Modeling
-![Run Tests](https://github.com/ataha24/VirtualSP/actions/workflows/test.yml/badge.svg)
+<div align="center">
 
-> When Patients Remember: Enforcing Interpersonal Consequences in LLM-Based Clinical Simulations
+# VirtualSP
 
-A neurology standardized patient simulator for practicing history taking. The patient remembers how
-you treat them: build trust and they tell you more; rush or dismiss them and they hold back.
+**Standardized patients that remember how you treat them.**
 
-**Try it: https://virtualsp.fly.dev** (bring a free model key; see [Getting a key](#getting-a-model-key)).
+Build trust and the patient tells you more. Rush, lead, or dismiss them and they hold back.
 
-## Key Idea
+[![Run Tests](https://github.com/ataha24/VirtualSP/actions/workflows/test.yml/badge.svg)](https://github.com/ataha24/VirtualSP/actions/workflows/test.yml)
+[![Deploy](https://github.com/ataha24/VirtualSP/actions/workflows/deploy.yml/badge.svg)](https://github.com/ataha24/VirtualSP/actions/workflows/deploy.yml)
 
-The language model does not decide what the patient reveals. An explicit state machine does.
+[**Open the clinic**](https://virtualsp.fly.dev) · [**How it works**](https://virtualsp.fly.dev/how-it-works) · [Get a free model key](docs/api-keys.md)
 
-- What the patient **knows**: the clinical ground truth in the case file
-- What the patient is **willing to disclose**: gated by trust and by whether you asked
-- How that changes with **clinician behavior**: deterministic trust and frustration updates
+<img src="docs/images/encounter.jpg" alt="An encounter in VirtualSP: the patient's chart on the left, the interview transcript on the right" width="860">
 
-The state machine decides *what* can be said; the model only decides *how* to say it.
+</div>
 
-## Using the Site
+---
 
-1. Open **Settings → Model provider**, pick a provider, and paste your key. It stays in your
-   browser tab and is never stored on the server.
-2. Choose a patient from the clinic list and read their chart.
-3. Take the history by typing, or click the microphone to dictate. End the encounter to see what you
-   uncovered, what you missed, and how the patient's trust changed.
+> *When Patients Remember: Enforcing Interpersonal Consequences in LLM-Based Clinical Simulations*
 
-Dictation uses the browser's built-in speech recognition (Chrome, Edge, Safari). The mic button is
-hidden in browsers that don't support it.
+A language model plays the patient, but **it does not decide what the patient reveals**. An explicit
+state machine does. Every question you ask is classified, moves the patient's trust and frustration
+by fixed rules, and only then decides which symptoms can come out. The model supplies the voice.
 
-## How a Turn Works
+The first case library is twelve neurology presentations; the engine itself is specialty-agnostic.
 
-```
-┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│   Trainee UI    │────▶│ Utterance        │────▶│ State Machine   │
-│   (transcript)  │     │ Classifier       │     │ (deterministic) │
-└─────────────────┘     └──────────────────┘     └────────┬────────┘
-                                                          │
-                        ┌──────────────────┐              │
-                        │ Response         │◀─────────────┘
-                        │ Generator        │
-                        └────────┬─────────┘
-                                 │
-                        ┌────────▼─────────┐
-                        │ Leak guardrail   │
-                        └──────────────────┘
+## How a turn works
+
+```mermaid
+flowchart LR
+    Q(["You ask"]) --> C["<b>Classify</b><br/>question type, empathy,<br/>which hidden symptom it's about"]
+    C --> T["<b>Update trust</b><br/>fixed deltas per label"]
+    T --> G["<b>Gate disclosure</b><br/>each symptom has a<br/>trust threshold"]
+    G --> W["<b>Write the reply</b><br/>in character, told what<br/>it may and may not say"]
+    W --> L["<b>Leak check</b><br/>regenerate once,<br/>then fall back"]
+    L --> A(["Patient answers"])
+    classDef llm fill:#f6ecd9,stroke:#8a5a0b,color:#1b1e22
+    classDef code fill:#e6edf4,stroke:#1f4e79,color:#1b1e22
+    class C,W llm
+    class T,G,L code
 ```
 
-1. **Classify.** The utterance is classified for question type, empathy, appropriateness, jargon,
-   and topic sensitivity, and for which not-yet-disclosed symptoms it asks about, however it is
-   worded ("any changes in your hearing?" reaches a symptom described as "sounds are really loud").
-2. **Update state.** Those labels produce deterministic trust and frustration changes, which set the
-   disclosure level and decide which symptoms are released this turn.
-3. **Generate.** The patient model gets a character sheet built from the case (persona, setting,
-   temperament, exam findings), conversational rules (answer what was asked, don't re-list
-   symptoms, small talk gets small talk), what it has already said, what it may now share, and what
-   it is still holding back. The whole conversation is sent as chat turns.
-4. **Check.** A guardrail rejects replies that leak undisclosed symptoms or contradict the case
-   timeline, regenerates once, and otherwise falls back to a safe line.
+<sub>Amber steps use a language model; blue steps are deterministic code.</sub>
+
+The same moment, asked five ways (real engine output, from
+[the walkthrough](https://virtualsp.fly.dev/how-it-works)):
+
+| You ask | Trust | Disclosure | Hidden symptom |
+|---------|:-----:|:----------:|:--------------:|
+| "Have you noticed any changes in your hearing?" | 73 → 78 | full | unlocked |
+| "Is anything else going on?" | 73 → 78 | full | stays locked |
+| "Your hearing's fine though, right?" | 73 → 63 | partial | unlocked |
+| "Any hyperacusis or phonophobia?" | 73 → 68 | partial | unlocked |
+| "Okay, quickly, anything with your ears or not?" | 73 → 58 | partial | unlocked |
+
+## See it
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/clinic.jpg" alt="The clinic list of patients"><br/><sub><b>The clinic.</b> Pick a patient and read their chart.</sub></td>
+<td width="50%"><img src="docs/images/how-it-works.jpg" alt="The interactive walkthrough showing the state machine at work"><br/><sub><b>Under the hood.</b> Step through a real encounter, decision by decision.</sub></td>
+</tr>
+</table>
+
+## Try it
+
+1. Open **[virtualsp.fly.dev](https://virtualsp.fly.dev)**.
+2. In **Settings → Model provider**, paste a free key. Gemini needs no credit card
+   ([guide](docs/api-keys.md)). The key stays in your browser tab and is never stored on the server.
+3. Pick a patient, read the chart, and take the history: type, or click the mic to dictate.
+4. End the encounter to see what you uncovered, what you missed, and how trust moved.
+
+## What makes the patient feel real
+
+- **A character, not a symptom list.** The prompt is built from the case: persona, setting,
+  temperament, touchy subjects, and exam findings to act out when you examine them.
+- **Conversational rules.** Answer what was asked and stop; don't re-list symptoms; small talk gets
+  small talk; ask questions back ("Is this a stroke?").
+- **It knows what it's hiding.** Withheld symptoms are named to the model so it hedges ("I don't
+  know... maybe?") instead of flatly denying them, and the leak check catches slips.
+- **Questions in your own words.** The classifier recognises which hidden symptom a question is
+  about however it's phrased, so "any changes in your hearing?" reaches "sounds are really loud".
+- **The whole conversation as chat turns.** The model sees what it already said, so it doesn't repeat
+  itself.
 
 | Trust | Behavior |
 |-------|----------|
 | > 0.7 | Full disclosure, clear timelines |
-| 0.4 - 0.7 | Answers what's asked, vague on specifics and timing |
-| 0.2 - 0.4 | Minimal responses |
+| 0.4 – 0.7 | Answers what's asked, vague on specifics and timing |
+| 0.2 – 0.4 | Minimal responses |
 | < 0.2 | Refusal, topic changes, may leave |
 
 ## Cases
 
-Twelve cases. In the app, trainees see only the presentation, not the diagnosis.
+<details>
+<summary><b>Twelve cases</b> (diagnoses are spoilers; trainees only see the presentation)</summary>
 
 | Presentation | Diagnosis |
 |--------------|-----------|
@@ -85,14 +111,15 @@ Twelve cases. In the app, trainees see only the presentation, not the diagnosis.
 | Loss of Consciousness | New-onset seizure |
 | Progressive Gait Disorder | Friedreich's ataxia |
 
+</details>
+
 Cases are JSON files in `data/cases/`. Running locally, the RAG Case Lab can also generate cases at
 runtime from a knowledge corpus.
 
-## Getting a Model Key
+## Model providers
 
-VirtualSP is **bring-your-own-key**. Each user's key is sent with their own requests only, so the
-hosted site costs almost nothing to run and nobody spends anyone else's credits. Step-by-step
-instructions are in the **[API key guide](docs/api-keys.md)**.
+VirtualSP is **bring-your-own-key**: each user's key travels only with their own requests, so the
+hosted site costs almost nothing to run and nobody spends anyone else's credits.
 
 | Provider | Free tier | Default model |
 |----------|-----------|---------------|
@@ -104,35 +131,22 @@ instructions are in the **[API key guide](docs/api-keys.md)**.
 | Anthropic | No | `claude-sonnet-5-5` |
 | Ollama | Local only, no key | `llama3.2` |
 
-Any model can be overridden in Settings. Gemini, Groq, OpenRouter, and Cerebras are reached through
-their OpenAI-compatible endpoints; the server only accepts those known base URLs. With no model
-available, a rule-based heuristic patient answers instead.
+Any model can be overridden in Settings. The server only calls the providers' known endpoints. With
+no model available, a rule-based heuristic patient answers instead.
 
-## Running Locally
+## Run it locally
 
-**Prerequisites**: Python 3.11+.
-
-```bash
-./run.sh          # creates a venv, installs requirements-local.txt, serves http://localhost:8000
-```
-
-`requirements-local.txt` is the full stack, including RAG; `requirements.txt` is the lean runtime
-set the deployment uses. For Windows, troubleshooting, or manual setup, see the
-**[Setup Guide](docs/setup.md)**.
-
-To run without any hosted provider, point the server at a local
-[llama.cpp](https://github.com/ggerganov/llama.cpp) server:
+Requires Python 3.11+.
 
 ```bash
-llama-server -m /path/to/model.gguf --host 127.0.0.1 --port 8080
-
-# .env
-DEFAULT_LLM_PROVIDER=llama_cpp
-LLAMA_CPP_BASE_URL=http://127.0.0.1:8080/v1
-LLAMA_CPP_MODEL=tinyllama
+./run.sh    # creates a venv, installs requirements-local.txt, serves http://localhost:8000
 ```
 
-### Configuration
+`requirements-local.txt` is the full stack including RAG; `requirements.txt` is the lean runtime the
+deployment uses. For Windows or manual setup, see the [setup guide](docs/setup.md).
+
+<details>
+<summary><b>Configuration</b></summary>
 
 Copy `.env.example` to `.env`. The settings that matter most:
 
@@ -144,7 +158,24 @@ Copy `.env.example` to `.env`. The settings that matter most:
 | `RAG_ENABLED` | `true` locally, `false` on the deployment |
 | `RAG_TOP_K`, `RAG_MIN_SCORE`, `RAG_DEBUG_SOURCES` | Retrieval tuning and debug output |
 
-### RAG Knowledge Index
+</details>
+
+<details>
+<summary><b>Fully local model (llama.cpp)</b></summary>
+
+```bash
+llama-server -m /path/to/model.gguf --host 127.0.0.1 --port 8080
+
+# .env
+DEFAULT_LLM_PROVIDER=llama_cpp
+LLAMA_CPP_BASE_URL=http://127.0.0.1:8080/v1
+LLAMA_CPP_MODEL=tinyllama
+```
+
+</details>
+
+<details>
+<summary><b>RAG knowledge index</b></summary>
 
 Build the index from PDFs in `data/knowledge/raw`, then try a dynamic case:
 
@@ -155,42 +186,17 @@ python scripts/build_knowledge_index.py
 
 The RAG layer also accepts user-uploaded corpora through the API (TTL-based, with size limits).
 
+</details>
+
 ## Deployment
 
-The site runs on [Fly.io](https://fly.io) at **https://virtualsp.fly.dev**. Every push to `master`
-runs the tests and, if they pass, deploys automatically (`.github/workflows/deploy.yml`). See
-**[docs/deployment.md](docs/deployment.md)** for the setup, secrets, and how to deploy by hand.
+The site runs on [Fly.io](https://fly.io). Every push to `master` runs the tests and, if they pass,
+deploys automatically. Encounter state never lives on the server: it travels in an HMAC-signed token
+held by the browser, so a trainee can't edit their own trust score and any machine can serve any
+turn. See [docs/deployment.md](docs/deployment.md).
 
-Encounter state is not kept on the server. It travels in an HMAC-signed token held by the browser
-(`src/api/session_token.py`), so a trainee cannot edit their own trust score and any machine can
-serve any turn. RAG cases and corpus upload are local-only; everything else works the same in both
-environments.
-
-## Project Structure
-
-```
-VirtualSP/
-├── src/
-│   ├── models/         # PatientState, Case definitions
-│   ├── engine/         # DialogueEngine, ResponseGenerator (patient prompt)
-│   ├── classifiers/    # UtteranceClassifier
-│   ├── rag/            # KnowledgeRetriever, CaseBuilder
-│   ├── evaluation/     # Metrics, baselines
-│   └── api/            # FastAPI endpoints, session tokens
-├── web/                # Trainee interface (HTML/CSS/JS)
-├── data/
-│   ├── cases/          # JSON case files (12 predefined)
-│   ├── knowledge/      # RAG corpus and vector index
-│   └── rag_db/         # TF-IDF fallback store
-├── scripts/            # Index building, RAG demo
-├── tests/              # Unit and integration tests
-├── docs/               # Setup, deployment, API key guide, API reference
-├── app.py              # Production entrypoint (re-exports the FastAPI app)
-├── Dockerfile          # Production image
-└── fly.toml            # Fly.io config
-```
-
-## API
+<details>
+<summary><b>API</b></summary>
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
@@ -203,36 +209,58 @@ VirtualSP/
 | `/api/cases/rag/preview` | POST | Build a dynamic case from a RAG query |
 | `/api/cases/rag/upload_corpus` | POST | Upload corpus files for RAG |
 | `/api/session/start_rag` | POST | Start an encounter from a dynamic case |
-| `/api/transcribe` | POST | Server-side Whisper transcription (needs a server OpenAI key; the web UI dictates in the browser instead) |
+| `/api/transcribe` | POST | Server-side Whisper (needs a server OpenAI key; the web UI dictates in the browser instead) |
 | `/api/admin/rag/status` | GET | RAG health check |
 
 Sessions are stateless: `/api/session/start` returns a signed `session` token, each call sends it
 back, and `/api/session/turn` returns a refreshed one. If the model provider fails, the turn returns
 502 without a new token, so the encounter is unchanged and the client can resend. Credentials travel
-in the `X-LLM-Provider`, `X-LLM-Api-Key`, `X-LLM-Model`, and `X-LLM-Base-Url` headers.
+in the `X-LLM-Provider`, `X-LLM-Api-Key`, `X-LLM-Model`, and `X-LLM-Base-Url` headers. Interactive
+docs are at `http://localhost:8000/docs`.
 
-Interactive API docs are at `http://localhost:8000/docs` when running locally.
+</details>
+
+<details>
+<summary><b>Project structure</b></summary>
+
+```
+VirtualSP/
+├── src/
+│   ├── models/         # PatientState, Case definitions
+│   ├── engine/         # DialogueEngine, ResponseGenerator (patient prompt)
+│   ├── classifiers/    # UtteranceClassifier
+│   ├── rag/            # KnowledgeRetriever, CaseBuilder
+│   ├── evaluation/     # Metrics, baselines
+│   └── api/            # FastAPI endpoints, session tokens
+├── web/                # Clinic UI and the How it works page
+├── data/cases/         # JSON case files
+├── scripts/            # Index building, walkthrough data, RAG demo
+├── tests/              # Unit and integration tests
+├── docs/               # Setup, deployment, API key guide, API reference
+├── Dockerfile, fly.toml
+└── app.py              # Production entrypoint
+```
+
+</details>
 
 ## Testing
 
 ```bash
 pytest tests/ -v                  # everything
-pytest tests/test_state.py -v     # one file
 pytest tests/ -k "disclosure"     # by keyword
 ```
 
-Coverage includes state dynamics, disclosure gating, engine guardrails, RAG retrieval and dynamic
-case generation, session tokens, API integration, and transcript export. CI runs the suite on every
-push and pull request.
+Covers state dynamics, disclosure gating, guardrails, RAG retrieval and dynamic cases, session
+tokens, API integration, and transcript export. CI runs on every push and pull request.
 
 ## Evaluation
 
-Compared against two baselines:
-- **Static LLM SP**: no state tracking
-- **Prompt-engineered SP**: behavior described in the prompt, no explicit state
+Compared against a **static LLM SP** (no state tracking) and a **prompt-engineered SP** (behavior
+described in the prompt, no explicit state), on diagnostic accuracy and time to localization,
+information yield per question, trust trajectory, and novice-versus-expert variance.
 
-Metrics tracked:
-- Diagnostic accuracy and time to localization
-- Information yield per question
-- Trust trajectory over the conversation
-- Variance between novice and expert trainees
+---
+
+<div align="center">
+<sub>Supported by the <a href="https://acceleratelearning.stanford.edu/">Stanford Accelerator for Learning</a>.</sub>
+</div>
