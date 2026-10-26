@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VirtualSP</title>
-    <meta name="description" content="Standardized patient practice for neurology history taking">
+    <meta name="description" content="Standardized patient practice for clinical history taking">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,6 +31,7 @@
                 <nav class="nav-tabs" id="navTabs">
                     <button class="nav-tab active" data-screen="caseSelectionScreen">Cases</button>
                     <button class="nav-tab" data-screen="settingsScreen">Settings</button>
+                    <a class="nav-link" href="/how-it-works">How it works</a>
                 </nav>
                 <div class="header-actions">
                     <div class="session-info" id="sessionInfo"></div>
@@ -49,7 +50,7 @@
             <!-- ================================ -->
             <div class="screen" id="caseSelectionScreen">
                 <section class="intro">
-                    <p class="eyebrow">Neurology · Standardized patient practice</p>
+                    <p class="eyebrow">Standardized patient practice</p>
                     <h2 class="intro-title">Today&rsquo;s clinic</h2>
                     <p class="intro-text">Each patient remembers how you treat them. Build trust and they tell you
                         more; rush or dismiss them and they hold back. Choose a patient to read their chart, then take
@@ -419,7 +420,7 @@
                             <ul class="instruction-list" id="briefingInstructions">
                                 <li>Take a focused history</li>
                                 <li>Establish rapport with the patient</li>
-                                <li>Identify key neurological symptoms</li>
+                                <li>Identify the key symptoms</li>
                             </ul>
                         </div>
                     </div>
@@ -656,6 +657,11 @@
                 </div>
             </div>
         </main>
+
+        <footer class="site-footer">
+            <span>VirtualSP</span>
+            <span>Supported by the <a href="https://acceleratelearning.stanford.edu/" target="_blank" rel="noopener">Stanford Accelerator for Learning</a></span>
+        </footer>
 
         <!-- Debug Toggle -->
         <button class="debug-toggle" id="debugToggle" title="Toggle Debug Panel" aria-label="Toggle debug panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>

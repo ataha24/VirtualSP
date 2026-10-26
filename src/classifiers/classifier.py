@@ -55,6 +55,8 @@ class UtteranceClassification:
 
     # Gated symptoms this utterance specifically asks about, in any wording
     asked_about_symptoms: List[str] = field(default_factory=list)
+    # True when an LLM produced this classification (and so asked_about_symptoms)
+    from_llm: bool = False
     
     # Confidence in classification
     confidence: float = 0.8
@@ -312,6 +314,7 @@ Respond in JSON format:
                 confidence=0.85,
                 reasoning=result.get("reasoning", ""),
                 asked_about_symptoms=[s for s in result.get("asks_about") or [] if s in symptom_topics],
+                from_llm=True,
             )
         except Exception as e:
             print(f"Classification error: {e}")

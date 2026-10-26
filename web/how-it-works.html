@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How it works · VirtualSP</title>
+    <meta name="description" content="Step through a real VirtualSP encounter and see what the state machine decides at every turn.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        .hiw { max-width: var(--page-width); margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-8); }
+        .hiw-nav { display: flex; gap: var(--space-5); height: 100%; }
+        .hiw-nav a { display: flex; align-items: center; height: 100%; font-size: var(--text-sm); font-weight: 500;
+            color: var(--ink-3); text-decoration: none; border-bottom: 2px solid transparent; padding-top: 2px; }
+        .hiw-nav a:hover { color: var(--ink); }
+        .hiw-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+        .logo a { color: inherit; text-decoration: none; }
+
+        .hero { max-width: 720px; margin-bottom: var(--space-6); }
+        .hero h1 { font-family: var(--font-serif); font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 500;
+            letter-spacing: -0.02em; line-height: 1.15; margin: var(--space-2) 0 var(--space-4); }
+        .hero p { font-size: var(--text-lg); color: var(--ink-2); line-height: 1.6; }
+
+        .section-title { font-family: var(--font-serif); font-size: var(--text-xl); font-weight: 500; margin-bottom: var(--space-1); }
+        .section-lede { color: var(--ink-2); margin-bottom: var(--space-4); max-width: 680px; }
+        section + section { margin-top: var(--space-8); }
+
+        /* Pipeline */
+        .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--rule);
+            border-radius: var(--radius-md); background: var(--surface); margin-bottom: var(--space-5); overflow: hidden; }
+        .stage { position: relative; padding: var(--space-3) var(--space-4); border-left: 1px solid var(--rule); transition: background 200ms; }
+        .stage:first-child { border-left: none; }
+        .stage-num { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-3); }
+        .stage-name { font-weight: 600; font-size: var(--text-sm); }
+        .stage-who { font-size: var(--text-xs); color: var(--ink-3); }
+        .stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent);
+            transform: scaleX(0); transform-origin: left; transition: transform 260ms ease; }
+        .stage.lit { background: var(--accent-soft); }
+        .stage.lit::after { transform: scaleX(1); }
+        .stage.model .stage-who { color: var(--caution); }
+
+        /* Walkthrough layout */
+        .walk { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-5); align-items: start; }
+        .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-md); }
+
+        .controls { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--rule); }
+        .controls .turn-count { margin: 0 auto; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-2); }
+        .spark { display: block; width: 100%; height: 84px; padding: 0 var(--space-4); }
+        .spark-wrap { border-bottom: 1px solid var(--rule); padding: var(--space-2) 0; }
+        .spark-label { display: flex; justify-content: space-between; gap: var(--space-3); padding: 0 var(--space-4); }
+        .spark-label #sparkNow { text-align: right; text-transform: none; letter-spacing: 0; font-weight: 400; }
+        .spark circle { cursor: pointer; }
+
+        .transcript { padding: var(--space-2) var(--space-5); max-height: 640px; overflow-y: auto; }
+        .t-line { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3) 0;
+            border-bottom: 1px solid var(--rule); transition: opacity 200ms; cursor: pointer; }
+        .t-line:last-child { border-bottom: none; }
+        .t-line .who { font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); padding-top: 0.2em; }
+        .t-line.you .who { color: var(--accent); }
+        .t-line.you .said { color: var(--ink-2); }
+        .t-line.pt .said { font-family: var(--font-serif); }
+        .t-line.future { opacity: 0.22; }
+        .t-line.current { opacity: 1; }
+        .t-line.past { opacity: 0.7; }
+        .t-line.current.you { box-shadow: inset 3px 0 0 var(--accent); padding-left: var(--space-3); margin-left: calc(-1 * var(--space-3)); }
+
+        /* Under the hood */
+        .hood { padding: var(--space-2) var(--space-5) var(--space-4); }
+        .hood-block { padding: var(--space-4) 0; border-bottom: 1px solid var(--rule); }
+        .hood-block:last-child { border-bottom: none; }
+        .hood-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+        .hood-head h3 { font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+        .hood-head .by { font-size: var(--text-xs); color: var(--ink-3); }
+        .by.model { color: var(--caution); }
+
+        .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+        .chip { display: inline-flex; gap: 6px; align-items: baseline; padding: 3px 8px; font-size: var(--text-sm);
+            border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); background: var(--bg); }
+        .chip b { font-weight: 400; font-size: var(--text-xs); color: var(--ink-3); }
+        .chip.plus { border-color: var(--good); background: var(--good-soft); }
+        .chip.minus { border-color: var(--bad); background: var(--bad-soft); }
+        .chip.topic { border-color: var(--accent); background: var(--accent-soft); }
+
+        .meter { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 7.5rem; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
+        .meter .name { font-size: var(--text-sm); color: var(--ink-2); }
+        .bar { position: relative; height: 8px; background: var(--surface-2); border-radius: var(--radius-full); overflow: hidden; }
+        .bar .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: var(--radius-full); transition: width 600ms cubic-bezier(.2,.7,.2,1); }
+        .bar .ghost { position: absolute; inset: 0 auto 0 0; background: var(--rule-strong); border-radius: var(--radius-full); }
+        .bar.fr .fill { background: var(--caution); }
+        .meter .val { font-family: var(--font-mono); font-size: var(--text-sm); text-align: right; }
+        .delta { font-size: var(--text-xs); margin-left: 4px; }
+        .delta.up { color: var(--good); }
+        .delta.down { color: var(--bad); }
+
+        .levels { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: var(--space-3); border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); overflow: hidden; }
+        .levels span { text-align: center; font-size: var(--text-xs); padding: 4px 0; color: var(--ink-3); border-left: 1px solid var(--rule-strong); transition: background 300ms, color 300ms; }
+        .levels span:first-child { border-left: none; }
+        .levels span.on { background: var(--ink); color: var(--surface); }
+
+        .gates { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+        .gates td { padding: 7px 0; border-bottom: 1px dotted var(--rule-strong); vertical-align: top; }
+        .gates tr:last-child td { border-bottom: none; }
+        .gates .says { font-family: var(--font-serif); padding-right: var(--space-3); }
+        .gates .rule { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-3); white-space: nowrap; padding-right: var(--space-3); }
+        .gates .status { text-align: right; white-space: nowrap; }
+        .tag { display: inline-block; font-size: var(--text-xs); font-weight: 600; padding: 2px 7px; border-radius: var(--radius-sm); }
+        .tag.locked { color: var(--ink-3); background: var(--surface-2); }
+        .tag.waiting { color: var(--caution); background: var(--caution-soft); }
+        .tag.shared { color: var(--ink-2); background: var(--surface-2); }
+        .tag.new { color: var(--surface); background: var(--good); animation: unlock 700ms ease; }
+        @keyframes unlock { 0% { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+        tr.just-unlocked td { background: var(--good-soft); }
+
+        .prompt { font-family: var(--font-mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; color: var(--ink-2);
+            background: var(--bg); border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: var(--space-3); max-height: 300px; overflow-y: auto; }
+        .prompt mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; padding: 0 2px; }
+        details.sheet { margin-top: var(--space-2); }
+        details.sheet summary { cursor: pointer; font-size: var(--text-sm); color: var(--accent); }
+        details.sheet .prompt { margin-top: var(--space-2); max-height: 360px; }
+
+        .check { display: flex; gap: var(--space-2); align-items: baseline; font-size: var(--text-sm); color: var(--ink-2); }
+        .check .ok { color: var(--good); font-weight: 600; }
+
+        /* Sandbox */
+        .sandbox { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+        .options { border-right: 1px solid var(--rule); }
+        .opt { display: block; width: 100%; text-align: left; padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--rule); transition: background var(--transition-fast); }
+        .opt:last-child { border-bottom: none; }
+        .opt:hover { background: var(--surface-2); }
+        .opt[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+        .opt .kind { font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+        .opt .q { font-family: var(--font-serif); font-size: var(--text-lg); }
+        .result { padding: var(--space-4) var(--space-5); }
+        .lesson { font-size: var(--text-lg); line-height: 1.5; margin-bottom: var(--space-4); }
+        .result .gate-line { margin: var(--space-3) 0; font-size: var(--text-sm); }
+        .notes { list-style: none; margin-top: var(--space-2); }
+        .notes li { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); padding: 6px 0 6px var(--space-3); border-left: 2px solid var(--rule-strong); margin-bottom: 4px; }
+
+        /* Decides */
+        .decides { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); }
+        .decides h3 { font-size: var(--text-sm); margin-bottom: var(--space-2); padding-top: var(--space-3); border-top: 2px solid var(--ink); }
+        .decides .model-side h3 { border-top-color: var(--caution); }
+        .decides li { padding: 6px 0; color: var(--ink-2); border-bottom: 1px dotted var(--rule-strong); }
+
+        .fine { margin-top: var(--space-6); font-size: var(--text-sm); color: var(--ink-3); max-width: 720px; }
+        .cta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-8);
+            padding: var(--space-5); background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-md); }
+        .cta p { font-family: var(--font-serif); font-size: var(--text-xl); }
+
+        @media (max-width: 900px) {
+            .walk, .sandbox, .decides { grid-template-columns: 1fr; }
+            .options { border-right: none; border-bottom: 1px solid var(--rule); }
+            .pipeline { grid-template-columns: repeat(5, minmax(120px, 1fr)); overflow-x: auto; }
+            .transcript { max-height: 380px; }
+        }
+        @media (max-width: 560px) {
+            .hiw { padding: var(--space-5) var(--space-4) var(--space-6); }
+            .meter { grid-template-columns: 5.5rem minmax(0, 1fr) 6.5rem; }
+            .gates .rule { display: none; }
+            .cta { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="header">
+        <div class="header-content">
+            <h1 class="logo"><a href="/">VirtualSP</a></h1>
+            <nav class="hiw-nav">
+                <a href="/">Clinic</a>
+                <a href="/how-it-works" aria-current="page">How it works</a>
+            </nav>
+            <div class="header-actions">
+                <button class="theme-toggle" id="themeToggle" title="Toggle theme" aria-label="Toggle theme">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="hiw">
+        <section class="hero">
+            <p class="eyebrow">Under the hood</p>
+            <h1>What happens when you talk to a patient</h1>
+            <p>A language model plays the patient, but it does not decide what the patient reveals. Every turn passes
+                through a deterministic state machine first. Step through a real encounter below and watch each
+                decision get made.</p>
+        </section>
+
+        <section aria-labelledby="walk-title">
+            <h2 class="section-title" id="walk-title">One encounter, turn by turn</h2>
+            <p class="section-lede">Jennifer Martinez, 42, walks into urgent care with half of her face drooping. Use
+                the arrows (or your keyboard) to move through the interview.</p>
+
+            <div class="pipeline" id="pipeline">
+                <div class="stage" data-stage="classify"><div class="stage-num">01</div><div class="stage-name">Classify</div><div class="stage-who">LLM, structured output</div></div>
+                <div class="stage" data-stage="trust"><div class="stage-num">02</div><div class="stage-name">Update trust</div><div class="stage-who">State machine</div></div>
+                <div class="stage" data-stage="gate"><div class="stage-num">03</div><div class="stage-name">Gate disclosure</div><div class="stage-who">State machine</div></div>
+                <div class="stage model" data-stage="write"><div class="stage-num">04</div><div class="stage-name">Write the reply</div><div class="stage-who">LLM, in character</div></div>
+                <div class="stage" data-stage="check"><div class="stage-num">05</div><div class="stage-name">Check for leaks</div><div class="stage-who">Guardrail</div></div>
+            </div>
+
+            <div class="walk">
+                <div class="panel">
+                    <div class="controls">
+                        <button class="btn btn-secondary" id="prevBtn" aria-label="Previous turn">&larr;</button>
+                        <span class="turn-count" id="turnCount">Turn 1 of 7</span>
+                        <button class="btn btn-secondary" id="playBtn">Play</button>
+                        <button class="btn btn-primary" id="nextBtn" aria-label="Next turn">&rarr;</button>
+                    </div>
+                    <div class="spark-wrap">
+                        <div class="spark-label"><span class="eyebrow">Trust</span><span class="eyebrow" id="sparkNow"></span></div>
+                        <svg class="spark" id="spark" viewBox="0 0 400 84" preserveAspectRatio="none" role="img" aria-label="Trust over the encounter"></svg>
+                    </div>
+                    <div class="transcript" id="transcript"></div>
+                </div>
+
+                <div class="panel hood" id="hood" aria-live="polite">
+                    <div class="hood-block" data-stage="classify">
+                        <div class="hood-head"><h3>1 · What the classifier heard</h3><span class="by">LLM returns labels, not prose</span></div>
+                        <div class="chips" id="chips"></div>
+                    </div>
+                    <div class="hood-block" data-stage="trust">
+                        <div class="hood-head"><h3>2 · How the patient&rsquo;s state moved</h3><span class="by">Fixed rules, no model</span></div>
+                        <div class="meter"><span class="name">Trust</span><div class="bar"><div class="ghost" id="trustGhost"></div><div class="fill" id="trustFill"></div></div><span class="val" id="trustVal"></span></div>
+                        <div class="meter"><span class="name">Frustration</span><div class="bar fr"><div class="ghost" id="frGhost"></div><div class="fill" id="frFill"></div></div><span class="val" id="frVal"></span></div>
+                        <div class="levels" id="levels"><span data-level="refusing">Refusing</span><span data-level="minimal">Minimal</span><span data-level="partial">Partial</span><span data-level="full">Full</span></div>
+                    </div>
+                    <div class="hood-block" data-stage="gate">
+                        <div class="hood-head"><h3>3 · What she&rsquo;s allowed to say</h3><span class="by">Each symptom has a gate</span></div>
+                        <table class="gates" id="gates"></table>
+                    </div>
+                    <div class="hood-block" data-stage="write">
+                        <div class="hood-head"><h3>4 · The note the model gets</h3><span class="by model">Rebuilt every turn</span></div>
+                        <div class="prompt" id="promptNow"></div>
+                        <details class="sheet"><summary>Show the full character sheet that comes before it</summary><div class="prompt" id="sheet"></div></details>
+                    </div>
+                    <div class="hood-block" data-stage="check">
+                        <div class="hood-head"><h3>5 · Leak check</h3><span class="by">Regenerate once, then fall back</span></div>
+                        <div class="check" id="check"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section aria-labelledby="sand-title">
+            <h2 class="section-title" id="sand-title">Same moment, five ways to ask</h2>
+            <p class="section-lede">Rewind to turn 4: trust is high and Jennifer has not mentioned that sounds seem too
+                loud. Pick a phrasing to see how the state machine responds. Numbers come from the engine, starting
+                from the same state each time.</p>
+            <div class="panel sandbox">
+                <div class="options" id="options"></div>
+                <div class="result" id="result" aria-live="polite"></div>
+            </div>
+        </section>
+
+        <section aria-labelledby="dec-title">
+            <h2 class="section-title" id="dec-title">Who decides what</h2>
+            <p class="section-lede">The split is the point: anything a training tool needs to be consistent about is
+                code. The model only supplies the voice.</p>
+            <div class="decides">
+                <div>
+                    <h3>The state machine decides</h3>
+                    <ul>
+                        <li>Which symptoms the patient has, and when each one started</li>
+                        <li>How much each kind of question moves trust and frustration</li>
+                        <li>Which symptoms can come out, and whether they need a direct question</li>
+                        <li>How forthcoming the patient is overall</li>
+                        <li>Whether a reply leaked something it shouldn&rsquo;t have</li>
+                    </ul>
+                </div>
+                <div class="model-side">
+                    <h3>The model decides</h3>
+                    <ul>
+                        <li>How a question is labeled (open, leading, empathic&hellip;)</li>
+                        <li>Which hidden symptom a question is about, however it&rsquo;s worded</li>
+                        <li>The patient&rsquo;s words, tone, and small talk</li>
+                        <li>Ordinary details the case doesn&rsquo;t cover, kept consistent</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <p class="fine">About this replay: the patient&rsquo;s lines come from a real run with Gemini Flash-Lite. The
+            classifier labels were re-created for the walkthrough, since they aren&rsquo;t stored. Every number, unlock,
+            and prompt line is produced by VirtualSP&rsquo;s own engine code
+            (<code>scripts/build_walkthrough_data.py</code>).</p>
+
+        <div class="cta">
+            <p>Now try to get the whole story yourself.</p>
+            <a class="btn btn-primary btn-large" href="/">Open the clinic</a>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <span>VirtualSP</span>
+        <span>Supported by the <a href="https://acceleratelearning.stanford.edu/" target="_blank" rel="noopener">Stanford Accelerator for Learning</a></span>
+    </footer>
+
+    <script>
+    (() => {
+        // Theme: match the clinic's saved choice
+        const root = document.documentElement;
+        let saved = null;
+        try { saved = localStorage.getItem('virtualsp-theme'); } catch (e) { /* storage blocked */ }
+        root.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+            try { localStorage.setItem('virtualsp-theme', root.dataset.theme); } catch (e) { /* storage blocked */ }
+            if (data) { drawSpark(); }
+        });
+
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const pct = (x) => `${Math.round(x * 100)}%`;
+        const human = (name) => name.replace(/_/g, ' ');
+        const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const LABELS = { open: 'Open', closed: 'Closed', leading: 'Leading', clarifying: 'Clarifying', interrupting: 'Interrupting',
+            empathic: 'Empathic', neutral: 'Neutral', dismissive: 'Dismissive',
+            excellent: 'Excellent', appropriate: 'Appropriate', premature: 'Premature', off_topic: 'Off topic' };
+
+        const SANDBOX = {
+            plain:      { kind: 'Direct',     lesson: 'A plain, specific question. Trust rises and the gate opens: she tells you sounds are too loud in her right ear.' },
+            vague:      { kind: 'Too vague',  lesson: 'Trust still rises, but nothing unlocks. This symptom only comes out when you ask about it specifically.' },
+            leading:    { kind: 'Leading',    lesson: 'The gate opens, but trust drops and she slips to partial disclosure: vaguer answers from here on, and she may push back.' },
+            jargon:     { kind: 'Jargon',     lesson: 'She answers, but jargon costs trust and she’s told to ask what you mean. She drops to partial disclosure.' },
+            dismissive: { kind: 'Dismissive', lesson: 'The biggest hit: trust falls and frustration climbs. Two more like this and she starts holding back entirely.' },
+        };
+
+        let data = null;
+        let turn = 0;          // index into data.turns
+        let timer = null;
+
+        fetch('/static/how-it-works-data.json').then(r => r.json()).then(d => {
+            data = d;
+            $('sheet').textContent = d.character_sheet;
+            renderTranscript();
+            renderOptions();
+            showSandbox('plain');
+            go(0);
+        });
+
+        // ---------- Walkthrough ----------
+        function renderTranscript() {
+            const lines = [`<div class="t-line pt past" data-turn="-1"><span class="who">Patient</span><span class="said">${esc(data.patient.chief_complaint)}</span></div>`];
+            data.turns.forEach((t, i) => {
+                lines.push(`<div class="t-line you" data-turn="${i}"><span class="who">You</span><span class="said">${esc(t.doctor)}</span></div>`);
+                lines.push(`<div class="t-line pt" data-turn="${i}"><span class="who">Patient</span><span class="said">${esc(t.patient)}</span></div>`);
+            });
+            $('transcript').innerHTML = lines.join('');
+            $('transcript').querySelectorAll('.t-line').forEach(el => el.addEventListener('click', () => {
+                const i = Number(el.dataset.turn);
+                if (i >= 0) go(i);
+            }));
+        }
+
+        function go(i, animate = true) {
+            turn = Math.max(0, Math.min(data.turns.length - 1, i));
+            const t = data.turns[turn];
+            $('turnCount').textContent = `Turn ${turn + 1} of ${data.turns.length}`;
+            $('prevBtn').disabled = turn === 0;
+            $('nextBtn').disabled = turn === data.turns.length - 1;
+
+            $('transcript').querySelectorAll('.t-line').forEach(el => {
+                const n = Number(el.dataset.turn);
+                el.classList.toggle('current', n === turn);
+                el.classList.toggle('past', n < turn);
+                el.classList.toggle('future', n > turn);
+            });
+            const cur = $('transcript').querySelector('.t-line.you.current');
+            if (cur) {
+                const box = $('transcript');
+                box.scrollTo({ top: cur.offsetTop - box.offsetTop - 12, behavior: reduceMotion ? 'auto' : 'smooth' });
+            }
+
+            renderChips(t);
+            renderMeters(t);
+            renderGates(t);
+            renderPrompt(t);
+            renderCheck(t);
+            drawSpark();
+            if (animate) runPipeline();
+        }
+
+        function runPipeline() {
+            const stages = [...document.querySelectorAll('.stage')];
+            stages.forEach(s => s.classList.remove('lit'));
+            if (reduceMotion) { stages.forEach(s => s.classList.add('lit')); return; }
+            stages.forEach((s, k) => setTimeout(() => s.classList.add('lit'), 90 + k * 160));
+        }
+
+        function chip(label, value, cls = '') {
+            return `<span class="chip ${cls}"><b>${label}</b>${esc(value)}</span>`;
+        }
+
+        function renderChips(t) {
+            const c = t.classification;
+            const td = c.trust_delta;
+            const parts = [
+                chip('question', LABELS[c.question_type] || c.question_type),
+                chip('empathy', LABELS[c.empathy_level] || c.empathy_level, c.empathy_level === 'empathic' ? 'plus' : c.empathy_level === 'dismissive' ? 'minus' : ''),
+                chip('relevance', LABELS[c.appropriateness] || c.appropriateness, c.appropriateness === 'excellent' ? 'plus' : ''),
+            ];
+            if (c.uses_jargon) parts.push(chip('jargon', 'yes', 'minus'));
+            parts.push(chip('asks about', c.asked_about_symptoms.length ? c.asked_about_symptoms.map(human).join(', ') : 'nothing hidden', c.asked_about_symptoms.length ? 'topic' : ''));
+            parts.push(chip('trust', `${td >= 0 ? '+' : ''}${td.toFixed(2)}`, td > 0 ? 'plus' : td < 0 ? 'minus' : ''));
+            $('chips').innerHTML = parts.join('');
+        }
+
+        function deltaHtml(before, after) {
+            const d = after - before;
+            if (Math.abs(d) < 0.005) return '';
+            return `<span class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${Math.round(d * 100)}</span>`;
+        }
+
+        function setMeter(fill, ghost, val, before, after) {
+            $(ghost).style.width = pct(before);
+            $(fill).style.width = pct(before);
+            requestAnimationFrame(() => requestAnimationFrame(() => { $(fill).style.width = pct(after); }));
+            $(val).innerHTML = `${pct(after)}${deltaHtml(before, after)}`;
+        }
+
+        function renderMeters(t) {
+            setMeter('trustFill', 'trustGhost', 'trustVal', t.before.trust, t.after.trust);
+            setMeter('frFill', 'frGhost', 'frVal', t.before.frustration, t.after.frustration);
+            $('levels').querySelectorAll('span').forEach(s => s.classList.toggle('on', s.dataset.level === t.after.level));
+        }
+
+        function gateRule(s) {
+            return s.specific ? `trust ≥ ${s.trust.toFixed(1)} · asked directly`
+                : `trust > ${(s.trust + 0.1).toFixed(1)} · open question`;
+        }
+
+        function renderGates(t) {
+            const rows = data.symptoms.map(s => {
+                let tag, cls = '';
+                if (t.newly_disclosed.includes(s.name)) { tag = '<span class="tag new">Unlocked now</span>'; cls = 'just-unlocked'; }
+                else if (t.before.disclosed.includes(s.name)) tag = '<span class="tag shared">Already shared</span>';
+                else if (s.specific && t.after.trust >= s.trust) tag = '<span class="tag waiting">Needs a direct question</span>';
+                else tag = '<span class="tag locked">Locked</span>';
+                return `<tr class="${cls}"><td class="says">“${esc(s.says)}”</td><td class="rule">${gateRule(s)}</td><td class="status">${tag}</td></tr>`;
+            });
+            $('gates').innerHTML = rows.join('');
+        }
+
+        function renderPrompt(t) {
+            // Highlight what changed in this turn's note
+            const html = esc(t.prompt_now)
+                .replace(/(You can now share[^\n]*)/, '<mark>$1</mark>')
+                .replace(/(- (?:That was|They used|They were|They&#039;ve|They've)[^\n]*)/g, '<mark>$1</mark>')
+                .replace(/(- (?:Something just|You&rsquo;ve started|You've started|Trust just)[^\n]*)/g, '<mark>$1</mark>');
+            $('promptNow').innerHTML = html;
+        }
+
+        function renderCheck(t) {
+            const regen = t.guardrail.some(g => g.action === 'regenerate_once');
+            const fell = t.guardrail.some(g => g.action === 'fallback_safe_response');
+            $('check').innerHTML = fell ? '<span class="tag locked">Fell back</span> The reply leaked twice, so a safe line was used.'
+                : regen ? '<span class="tag waiting">Regenerated</span> The first draft leaked; the second passed.'
+                : '<span class="ok">Passed.</span> No undisclosed symptom and no timeline contradiction in the reply.';
+        }
+
+        function drawSpark() {
+            const svg = $('spark');
+            const pts = [data.start.trust, ...data.turns.map(t => t.after.trust)];
+            // Axis spans 30-100%: trust never leaves that band here, and a 0-100
+            // axis would flatten the line.
+            const W = 400, H = 84, pad = 10, lo = 0.3, hi = 1.0;
+            const x = (i) => pad + i * (W - 2 * pad) / (pts.length - 1);
+            const y = (v) => H - pad - (v - lo) / (hi - lo) * (H - 2 * pad);
+            const css = getComputedStyle(root);
+            const accent = css.getPropertyValue('--accent').trim();
+            const rule = css.getPropertyValue('--rule-strong').trim();
+            const line = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+            const dots = pts.map((v, i) => {
+                const active = i === turn + 1;
+                return `<circle cx="${x(i)}" cy="${y(v)}" r="${active ? 4.5 : 2.5}" fill="${active ? accent : rule}" data-i="${i}"><title>${i ? `After turn ${i}` : 'Start'}: ${pct(v)}</title></circle>`;
+            }).join('');
+            svg.innerHTML = `<line x1="${pad}" x2="${W - pad}" y1="${y(0.7)}" y2="${y(0.7)}" stroke="${rule}" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`
+                + `<line x1="${pad}" x2="${W - pad}" y1="${y(0.4)}" y2="${y(0.4)}" stroke="${rule}" stroke-dasharray="1 4" vector-effect="non-scaling-stroke"/>`
+                + `<path d="${line}" fill="none" stroke="${accent}" stroke-width="2" vector-effect="non-scaling-stroke"/>` + dots;
+            svg.querySelectorAll('circle').forEach(c => c.addEventListener('click', () => { const i = Number(c.dataset.i); if (i > 0) go(i - 1); }));
+            $('sparkNow').textContent = `${pct(pts[turn + 1])} now · dashes: full (70%) and partial (40%) disclosure`;
+        }
+
+        $('prevBtn').addEventListener('click', () => { stop(); go(turn - 1); });
+        $('nextBtn').addEventListener('click', () => { stop(); go(turn + 1); });
+        $('playBtn').addEventListener('click', () => timer ? stop() : play());
+        document.addEventListener('keydown', (e) => {
+            if (!data || e.target.closest('input, textarea, select')) return;
+            if (e.key === 'ArrowRight') { stop(); go(turn + 1); }
+            if (e.key === 'ArrowLeft') { stop(); go(turn - 1); }
+        });
+
+        function play() {
+            if (turn === data.turns.length - 1) go(0);
+            $('playBtn').textContent = 'Pause';
+            timer = setInterval(() => {
+                if (turn >= data.turns.length - 1) return stop();
+                go(turn + 1);
+            }, 2600);
+        }
+
+        function stop() {
+            clearInterval(timer);
+            timer = null;
+            $('playBtn').textContent = 'Play';
+        }
+
+        // ---------- Sandbox ----------
+        function renderOptions() {
+            $('options').innerHTML = data.sandbox.map(s => `
+                <button class="opt" data-key="${s.key}" aria-pressed="false">
+                    <span class="kind">${SANDBOX[s.key].kind}</span>
+                    <span class="q">“${esc(s.doctor)}”</span>
+                </button>`).join('');
+            $('options').querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => showSandbox(b.dataset.key)));
+        }
+
+        function showSandbox(key) {
+            const s = data.sandbox.find(x => x.key === key);
+            $('options').querySelectorAll('.opt').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.key === key)));
+            const unlocked = s.newly_disclosed.includes('hyperacusis');
+            const c = s.classification;
+            const notes = s.prompt_now.split('\n').filter(l => /^- (That was|They used|They were|They've|How forthcoming)/.test(l));
+            $('result').innerHTML = `
+                <p class="lesson">${SANDBOX[key].lesson}</p>
+                <div class="chips" style="margin-bottom: var(--space-4)">
+                    ${chip('question', LABELS[c.question_type])}
+                    ${chip('empathy', LABELS[c.empathy_level], c.empathy_level === 'dismissive' ? 'minus' : '')}
+                    ${c.uses_jargon ? chip('jargon', 'yes', 'minus') : ''}
+                    ${chip('asks about', c.asked_about_symptoms.length ? c.asked_about_symptoms.map(human).join(', ') : 'nothing hidden', c.asked_about_symptoms.length ? 'topic' : '')}
+                </div>
+                <div class="meter"><span class="name">Trust</span><div class="bar"><div class="ghost" style="width:${pct(s.before.trust)}"></div><div class="fill" id="sbTrust" style="width:${pct(s.before.trust)}"></div></div><span class="val">${pct(s.after.trust)}${deltaHtml(s.before.trust, s.after.trust)}</span></div>
+                <div class="meter"><span class="name">Frustration</span><div class="bar fr"><div class="ghost" style="width:${pct(s.before.frustration)}"></div><div class="fill" id="sbFr" style="width:${pct(s.before.frustration)}"></div></div><span class="val">${pct(s.after.frustration)}${deltaHtml(s.before.frustration, s.after.frustration)}</span></div>
+                <p class="gate-line">${unlocked ? '<span class="tag new">Unlocked</span>' : '<span class="tag waiting">Stays locked</span>'}
+                    &nbsp;“Sounds are really loud in my right ear” · disclosure now <strong>${s.after.level}</strong></p>
+                <span class="eyebrow">Added to her prompt</span>
+                <ul class="notes">${notes.map(n => `<li>${esc(n.replace(/^- /, ''))}</li>`).join('')}</ul>`;
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                $('sbTrust').style.width = pct(s.after.trust);
+                $('sbFr').style.width = pct(s.after.frustration);
+            }));
+        }
+    })();
+    </script>
+</body>
+
+</html>
