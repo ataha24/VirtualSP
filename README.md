@@ -90,7 +90,7 @@ Dynamic cases beyond this list can be generated at runtime via the RAG system.
 ## LLM Providers
 
 VirtualSP is **bring-your-own-key**: each user supplies their own model API key in
-**Settings → LLM Provider**. The key is held in the browser tab, sent per-request, and never
+**Settings → Model provider**. The key is held in the browser tab, sent per-request, and never
 stored or logged server-side. Several providers have a free tier — see the
 **[API key guide](docs/api-keys.md)**.
 

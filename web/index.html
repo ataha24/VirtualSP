@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VirtualSP | Clinical Training Platform</title>
-    <meta name="description" content="Advanced neurology simulation for clinical training">
+    <title>VirtualSP</title>
+    <meta name="description" content="Standardized patient practice for neurology history taking">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap"
         rel="stylesheet">
 
     <link rel="stylesheet" href="/static/styles.css">
@@ -26,7 +26,7 @@
         <header class="header">
             <div class="header-content">
                 <div class="logo-container">
-                    <h1 class="logo">Virtual<span class="logo-accent">SP</span></h1>
+                    <h1 class="logo">VirtualSP</h1>
                 </div>
                 <nav class="nav-tabs" id="navTabs">
                     <button class="nav-tab active" data-screen="caseSelectionScreen">Cases</button>
@@ -48,41 +48,28 @@
             <!-- LANDING / CASE SELECTION SCREEN -->
             <!-- ================================ -->
             <div class="screen" id="caseSelectionScreen">
-                <!-- Hero Section -->
-                <div class="hero-section">
-                    <div class="hero-content">
-                        <span class="hero-badge">Neurology</span>
-                        <h2 class="hero-title">Master Clinical Reasoning</h2>
-                        <p class="hero-subtitle">Practice with standardized patients that respond dynamically to your
-                            communication style. Build rapport, elicit symptoms, and develop diagnostic intuition.</p>
-                    </div>
-                    <div class="hero-stats">
-                        <div class="hero-stat">
-                            <span class="stat-number" id="caseCount">-</span>
-                            <span class="stat-label">Cases</span>
-                        </div>
-                        <div class="hero-stat">
-                            <span class="stat-number">∞</span>
-                            <span class="stat-label">Variations</span>
-                        </div>
-                        <div class="hero-stat">
-                            <span class="stat-number">Live</span>
-                            <span class="stat-label">Realtime Feedback</span>
-                        </div>
-                    </div>
-                </div>
+                <section class="intro">
+                    <p class="eyebrow">Neurology · Standardized patient practice</p>
+                    <h2 class="intro-title">Today&rsquo;s clinic</h2>
+                    <p class="intro-text">Each patient remembers how you treat them. Build trust and they tell you
+                        more; rush or dismiss them and they hold back. Choose a patient to read their chart, then take
+                        the history.</p>
+                    <p class="intro-meta"><span id="caseCount">–</span> patients waiting · uses your own model key
+                        (<button type="button" class="link-button" data-goto="settingsScreen">Settings</button>)</p>
+                </section>
 
-                <!-- Case Categories -->
-                <div class="case-section">
-                    <div class="section-header">
-                        <h3>Available Cases</h3>
-                        <span class="specialty-badge">Neurology</span>
+                <section class="case-section" aria-label="Patients">
+                    <div class="case-list-head" aria-hidden="true">
+                        <span>No.</span>
+                        <span>Presentation</span>
+                        <span>Patient</span>
+                        <span>Difficulty</span>
+                        <span></span>
                     </div>
-
                     <div class="case-list" id="caseList">
                         <div class="loading-spinner"></div>
                     </div>
-                </div>
+                </section>
 
                 <!-- RAG Dynamic Case Generator -->
                 <div class="rag-section">
@@ -164,21 +151,14 @@
                     </div>
                 </div>
 
-                <!-- Quick Tips -->
-                <div class="tips-section">
-                    <h4>Pro Tips</h4>
-                    <div class="tips-grid">
-                        <div class="tip-card">
-                            <p>Build rapport before diving into clinical questions</p>
-                        </div>
-                        <div class="tip-card">
-                            <p>Use open-ended questions to let patients share</p>
-                        </div>
-                        <div class="tip-card">
-                            <p>Ask about red flags: sudden onset, severity, associated symptoms</p>
-                        </div>
-                    </div>
-                </div>
+                <aside class="tips-section">
+                    <h4>Before you start</h4>
+                    <ol class="tips-list">
+                        <li>Introduce yourself and build rapport before the clinical questions.</li>
+                        <li>Open questions let the patient tell their story; closed ones confirm details.</li>
+                        <li>Some symptoms only come out if you ask about them specifically.</li>
+                    </ol>
+                </aside>
             </div>
 
             <!-- ================================ -->
@@ -187,11 +167,50 @@
             <div class="screen hidden" id="settingsScreen">
                 <div class="settings-container">
                     <div class="settings-header">
-                        <h2>Simulation Settings</h2>
-                        <p>Customize your training experience</p>
+                        <h2>Settings</h2>
+                        <p>How the simulation behaves, and which model plays the patient.</p>
                     </div>
 
                     <div class="settings-grid">
+                        <!-- LLM Provider Card -->
+                        <div class="settings-card wide">
+                            <div class="card-header">
+                                <h3>Model provider</h3>
+                            </div>
+                            <p class="card-subtitle">VirtualSP uses your own API key. It stays in this browser tab and is never stored on the server.</p>
+                            <div class="provider-select">
+                                <select id="llmProviderSelect" class="form-select">
+                                    <optgroup label="Free tier available">
+                                        <option value="gemini">Google Gemini</option>
+                                        <option value="groq">Groq</option>
+                                        <option value="openrouter">OpenRouter</option>
+                                        <option value="cerebras">Cerebras</option>
+                                    </optgroup>
+                                    <optgroup label="Paid">
+                                        <option value="openai">OpenAI</option>
+                                        <option value="anthropic">Anthropic</option>
+                                    </optgroup>
+                                    <optgroup label="Runs on your machine">
+                                        <option value="ollama">Ollama (local)</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <p class="provider-hint" id="providerHint"></p>
+
+                            <label class="field-label" for="llmApiKeyInput">API key</label>
+                            <div class="key-row">
+                                <input type="password" id="llmApiKeyInput" class="form-input"
+                                       autocomplete="off" spellcheck="false"
+                                       placeholder="Paste your key — cleared when you close this tab">
+                                <button type="button" class="btn btn-secondary" id="toggleKeyVisibility"
+                                        aria-label="Show or hide API key">Show</button>
+                                <button type="button" class="btn btn-secondary" id="clearApiKey">Clear</button>
+                            </div>
+
+                            <label class="field-label" for="llmModelInput">Model <span class="field-optional">(optional)</span></label>
+                            <input type="text" id="llmModelInput" class="form-input"
+                                   autocomplete="off" spellcheck="false">
+                        </div>
                         <!-- Difficulty Card -->
                         <div class="settings-card">
                             <div class="card-header">
@@ -303,45 +322,6 @@
                             </div>
                         </div>
 
-                        <!-- LLM Provider Card -->
-                        <div class="settings-card">
-                            <div class="card-header">
-                                <h3>LLM Provider</h3>
-                            </div>
-                            <p class="card-subtitle">VirtualSP uses your own API key. It stays in this browser tab and is never stored on the server.</p>
-                            <div class="provider-select">
-                                <select id="llmProviderSelect" class="form-select">
-                                    <optgroup label="Free tier available">
-                                        <option value="gemini">Google Gemini</option>
-                                        <option value="groq">Groq</option>
-                                        <option value="openrouter">OpenRouter</option>
-                                        <option value="cerebras">Cerebras</option>
-                                    </optgroup>
-                                    <optgroup label="Paid">
-                                        <option value="openai">OpenAI</option>
-                                        <option value="anthropic">Anthropic</option>
-                                    </optgroup>
-                                    <optgroup label="Runs on your machine">
-                                        <option value="ollama">Ollama (local)</option>
-                                    </optgroup>
-                                </select>
-                            </div>
-                            <p class="provider-hint" id="providerHint"></p>
-
-                            <label class="field-label" for="llmApiKeyInput">API key</label>
-                            <div class="key-row">
-                                <input type="password" id="llmApiKeyInput" class="form-input"
-                                       autocomplete="off" spellcheck="false"
-                                       placeholder="Paste your key — cleared when you close this tab">
-                                <button type="button" class="btn btn-secondary" id="toggleKeyVisibility"
-                                        aria-label="Show or hide API key">Show</button>
-                                <button type="button" class="btn btn-secondary" id="clearApiKey">Clear</button>
-                            </div>
-
-                            <label class="field-label" for="llmModelInput">Model <span class="field-optional">(optional)</span></label>
-                            <input type="text" id="llmModelInput" class="form-input"
-                                   autocomplete="off" spellcheck="false">
-                        </div>
                     </div>
 
                     <div class="settings-footer">
@@ -357,9 +337,9 @@
             <div class="screen hidden" id="briefingScreen">
                 <div class="briefing-container">
                     <div class="briefing-header">
-                        <span class="briefing-badge">Patient Dossier</span>
-                        <h2>Pre-Encounter Briefing</h2>
-                        <p class="briefing-subtitle">Review the following information before entering the room</p>
+                        <span class="briefing-badge">Chart</span>
+                        <h2>Before you go in</h2>
+                        <p class="briefing-subtitle">Read the triage note, then begin when you are ready to enter the room.</p>
                     </div>
 
                     <div class="briefing-grid">
@@ -605,8 +585,7 @@
                 <div class="debrief-container">
                     <div class="debrief-header">
                         <h2>Encounter Complete</h2>
-                        <p class="debrief-subtitle" id="debriefSubtitle">Great work! Here's your performance breakdown.
-                        </p>
+                        <p class="debrief-subtitle" id="debriefSubtitle">How the interview went, and what the patient never told you.</p>
                     </div>
 
                     <!-- Performance Grade -->

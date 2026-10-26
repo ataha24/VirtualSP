@@ -405,6 +405,9 @@ class NeuroSim {
         // Logo home link
         document.querySelector('.logo')?.addEventListener('click', () => this.resetToHome());
 
+        document.querySelectorAll('[data-goto]').forEach(el =>
+            el.addEventListener('click', () => this.showScreen(el.dataset.goto)));
+
         // Navigation tabs
         document.querySelectorAll('.nav-tab').forEach(tab => {
             tab.addEventListener('click', () => {
@@ -777,34 +780,29 @@ class NeuroSim {
             console.warn('caseCount element not found');
         }
 
-        container.innerHTML = cases.map(c => {
+        container.innerHTML = cases.map((c, i) => {
             // Use display info from case JSON (vague descriptions)
             const displayCategory = c.display_category || 'Clinical Case';
             const displayPresentation = c.display_presentation || 'Standardized patient encounter';
-
-            // Monogram from the category, e.g. "Acute Weakness" -> "AW"
-            const icon = displayCategory.split(/\s+/).filter(w => /^[A-Z]/.test(w)).slice(0, 2).map(w => w[0]).join('');
+            const b = c.briefing || {};
+            const sex = (b.gender || '').charAt(0).toUpperCase();
+            const patient = [b.age ? `${b.age}${sex}` : '', b.setting || ''].filter(Boolean).join(' · ');
             const difficultyBars = this.getDifficultyBars(c.difficulty);
 
             return `
-                <div class="case-card" data-case-id="${c.case_id}">
-                    <div class="case-card-header">
-                        <div class="case-avatar">${icon}</div>
-                        <div class="case-info">
-                            <h3>${displayCategory}</h3>
-                            <span class="case-category">${displayPresentation}</span>
-                        </div>
-                    </div>
-                    <div class="case-meta">
-                        <div class="case-difficulty">
-                            <div class="difficulty-bar">${difficultyBars}</div>
-                            <span class="difficulty-label">${c.difficulty}/10</span>
-                        </div>
-                        <span class="case-start">
-                            Start Case →
-                        </span>
-                    </div>
-                </div>
+                <button type="button" class="case-card" data-case-id="${c.case_id}">
+                    <span class="case-room">${String(i + 1).padStart(2, '0')}</span>
+                    <span class="case-info">
+                        <span class="case-title">${displayCategory}</span>
+                        <span class="case-category">${displayPresentation}</span>
+                    </span>
+                    <span class="case-patient">${patient}</span>
+                    <span class="case-difficulty">
+                        <span class="difficulty-bar">${difficultyBars}</span>
+                        <span class="difficulty-label">${c.difficulty}/10</span>
+                    </span>
+                    <span class="case-start">Open chart</span>
+                </button>
             `;
         }).join('');
 
@@ -817,7 +815,7 @@ class NeuroSim {
         return Array.from({ length: 5 }, (_, i) => {
             const filled = i < Math.ceil(difficulty / 2);
             const level = difficulty >= 8 ? 'critical' : difficulty >= 6 ? 'high' : '';
-            return `<div class="difficulty-segment ${filled ? 'filled' : ''} ${filled ? level : ''}"></div>`;
+            return `<span class="difficulty-segment ${filled ? 'filled' : ''} ${filled ? level : ''}"></span>`;
         }).join('');
     }
 
@@ -1683,13 +1681,10 @@ class NeuroSim {
         if (letterEl) letterEl.textContent = grade;
 
         // Color based on grade
-        const colors = {
-            'A+': '#10b981', 'A': '#10b981', 'A-': '#10b981',
-            'B+': '#3b82f6', 'B': '#3b82f6', 'B-': '#3b82f6',
-            'C+': '#f59e0b', 'C': '#f59e0b', 'C-': '#f59e0b',
-            'D': '#ef4444',
-        };
-        gradeEl.style.background = `linear-gradient(135deg, ${colors[grade] || '#64748b'}, ${colors[grade] || '#64748b'}dd)`;
+        const tone = grade.startsWith('A') ? '--good' : grade.startsWith('B') ? '--accent'
+            : grade.startsWith('C') ? '--caution' : '--bad';
+        gradeEl.style.background = `var(${tone})`;
+        gradeEl.style.color = 'var(--surface)';
     }
 
     generateFeedback(performance, finalState) {
@@ -1724,13 +1719,7 @@ class NeuroSim {
 
         // Missed symptoms
         if (this.settings.showMissed) {
-            const disclosed = finalState?.clinical?.disclosed_symptoms || [];
-            const knownSymptoms = ['vertigo', 'dysphagia', 'ataxia', 'facial_numbness', 'nausea', 'hoarseness'];
-            knownSymptoms.forEach(s => {
-                if (!disclosed.includes(s)) {
-                    missed.push(s.replace(/_/g, ' '));
-                }
-            });
+            (finalState?.clinical?.undisclosed || []).forEach(s => missed.push(s.replace(/_/g, ' ')));
         }
 
         // Update UI
@@ -1868,17 +1857,17 @@ class NeuroSim {
                 <head>
                     <title>Encounter Transcript</title>
                     <style>
-                        body { font-family: 'Inter', system-ui; padding: 2rem; max-width: 600px; margin: 0 auto; background: #0a0f1a; color: #f1f5f9; }
-                        h1 { color: #4ade80; }
+                        body { font-family: Georgia, 'Times New Roman', serif; padding: 2rem; max-width: 640px; margin: 0 auto; background: #fff; color: #1b1e22; }
+                        h1 { font-weight: 500; }
                         p { margin-bottom: 1em; line-height: 1.6; }
-                        strong { text-transform: capitalize; color: #94a3b8; }
+                        strong { font-family: system-ui, sans-serif; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: #7b8089; }
                     </style>
                 </head>
                 <body>
                     <h1>Encounter Transcript</h1>
                     <p><strong>Case:</strong> ${data.case_id}</p>
                     <p><strong>Diagnosis:</strong> ${data.diagnosis}</p>
-                    <hr style="border-color: #334155; margin: 2rem 0;">
+                    <hr style="border: 0; border-top: 1px solid #e2dfd7; margin: 2rem 0;">
                     ${transcriptHtml}
                 </body>
                 </html>
@@ -1905,8 +1894,12 @@ class NeuroSim {
 
         if (this.trustHistory.length < 2) return;
 
+        const css = getComputedStyle(document.documentElement);
+        const accent = css.getPropertyValue('--accent').trim();
+        const rule = css.getPropertyValue('--rule').trim();
+
         // Draw grid
-        ctx.strokeStyle = 'rgba(100, 116, 139, 0.2)';
+        ctx.strokeStyle = rule;
         ctx.lineWidth = 1;
         for (let y = 0; y <= height; y += height / 4) {
             ctx.beginPath();
@@ -1915,28 +1908,11 @@ class NeuroSim {
             ctx.stroke();
         }
 
-        // Draw gradient fill
-        const gradient = ctx.createLinearGradient(0, 0, 0, height);
-        gradient.addColorStop(0, 'rgba(74, 222, 128, 0.3)');
-        gradient.addColorStop(1, 'rgba(74, 222, 128, 0)');
-
-        ctx.beginPath();
         const stepX = width / (this.trustHistory.length - 1);
-        this.trustHistory.forEach((trust, i) => {
-            const x = i * stepX;
-            const y = height - (trust * height);
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-        });
-        ctx.lineTo(width, height);
-        ctx.lineTo(0, height);
-        ctx.closePath();
-        ctx.fillStyle = gradient;
-        ctx.fill();
 
         // Draw line
-        ctx.strokeStyle = '#4ade80';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.beginPath();
@@ -1949,12 +1925,12 @@ class NeuroSim {
         ctx.stroke();
 
         // Draw points
-        ctx.fillStyle = '#4ade80';
+        ctx.fillStyle = accent;
         this.trustHistory.forEach((trust, i) => {
             const x = i * stepX;
             const y = height - (trust * height);
             ctx.beginPath();
-            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
             ctx.fill();
         });
     }

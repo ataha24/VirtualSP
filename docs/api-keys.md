@@ -20,7 +20,7 @@ The most generous no-cost option, and it does not ask for a credit card.
 1. Go to [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
 2. Sign in with a Google account.
 3. Click **Create API key** and copy the value.
-4. In VirtualSP, open **Settings → LLM Provider**, choose **Google Gemini**, and paste the key.
+4. In VirtualSP, open **Settings → Model provider**, choose **Google Gemini**, and paste the key.
 
 ### Groq — free tier
 
