@@ -1289,6 +1289,9 @@ class NeuroSim {
 
         if (!message || !this.sessionId) return;
 
+        // Sending ends dictation; otherwise the recogniser keeps listening and
+        // writes the already-sent words back into the box.
+        this.stopRecording(true);
         input.value = '';
         const sendBtn = document.getElementById('sendButton');
         if (sendBtn) sendBtn.disabled = true;
@@ -1954,9 +1957,13 @@ class NeuroSim {
         recognition.continuous = true;
         recognition.interimResults = true;
 
+        // Rebuild from the full result list each time rather than appending,
+        // so a result the browser re-delivers is not typed twice.
         recognition.onresult = (event) => {
+            if (recognition.discarded) return;
             let interim = '';
-            for (let i = event.resultIndex; i < event.results.length; i++) {
+            finalText = '';
+            for (let i = 0; i < event.results.length; i++) {
                 const transcript = event.results[i][0].transcript;
                 if (event.results[i].isFinal) finalText += transcript;
                 else interim += transcript;
@@ -1979,7 +1986,7 @@ class NeuroSim {
                 micButton.classList.remove('recording');
                 micButton.title = 'Dictate';
             }
-            if (this.settings.autoSend && finalText.trim()) this.sendMessage();
+            if (this.settings.autoSend && finalText.trim() && !recognition.discarded) this.sendMessage();
             else input?.focus();
         };
 
@@ -1992,8 +1999,14 @@ class NeuroSim {
         }
     }
 
-    stopRecording() {
-        this.recognition?.stop();
+    /**
+     * discard: the dictated text has already been sent, so drop any results
+     * still in flight instead of writing them back into the cleared box.
+     */
+    stopRecording(discard = false) {
+        if (!this.recognition) return;
+        if (discard) this.recognition.discarded = true;
+        this.recognition.stop();
     }
 }
 
