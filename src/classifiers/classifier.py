@@ -5,12 +5,11 @@ Classifies trainee utterances to determine how they affect patient state.
 This is the behavioral input layer.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional
+from typing import Dict, List, Optional
 import os
 import json
-import re
 
 
 class QuestionType(Enum):
@@ -53,6 +52,9 @@ class UtteranceClassification:
     # Imaging requests
     is_imaging_request: bool = False
     requested_imaging_type: Optional[str] = None
+
+    # Gated symptoms this utterance specifically asks about, in any wording
+    asked_about_symptoms: List[str] = field(default_factory=list)
     
     # Confidence in classification
     confidence: float = 0.8
@@ -129,6 +131,7 @@ class UtteranceClassification:
             "reasoning": self.reasoning,
             "is_imaging_request": self.is_imaging_request,
             "requested_imaging_type": self.requested_imaging_type,
+            "asked_about_symptoms": self.asked_about_symptoms,
         }
 
 
@@ -165,6 +168,12 @@ Also identify:
 - interrupts_patient: true if cutting off patient
 - uses_jargon: true if using medical terms patient might not understand
 - asks_sensitive_topic: true if touching on stigma or social issues
+- asks_about: ids from the symptom list below that the utterance specifically asks about, in any
+  wording (e.g. "any changes in your hearing?" asks about a symptom involving sounds). A general
+  question like "anything else?" asks about none of them. Use [] if none apply.
+
+Symptoms the patient has not mentioned yet (id: patient's description):
+{symptom_topics}
 
 Conversation context:
 {context}
@@ -183,6 +192,7 @@ Respond in JSON format:
     "interrupts_patient": true|false,
     "uses_jargon": true|false,
     "asks_sensitive_topic": true|false,
+    "asks_about": ["symptom_id", ...],
     "reasoning": "brief explanation"
 }}"""
 
@@ -197,9 +207,14 @@ Respond in JSON format:
         trainee_utterance: str,
         patient_last_statement: str = "",
         conversation_context: str = "",
+        symptom_topics: Optional[Dict[str, str]] = None,
     ) -> UtteranceClassification:
         """
         Classify a trainee utterance.
+
+        symptom_topics maps not-yet-disclosed symptom ids to their layperson
+        descriptions, so the LLM can recognise questions about them however
+        they are worded.
         
         Returns structured classification used by state update engine.
         """
@@ -216,6 +231,7 @@ Respond in JSON format:
                 trainee_utterance,
                 patient_last_statement,
                 conversation_context,
+                symptom_topics or {},
             )
         else:
             # Fallback to heuristic classification
@@ -247,12 +263,14 @@ Respond in JSON format:
         trainee_utterance: str,
         patient_last_statement: str,
         conversation_context: str,
+        symptom_topics: Dict[str, str],
     ) -> UtteranceClassification:
         """Use LLM for classification with structured output"""
         prompt = self.CLASSIFICATION_PROMPT.format(
             context=conversation_context,
             patient_last_statement=patient_last_statement,
             trainee_utterance=trainee_utterance,
+            symptom_topics="\n".join(f"- {k}: {v}" for k, v in symptom_topics.items()) or "(none)",
         )
         
         try:
@@ -265,11 +283,7 @@ Respond in JSON format:
                 )
                 content = response["message"]["content"]
                 # Extract JSON from response (handle potential markdown wrapping)
-                json_match = re.search(r'\{[^{}]*\}', content, re.DOTALL)
-                if json_match:
-                    result = json.loads(json_match.group())
-                else:
-                    result = json.loads(content)
+                result = self._parse_json(content)
             elif self.provider in ["openai", "llama_cpp"]:
                 model_name = self.model or ("gpt-4-turbo-preview" if self.provider == "openai" else "tinyllama")
                 response = await self.llm_client.chat.completions.create(
@@ -279,18 +293,14 @@ Respond in JSON format:
                 )
                 content = response.choices[0].message.content
                 # OpenAI-compatible local servers may wrap JSON in markdown or text.
-                json_match = re.search(r'\{[^{}]*\}', content or "", re.DOTALL)
-                if json_match:
-                    result = json.loads(json_match.group())
-                else:
-                    result = json.loads(content)
+                result = self._parse_json(content or "")
             else:  # anthropic
                 response = await self.llm_client.messages.create(
-                    model="claude-3-opus-20240229",
+                    model=self.model or "claude-sonnet-5-5",
                     max_tokens=500,
                     messages=[{"role": "user", "content": prompt}],
                 )
-                result = json.loads(response.content[0].text)
+                result = self._parse_json(response.content[0].text)
             
             return UtteranceClassification(
                 question_type=QuestionType(result.get("question_type", "closed")),
@@ -301,12 +311,21 @@ Respond in JSON format:
                 asks_sensitive_topic=result.get("asks_sensitive_topic", False),
                 confidence=0.85,
                 reasoning=result.get("reasoning", ""),
+                asked_about_symptoms=[s for s in result.get("asks_about") or [] if s in symptom_topics],
             )
         except Exception as e:
             print(f"Classification error: {e}")
             # Fallback on error
             return self._classify_heuristic(trainee_utterance)
     
+    @staticmethod
+    def _parse_json(content: str) -> dict:
+        """Parse the outermost JSON object, tolerating markdown fences or prose around it."""
+        start, end = content.find("{"), content.rfind("}")
+        if start != -1 and end > start:
+            return json.loads(content[start:end + 1])
+        return json.loads(content)
+
     def _classify_heuristic(self, utterance: str) -> UtteranceClassification:
         """Simple rule-based classification as fallback"""
         utterance_lower = utterance.lower().strip()

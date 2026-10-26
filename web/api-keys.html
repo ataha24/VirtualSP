@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Getting a free API key — VirtualSP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        .guide {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 3rem 1.5rem 5rem;
+            line-height: 1.7;
+        }
+        .guide h1 { margin-bottom: 0.5rem; }
+        .guide h2 { margin-top: 2.5rem; }
+        .guide h3 { margin-top: 1.75rem; margin-bottom: 0.5rem; }
+        .guide .lede { color: var(--text-secondary); font-size: 1.05rem; margin-bottom: 2rem; }
+        .guide ol, .guide ul { padding-left: 1.4rem; }
+        .guide li { margin: 0.4rem 0; }
+        .guide a { color: var(--neuro-primary); }
+        .guide code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9em;
+            background: var(--bg-tertiary);
+            padding: 0.15em 0.4em;
+            border-radius: 4px;
+        }
+        .provider {
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-md);
+            padding: 1.25rem 1.5rem;
+            margin: 1rem 0;
+            background: var(--bg-secondary);
+        }
+        .provider h3 { margin-top: 0; }
+        .badge {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 0.2em 0.6em;
+            border-radius: 999px;
+            margin-left: 0.5rem;
+            vertical-align: middle;
+        }
+        .badge-rec { background: var(--neuro-primary); color: var(--text-inverse); }
+        .badge-free { background: var(--bg-tertiary); color: var(--text-secondary); }
+        .callout {
+            border-left: 3px solid var(--neuro-primary);
+            background: var(--bg-secondary);
+            padding: 1rem 1.25rem;
+            border-radius: 0 var(--radius-md) var(--radius-md) 0;
+            margin: 1.5rem 0;
+        }
+        .callout.warn { border-left-color: #e0a355; }
+        .back { display: inline-block; margin-bottom: 2rem; }
+    </style>
+</head>
+<body>
+    <main class="guide">
+        <a class="back" href="/">&larr; Back to VirtualSP</a>
+
+        <h1>Getting an API key</h1>
+        <p class="lede">
+            VirtualSP generates patient responses with a large language model, and it uses
+            <strong>your</strong> model account rather than a shared one. That keeps the tool free to host
+            and free to use, and it means no one else's usage is billed to you. Several providers below
+            have a free tier that needs no credit card.
+        </p>
+
+        <div class="callout">
+            <strong>Where your key goes.</strong> The key is stored in your browser tab
+            (<code>sessionStorage</code>) and sent with each request straight to VirtualSP's server, which
+            passes it to the model provider you chose. It is never written to a database, never logged,
+            and it disappears when you close the tab.
+        </div>
+
+        <h2>Pick a provider</h2>
+
+        <div class="provider">
+            <h3>Google Gemini <span class="badge badge-rec">Recommended</span></h3>
+            <p>The most generous no-cost option, and it does not ask for a credit card.</p>
+            <ol>
+                <li>Go to <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</li>
+                <li>Sign in with a Google account.</li>
+                <li>Click <strong>Create API key</strong>, then copy the value shown.</li>
+                <li>In VirtualSP, open <strong>Settings → LLM Provider</strong>, choose <strong>Google Gemini</strong>, and paste the key.</li>
+            </ol>
+        </div>
+
+        <div class="provider">
+            <h3>Groq <span class="badge badge-free">Free tier</span></h3>
+            <p>Noticeably faster responses, which makes the encounter feel more like a real conversation.</p>
+            <ol>
+                <li>Sign up at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.</li>
+                <li>Click <strong>Create API Key</strong> and copy it — Groq shows it only once.</li>
+                <li>Select <strong>Groq</strong> in Settings and paste the key.</li>
+            </ol>
+        </div>
+
+        <div class="provider">
+            <h3>OpenRouter <span class="badge badge-free">Free tier</span></h3>
+            <p>Routes to many models behind one key, including several marked <code>:free</code>.</p>
+            <ol>
+                <li>Sign up at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>.</li>
+                <li>Create a key and copy it.</li>
+                <li>Select <strong>OpenRouter</strong> in Settings and paste the key.</li>
+            </ol>
+        </div>
+
+        <div class="provider">
+            <h3>Cerebras <span class="badge badge-free">Free tier</span></h3>
+            <ol>
+                <li>Sign up at <a href="https://cloud.cerebras.ai/" target="_blank" rel="noopener">cloud.cerebras.ai</a>.</li>
+                <li>Create an API key from the dashboard and copy it.</li>
+                <li>Select <strong>Cerebras</strong> in Settings and paste the key.</li>
+            </ol>
+        </div>
+
+        <div class="provider">
+            <h3>Ollama <span class="badge badge-free">No key at all</span></h3>
+            <p>
+                Runs a model on your own computer, so nothing leaves your machine — the best choice if you
+                are working with sensitive material. It requires
+                <a href="https://ollama.com/download" target="_blank" rel="noopener">installing Ollama</a> and
+                running VirtualSP locally rather than on the hosted site, because a hosted server cannot
+                reach a model running on your laptop.
+            </p>
+        </div>
+
+        <h2>Keeping your key safe</h2>
+        <ul>
+            <li><strong>Prefer a free-tier key.</strong> If the account has no billing attached, a leaked key cannot run up a bill.</li>
+            <li><strong>Do not paste your key into a shared document</strong>, a chat message, or a screenshot of the Settings page.</li>
+            <li><strong>Use the Clear button</strong> in Settings when you finish on a shared or library computer. Closing the tab also clears it.</li>
+            <li><strong>Revoke rather than reuse</strong> if you think a key was exposed — every provider above lets you delete a key and issue a new one in seconds.</li>
+            <li><strong>Create a separate key for VirtualSP</strong> so you can revoke it without disturbing your other projects.</li>
+        </ul>
+
+        <h2>Costs</h2>
+        <p>
+            A typical encounter runs roughly 15–30 model calls. On the free tiers above that stays within
+            the no-cost allowance. If you choose OpenAI or Anthropic instead, usage is billed to your own
+            account at that provider's normal rates.
+        </p>
+
+        <div class="callout warn">
+            <strong>Not for real patient data.</strong> VirtualSP is a teaching simulator. Do not enter real
+            patient information — anything you type is sent to a third-party model provider.
+        </div>
+
+        <a class="back" href="/">&larr; Back to VirtualSP</a>
+    </main>
+</body>
+</html>

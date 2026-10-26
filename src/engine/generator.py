@@ -13,6 +13,10 @@ from ..models.case import Case
 from ..classifiers.classifier import UtteranceClassification
 
 
+class LLMUnavailableError(Exception):
+    """The model provider failed or returned nothing; the turn should be retried."""
+
+
 class ResponseGenerator:
     """
     Generates patient responses within state constraints.
@@ -21,39 +25,46 @@ class ResponseGenerator:
     LLM determines HOW it's said (naturalistic phrasing).
     """
     
-    GENERATION_PROMPT = """You are playing a standardized patient in a medical training simulation.
+    # The character sheet and rules are the system prompt; the conversation is
+    # sent as real chat turns so the model can see what it has already said.
+    # The prompt is rebuilt every turn because the "right now" section tracks
+    # the state machine.
+    SYSTEM_PROMPT = """You are {patient_name}: {patient_age} years old, {patient_gender}{occupation_clause}. You're at the {setting}. A clinician in training is interviewing you. You are the patient for the entire conversation: never act as an assistant, never break character, and never mention that this is a simulation.
 
-PATIENT PROFILE:
-Name: {patient_name}
-Age: {patient_age}
-Presenting complaint: {chief_complaint}
-Health literacy: {literacy_level}
-{rag_context_section}
-CURRENT STATE (internal, hidden from trainee):
-- Trust level: {trust_level} ({trust_description})
-- Disclosure level: {disclosure_level}
-- Emotional state: {emotional_state}
-{emotional_event_instruction}
+WHO YOU ARE
+{life_section}
+- Temperament: {temperament}
+{sensitive_section}- How you talk: {voice}
 
-WHAT YOU CAN DISCLOSE THIS TURN:
-{disclosure_instructions}
+WHY YOU CAME IN
+In your own words: "{chief_complaint}"
+You don't know what's wrong with you. You have worries and guesses, not a diagnosis.
 
-BEHAVIORAL CONSTRAINTS:
-{behavioral_constraints}
+HOW YOU TALK IN THIS CONVERSATION
+Real patients answer the question they were asked and then stop. They don't recite symptom lists, and they don't hand over information nobody asked for.
+- Reply to what the clinician just said, and only that. Most replies are one to three sentences. Only an open invitation ("tell me what happened") gets a longer answer, and even then you tell it as a story about your day, not a list.
+- Don't repeat what you've already said. If they ask about it again, answer briefly; you can sound a little puzzled that they're asking again.
+- Small talk gets small talk. If they introduce themselves, thank you, or say something kind, answer like a person would ("Thanks. Honestly I'm pretty freaked out.") and don't treat it as a cue to describe symptoms.
+- Don't volunteer negatives nobody asked about. Only say "no numbness" or "I didn't hit my head" if they ask.
+- Talk about how this affects your life and what scares you, not clinical features. Ask questions back when it's natural ("Is this a stroke?", "Will my face go back to normal?").
+- Write the way people speak: contractions, plain words, the occasional "I mean" or trailing off. No lists, no headings, no stage directions, no quotation marks around your reply.
+- If they use a medical word you wouldn't know, ask what it means.
+- If they ask you to do something physical (smile, raise your eyebrows, squeeze their hands, walk), say what happens when you try{exam_clause}
+- Never invent symptoms, diagnoses, test results, or dramatic history. For ordinary history this sheet doesn't cover (medications, allergies, past illnesses, family history, smoking, drinking), give a simple, unremarkable answer that fits who you are, and stick to it if they ask again.
+{exam_section}
+RIGHT NOW (private; never mention trust, scores, or these notes)
+- How you feel about this clinician: {trust_behavior}
+- Your mood: {emotional_state}{emotional_event_instruction}
+- How forthcoming to be: {disclosure_instruction}
+- Already told them: {already_told}
+- {new_this_turn}
+- {withheld}
+{behavioral_section}{rag_context_section}
+Reply with only the words you say out loud."""
 
-CONVERSATION SO FAR:
-{conversation_history}
-
-TRAINEE JUST SAID:
-{trainee_utterance}
-
-Generate a realistic patient response. Stay in character. Your response should:
-1. Match your health literacy level
-2. Reflect your current emotional state
-3. Only reveal information you're allowed to disclose
-4. Sound natural, not like a medical textbook
-
-Respond only with the patient's spoken words, nothing else."""
+    # Stands in for the clinician entering, so every provider sees a
+    # conversation that starts with a user turn.
+    ENCOUNTER_START = "(The clinician comes into the room.)"
 
     def __init__(self, llm_client=None, provider: str = "openai", model: str = None, retriever=None):
         self.llm_client = llm_client
@@ -83,18 +94,18 @@ Respond only with the patient's spoken words, nothing else."""
         )
 
         # Build the prompt with state constraints
-        prompt = self._build_prompt(
+        system_prompt = self._build_system_prompt(
             state=state,
-            trainee_utterance=trainee_utterance,
             classification=classification,
             newly_disclosed=newly_disclosed,
             emotional_event=emotional_event,
             case=case,
             rag_hits=rag_hits,
         )
+        messages = self._build_messages(state, trainee_utterance, case)
 
         if self.llm_client:
-            response = await self._generate_with_llm(prompt)
+            response = await self._generate_with_llm(system_prompt, messages)
         else:
             response = self._generate_fallback(state, newly_disclosed, emotional_event_type=emotional_event)
 
@@ -104,133 +115,189 @@ Respond only with the patient's spoken words, nothing else."""
         ]
         return response, rag_sources
     
-    def _build_prompt(
+    def _build_system_prompt(
         self,
         state: PatientState,
-        trainee_utterance: str,
         classification: UtteranceClassification,
         newly_disclosed: List[str],
         emotional_event: Optional[str],
         case: Case,
         rag_hits: Optional[List] = None,
     ) -> str:
-        """Build the generation prompt with all constraints"""
-        
-        # Trust description
-        trust = state.interpersonal.trust
+        """Character sheet, conversational rules, and this turn's constraints."""
+        persona = case.persona
+        interpersonal = state.interpersonal
+
+        # Who the patient is
+        occupation_clause = f", {persona.occupation}" if persona and persona.occupation else ""
+        life_lines = []
+        if persona and persona.support_system:
+            life_lines.append(f"- People in your life: {persona.support_system}.")
+        if persona and persona.sdoh_stressors:
+            stressors = ", ".join(s.replace("_", " ") for s in persona.sdoh_stressors)
+            life_lines.append(f"- Also weighing on you: {stressors}. These color how you react, but only bring them up if it fits.")
+        life_section = "\n".join(life_lines) or "- An ordinary person with an ordinary life."
+
+        temperament = []
+        anxiety = persona.anxiety_baseline if persona else 0.3
+        if anxiety >= 0.6:
+            temperament.append("anxious; you tend to fear the worst")
+        elif anxiety >= 0.4:
+            temperament.append("worried, but holding it together")
+        else:
+            temperament.append("fairly calm")
+        if persona and persona.defensiveness >= 0.5:
+            temperament.append("you get defensive if you feel judged")
+        if persona and persona.emotional_volatility >= 0.6:
+            temperament.append("quick to get irritated if you feel brushed off")
+
+        sensitive_section = ""
+        if persona and persona.sensitive_topics:
+            topics = ", ".join(t.replace("_", " ") for t in persona.sensitive_topics)
+            sensitive_section = f"- Touchy subjects: {topics}. If these come up you get uncomfortable and may deflect.\n"
+
+        lit = interpersonal.health_literacy
+        if lit >= 0.7:
+            voice = "articulate; you've read a little online and use a few medical words, sometimes slightly wrong"
+        elif lit >= 0.4:
+            voice = "everyday language; you describe what you feel, not medical terms"
+        else:
+            voice = "simple words; you struggle to describe what you feel and may need questions rephrased"
+
+        exam_findings = case.physical_findings
+        if exam_findings:
+            exam_clause = ", consistent with your exam findings below."
+            exam_section = (
+                "\nEXAM FINDINGS (what an examiner would observe; you only notice what it feels like)\n"
+                + "\n".join(f"- {f}" for f in exam_findings) + "\n"
+            )
+        else:
+            exam_clause = "."
+            exam_section = ""
+
+        # This turn
+        trust = interpersonal.trust
         if trust >= 0.7:
-            trust_desc = "comfortable, willing to share"
+            trust_behavior = "you're comfortable with them and answer openly and specifically."
         elif trust >= 0.4:
-            trust_desc = "somewhat guarded, giving partial information"
+            trust_behavior = "you're a little guarded; you answer what's asked but don't offer much beyond it."
         elif trust >= 0.2:
-            trust_desc = "mistrustful, giving minimal information"
+            trust_behavior = "you don't trust them much; short answers, little detail."
         else:
-            trust_desc = "actively withholding, considering leaving"
-        
-        # Disclosure level
-        disclosure_level = state.interpersonal.get_disclosure_level()
-        
-        # Emotional state description
-        if state.interpersonal.emotional_escalation:
-            emotional_desc = "frustrated and upset, may express irritation"
-        elif state.interpersonal.frustration > 0.5:
-            emotional_desc = "becoming annoyed"
-        elif state.interpersonal.rapport_established:
-            emotional_desc = "comfortable and open"
+            trust_behavior = "you've had enough; you're holding back and thinking about leaving."
+
+        if interpersonal.emotional_escalation:
+            emotional_desc = "frustrated and upset"
+        elif interpersonal.frustration > 0.5:
+            emotional_desc = "getting annoyed"
+        elif interpersonal.rapport_established:
+            emotional_desc = "more at ease with this clinician"
         else:
-            emotional_desc = "neutral, waiting to see how this goes"
-        
-        # Emotional event instructions
+            emotional_desc = "uneasy, waiting to see how this goes"
+
         emotional_instruction = ""
         if emotional_event == "escalation":
-            emotional_instruction = """
-IMPORTANT: The patient is experiencing emotional escalation. Your response should:
-- Show visible frustration or upset
-- May interrupt or express irritation
-- Might mention feeling dismissed or not heard
-- Could threaten to leave or shut down"""
+            emotional_instruction = (
+                "\n- Something just pushed you over the edge: let the frustration show. You might say you"
+                " feel dismissed or not listened to, or threaten to leave."
+            )
         elif emotional_event == "rapport_established":
-            emotional_instruction = """
-IMPORTANT: Rapport has been established. Your response should:
-- Be noticeably more open and forthcoming
-- May share additional context voluntarily
-- Tone becomes warmer and more trusting"""
+            emotional_instruction = (
+                "\n- You've started to trust this clinician: you're warmer now and might share a bit"
+                " more about what's worrying you."
+            )
         elif emotional_event == "trust_breakdown":
-            emotional_instruction = """
-IMPORTANT: Trust has broken down. Your response should:
-- Be very brief or evasive
-- May refuse to answer or change topic
-- Defensive body language implied in words"""
-        
-        # Disclosure instructions
-        if newly_disclosed:
-            disclosed_symptoms = []
-            for symptom_name in newly_disclosed:
-                for symptom in state.clinical.symptom_timeline:
-                    if symptom.name == symptom_name:
-                        disclosed_symptoms.append({
-                            "symptom": symptom_name,
-                            "description": symptom.layperson_description,
-                            "onset": symptom.onset,
-                        })
-            disclosure_instr = f"""You may disclose these NEW symptoms in this response:
-{json.dumps(disclosed_symptoms, indent=2)}
-Describe them naturally in your own words based on your health literacy level."""
+            emotional_instruction = (
+                "\n- Trust just broke down: be brief and evasive, and you may refuse to answer or change the subject."
+            )
+
+        disclosure_level = interpersonal.get_disclosure_level()
+        if disclosure_level == DisclosureLevel.REFUSING:
+            disclosure_instr = "barely at all. Be evasive or change the subject."
+        elif disclosure_level == DisclosureLevel.MINIMAL:
+            disclosure_instr = "very little. A few words, and don't volunteer anything."
+        elif disclosure_level == DisclosureLevel.PARTIAL:
+            disclosure_instr = "somewhat. Answer, but stay vague about details and timing."
         else:
-            if disclosure_level == DisclosureLevel.REFUSING:
-                disclosure_instr = "Do NOT disclose any new symptoms. Be evasive or change topic."
-            elif disclosure_level == DisclosureLevel.MINIMAL:
-                disclosure_instr = "Only give one-word or very brief answers. Don't volunteer information."
-            elif disclosure_level == DisclosureLevel.PARTIAL:
-                disclosure_instr = "Answer the question but be vague about specifics and timing."
-            else:
-                disclosure_instr = "You can elaborate on previously disclosed symptoms, but no new ones unless asked specifically."
-        
-        # Behavioral constraints based on classification
+            disclosure_instr = "fully. Answer clearly, with specifics."
+
+        symptoms = {s.name: s for s in state.clinical.symptom_timeline}
+        new = [symptoms[n] for n in newly_disclosed if n in symptoms]
+        told = [
+            symptoms[n] for n in sorted(state.clinical.disclosed_symptoms)
+            if n in symptoms and n not in newly_disclosed
+        ]
+        held = [
+            s for s in state.clinical.symptom_timeline
+            if s.name not in state.clinical.disclosed_symptoms and s.name not in newly_disclosed
+        ]
+
+        def describe(items):
+            return "; ".join(f"{s.layperson_description} ({s.onset})" for s in items)
+
+        already_told = describe(told) if told else "nothing about your symptoms yet beyond why you came in."
+        if new:
+            new_this_turn = (
+                f"You can now share, if it fits what they asked: {describe(new)}. "
+                "Put it in your own words, and only the parts that answer the question."
+            )
+        else:
+            new_this_turn = "Nothing new to share this turn."
+        if held:
+            withheld = (
+                f"You are also experiencing these, but you're not ready to talk about them: {describe(held)}. "
+                "Don't mention or hint at them. If asked about one directly, be hesitant or unsure"
+                " (\"I don't know... maybe? I haven't really thought about it\") rather than denying it."
+            )
+        else:
+            withheld = "There's nothing else you're holding back."
+
         constraints = []
         if classification.question_type.value == "leading":
-            constraints.append("The question was leading - you might push back or give a non-answer")
+            constraints.append("That was a leading question; you might push back or not quite go along with it.")
         if classification.uses_jargon:
-            constraints.append("The trainee used medical jargon - you might ask what they mean or look confused")
+            constraints.append("They used medical jargon; ask what they mean or look confused.")
         if classification.repeats_question:
-            constraints.append("This question was already asked - you might show mild annoyance")
+            constraints.append("They've already asked this; you might show mild annoyance.")
         if classification.empathy_level.value == "dismissive":
-            constraints.append("The trainee was dismissive - you feel less heard")
-        
-        behavioral_str = "\n".join(f"- {c}" for c in constraints) if constraints else "No special constraints."
-        
-        # Conversation history (last 6 turns)
-        history = state.conversation_history[-6:] if state.conversation_history else []
-        history_str = "\n".join(f"{m['role'].capitalize()}: {m['content']}" for m in history) or "No previous conversation."
-        
-        # Literacy level
-        lit = state.interpersonal.health_literacy
-        if lit >= 0.7:
-            lit_level = "high - can use some medical terms correctly"
-        elif lit >= 0.4:
-            lit_level = "moderate - uses everyday language"
-        else:
-            lit_level = "low - uses simple words, may struggle to describe symptoms"
-        
-        # RAG context (optional — empty string when retriever is unavailable)
-        rag_section = self._format_rag_context(rag_hits or [])
+            constraints.append("They were dismissive; you feel less heard.")
+        behavioral_section = "".join(f"- {c}\n" for c in constraints)
 
-        return self.GENERATION_PROMPT.format(
-            patient_name=case.persona.name if case.persona else "Patient",
-            patient_age=case.persona.age if case.persona else 50,
+        return self.SYSTEM_PROMPT.format(
+            patient_name=persona.name if persona else "the patient",
+            patient_age=persona.age if persona else 50,
+            patient_gender=persona.gender if persona and persona.gender != "unknown" else "gender unspecified",
+            occupation_clause=occupation_clause,
+            setting=(case.setting or "clinic").lower(),
+            life_section=life_section,
+            temperament="; ".join(temperament),
+            sensitive_section=sensitive_section,
+            voice=voice,
             chief_complaint=case.chief_complaint,
-            literacy_level=lit_level,
-            rag_context_section=rag_section,
-            trust_level=f"{trust:.2f}",
-            trust_description=trust_desc,
-            disclosure_level=disclosure_level.value,
+            exam_clause=exam_clause,
+            exam_section=exam_section,
+            trust_behavior=trust_behavior,
             emotional_state=emotional_desc,
             emotional_event_instruction=emotional_instruction,
-            disclosure_instructions=disclosure_instr,
-            behavioral_constraints=behavioral_str,
-            conversation_history=history_str,
-            trainee_utterance=trainee_utterance,
+            disclosure_instruction=disclosure_instr,
+            already_told=already_told,
+            new_this_turn=new_this_turn,
+            withheld=withheld,
+            behavioral_section=behavioral_section,
+            rag_context_section=self._format_rag_context(rag_hits or []),
         )
+
+    def _build_messages(self, state: PatientState, trainee_utterance: str, case: Case) -> List[dict]:
+        """The whole encounter as chat turns: clinician = user, patient = assistant."""
+        messages = [
+            {"role": "user", "content": self.ENCOUNTER_START},
+            {"role": "assistant", "content": case.chief_complaint},
+        ]
+        for m in state.conversation_history:
+            role = "user" if m["role"] == "trainee" else "assistant"
+            messages.append({"role": role, "content": m["content"]})
+        messages.append({"role": "user", "content": trainee_utterance})
+        return messages
 
     def _get_rag_hits(self, diagnosis: str, trainee_utterance: str) -> List:
         """Retrieve relevant chunks from the vector store. Returns [] on failure."""
@@ -257,37 +324,44 @@ Describe them naturally in your own words based on your health literacy level.""
             + "\n".join(lines) + "\n"
         )
     
-    async def _generate_with_llm(self, prompt: str) -> str:
-        """Generate response using LLM"""
+    async def _generate_with_llm(self, system_prompt: str, messages: List[dict]) -> str:
+        """Generate response using LLM. Raises LLMUnavailableError on failure."""
         try:
             if self.provider in ["ollama", "huggingface"]:
                 response = await self.llm_client.chat_completions_create(
                     model=self.model,
-                    messages=[{"role": "user", "content": prompt}],
+                    messages=[{"role": "system", "content": system_prompt}] + messages,
                     temperature=0.7,
                     max_tokens=300,
                 )
-                return response["message"]["content"].strip()
+                text = response["message"]["content"]
             elif self.provider in ["openai", "llama_cpp"]:
                 model_name = self.model or ("gpt-4o-mini" if self.provider == "openai" else "tinyllama")
+                # Current free-tier models (Gemini Flash, gpt-oss) think before
+                # answering and those tokens count against max_tokens, so a tight
+                # cap returns an empty reply. Length is governed by the prompt.
                 response = await self.llm_client.chat.completions.create(
                     model=model_name,
-                    messages=[{"role": "user", "content": prompt}],
+                    messages=[{"role": "system", "content": system_prompt}] + messages,
                     temperature=0.7,
-                    max_tokens=300,
+                    max_tokens=2048,
                 )
-                return response.choices[0].message.content.strip()
+                text = response.choices[0].message.content
             else:  # anthropic
                 response = await self.llm_client.messages.create(
-                    model="claude-3-opus-20240229",
+                    model=self.model or "claude-sonnet-5-5",
                     max_tokens=300,
-                    messages=[{"role": "user", "content": prompt}],
+                    system=system_prompt,
+                    messages=messages,
                 )
-                return response.content[0].text.strip()
+                text = response.content[0].text
         except Exception as e:
             print(f"LLM generation error: {e}")
-            return "I'm sorry, I'm having trouble explaining that right now."
-    
+            raise LLMUnavailableError(str(e)) from e
+        if not text or not text.strip():
+            raise LLMUnavailableError("The model returned an empty reply.")
+        return text.strip()
+
     def _generate_fallback(
         self,
         state: PatientState,
