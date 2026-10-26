@@ -557,6 +557,13 @@ async def root():
     return FileResponse(web_dir / "index.html")
 
 
+@app.get("/how-it-works")
+async def how_it_works():
+    """Serve the interactive walkthrough of an encounter"""
+    web_dir = Path(__file__).parent.parent.parent / "web"
+    return FileResponse(web_dir / "how-it-works.html")
+
+
 @app.get("/api/cases")
 async def list_cases():
     """List available cases with full metadata for frontend"""
