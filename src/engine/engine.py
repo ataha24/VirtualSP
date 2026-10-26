@@ -432,8 +432,14 @@ class DialogueEngine:
             # Symptoms requiring specific questions
             if symptom.requires_specific_question:
                 # Check if utterance asks about this symptom
-                if (self._asks_about_symptom(trainee_utterance, symptom)
-                        or symptom.name in classification.asked_about_symptoms):
+                # The LLM classifier judges meaning ("that sounds hard" is not a
+                # question about sounds); keyword overlap is only the fallback
+                # for heuristic mode.
+                if classification.from_llm:
+                    asked = symptom.name in classification.asked_about_symptoms
+                else:
+                    asked = self._asks_about_symptom(trainee_utterance, symptom)
+                if asked:
                     should_disclose = True
             else:
                 # For general symptoms, disclose if trust is sufficient
@@ -459,8 +465,8 @@ class DialogueEngine:
             return True
         
         # Check layperson description keywords
-        description_words = symptom.layperson_description.lower().split()
-        key_words = [w for w in description_words if len(w) > 4]
+        description_words = re.findall(r"[a-z']+", symptom.layperson_description.lower())
+        key_words = [w for w in description_words if len(w) > 4 and w not in GUARDRAIL_IGNORED_WORDS]
         
         matches = sum(1 for w in key_words if w in utterance_lower)
         return matches >= 2 or (len(key_words) <= 2 and matches >= 1)
