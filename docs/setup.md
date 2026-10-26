@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Python 3.9+
+- Python 3.11+
 - OpenAI API Key (or compatible LLM provider)
 
 ## Installation
