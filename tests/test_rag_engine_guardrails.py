@@ -14,7 +14,7 @@ class DummyClassifier:
     def reset(self):
         return None
 
-    async def classify(self, trainee_utterance, patient_last_statement="", conversation_context=""):
+    async def classify(self, trainee_utterance, patient_last_statement="", conversation_context="", symptom_topics=None):
         return UtteranceClassification(
             question_type=QuestionType.CLOSED,
             empathy_level=EmpathyLevel.NEUTRAL,
@@ -93,3 +93,87 @@ async def test_guardrail_regenerates_when_response_leaks_undisclosed_or_wrong_ti
     assert result.patient_response == "I am not sure. It happened this morning."
     assert any(item["action"] == "regenerate_once" for item in result.guardrail_actions)
 
+
+
+def test_guardrail_ignores_everyday_words_shared_with_undisclosed_symptoms():
+    case = Case(
+        case_id="t2",
+        diagnosis="Bell's palsy",
+        localization="facial_nerve",
+        chief_complaint="My face looks crooked",
+        symptoms=[
+            SymptomDefinition(
+                name="facial_weakness_unilateral",
+                layperson_description="The whole right side of my face is drooping, I can't move it",
+                medical_term="facial weakness",
+                onset="sudden this morning",
+                severity=0.8,
+                requires_trust=0.0,
+                requires_specific_question=False,
+            ),
+            SymptomDefinition(
+                name="hyperacusis",
+                layperson_description="Sounds are really loud in my right ear, it's bothering me",
+                medical_term="hyperacusis",
+                onset="sudden this morning",
+                severity=0.3,
+                requires_trust=0.9,
+                requires_specific_question=True,
+            ),
+        ],
+        red_flags=[],
+        persona=PatientPersona(name="Test", age=40, gender="female", occupation="x", initial_trust=0.5),
+    )
+    engine = DialogueEngine(classifier=DummyClassifier(), generator=DummyGenerator(), rag_enabled=False)
+    engine.initialize_session(case)
+
+    # Talking about the disclosed right-sided weakness is not a hyperacusis leak
+    ordinary = "The right side of my face is drooping and I really can't move it."
+    assert engine._detect_guardrail_violations(ordinary, ["facial_weakness_unilateral"]) == []
+
+    # Describing the undisclosed symptom itself still is
+    leak = "Sounds are so loud and it's bothering me."
+    assert "undisclosed_symptom:hyperacusis" in engine._detect_guardrail_violations(
+        leak, ["facial_weakness_unilateral"]
+    )
+
+
+@pytest.mark.asyncio
+async def test_gated_symptom_unlocks_when_classifier_flags_question_in_other_words():
+    class TopicClassifier(DummyClassifier):
+        async def classify(self, trainee_utterance, patient_last_statement="", conversation_context="", symptom_topics=None):
+            assert "hyperacusis" in symptom_topics
+            result = await super().classify(trainee_utterance)
+            result.asked_about_symptoms = ["hyperacusis"]
+            return result
+
+    class PlainGenerator(DummyGenerator):
+        async def generate(self, *args, **kwargs):
+            return "Yeah, actually.", []
+
+    case = Case(
+        case_id="t3",
+        diagnosis="Bell's palsy",
+        localization="facial_nerve",
+        chief_complaint="My face looks crooked",
+        symptoms=[
+            SymptomDefinition(
+                name="hyperacusis",
+                layperson_description="Sounds are really loud in my right ear, it's bothering me",
+                medical_term="hyperacusis",
+                onset="this morning",
+                severity=0.3,
+                requires_trust=0.4,
+                requires_specific_question=True,
+            ),
+        ],
+        red_flags=[],
+        persona=PatientPersona(name="Test", age=40, gender="female", occupation="x", initial_trust=0.8),
+    )
+    engine = DialogueEngine(classifier=TopicClassifier(), generator=PlainGenerator(), rag_enabled=False)
+    engine.initialize_session(case)
+
+    # "hearing" shares no keywords with the description; only the classifier links them
+    await engine.process_turn("Any changes in your hearing?")
+
+    assert "hyperacusis" in engine.state.clinical.disclosed_symptoms

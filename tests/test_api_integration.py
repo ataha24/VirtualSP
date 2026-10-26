@@ -22,7 +22,7 @@ def test_list_cases():
     assert len(data["cases"]) > 0
 
 def test_session_lifecycle():
-    """Verify full session flow: start -> turn -> state -> end"""
+    """Verify full stateless session flow: start -> turn -> state -> transcript"""
     # 1. List cases to get a valid ID
     cases_resp = client.get("/api/cases")
     case_id = cases_resp.json()["cases"][0]["case_id"]
@@ -34,14 +34,15 @@ def test_session_lifecycle():
     })
     assert start_resp.status_code == 200
     session_data = start_resp.json()
-    session_id = session_data["session_id"]
-    assert session_id is not None
+    token = session_data["session"]
+    assert token
+    assert session_data["session_id"]
 
     # 3. Send a turn
-    # We use a mocked engine ideally, but for integration we rely on the logic 
+    # We use a mocked engine ideally, but for integration we rely on the logic
     # to handle missing LLM clients gracefully (heuristic fallback)
     turn_resp = client.post("/api/session/turn", json={
-        "session_id": session_id,
+        "session": token,
         "trainee_utterance": "Hello, how are you feeling today?"
     })
     assert turn_resp.status_code == 200
@@ -50,21 +51,65 @@ def test_session_lifecycle():
     assert turn_data["turn_number"] == 1
     assert "debug" in turn_data
 
+    # The refreshed token carries the advanced state forward
+    token = turn_data["session"]
+    assert token
+
     # 4. Check state
-    state_resp = client.get(f"/api/session/{session_id}/state")
+    state_resp = client.post("/api/session/state", json={"session": token})
     assert state_resp.status_code == 200
     state_data = state_resp.json()
-    assert state_data["session_id"] == session_id
+    assert state_data["session_id"] == session_data["session_id"]
     assert state_data["turn_count"] == 1
 
-    # 5. End session
-    del_resp = client.delete(f"/api/session/{session_id}")
-    assert del_resp.status_code == 200
+    # 5. A second turn continues from turn 1 rather than restarting
+    turn2 = client.post("/api/session/turn", json={
+        "session": token,
+        "trainee_utterance": "Can you tell me more about that?"
+    })
+    assert turn2.status_code == 200
+    assert turn2.json()["turn_number"] == 2
 
-    # 6. Verify session is gone
-    check_resp = client.get(f"/api/session/{session_id}/state")
-    assert check_resp.status_code == 404
+    # 6. Transcript reflects both turns
+    transcript = client.post("/api/session/transcript", json={"session": turn2.json()["session"]})
+    assert transcript.status_code == 200
+    body = transcript.json()
+    assert body["case_id"]
+    assert len([e for e in body["transcript"] if e["role"] == "trainee"]) == 2
 
+
+def test_session_rejects_tampered_token():
+    """A trainee must not be able to edit their own trust score."""
+    cases_resp = client.get("/api/cases")
+    case_id = cases_resp.json()["cases"][0]["case_id"]
+
+    start = client.post("/api/session/start", json={"case_id": case_id})
+    token = start.json()["session"]
+
+    body, signature = token.split(".")
+    forged = f"{body}x.{signature}"
+
+    resp = client.post("/api/session/turn", json={
+        "session": forged,
+        "trainee_utterance": "Hello",
+    })
+    assert resp.status_code == 401
+
+
+def test_session_rejects_malformed_token():
+    resp = client.post("/api/session/state", json={"session": "not-a-token"})
+    assert resp.status_code == 401
+
+
+def test_session_rejects_unlisted_base_url():
+    """A caller cannot point the server at an arbitrary host (SSRF)"""
+    case_id = client.get("/api/cases").json()["cases"][0]["case_id"]
+    response = client.post(
+        "/api/session/start",
+        json={"case_id": case_id},
+        headers={"X-LLM-Provider": "openai", "X-LLM-Base-Url": "http://169.254.169.254/latest"},
+    )
+    assert response.status_code == 400
 
 def test_rag_status_endpoint():
     response = client.get("/api/admin/rag/status")
@@ -99,17 +144,25 @@ def test_rag_case_preview_and_session_start():
     )
     assert start.status_code == 200
     start_data = start.json()
-    session_id = start_data["session_id"]
+    token = start_data["session"]
 
     turn = client.post(
         "/api/session/turn",
         json={
-            "session_id": session_id,
+            "session": token,
             "trainee_utterance": "When did the symptoms start?",
         },
     )
     assert turn.status_code == 200
     assert turn.json()["debug"]["retrieval_used"] in [True, False]
+
+    # A generated case has no file on disk, so it must survive inside the token
+    transcript = client.post(
+        "/api/session/transcript",
+        json={"session": turn.json()["session"]},
+    )
+    assert transcript.status_code == 200
+    assert transcript.json()["case_id"].startswith("rag_")
 
 
 def test_rag_case_preview_with_user_corpus(tmp_path):

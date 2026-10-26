@@ -1,0 +1,14 @@
+# Keep the build context small and secret-free: it is uploaded to Fly's builder.
+.env
+.env.*
+.git
+venv/
+.venv/
+**/__pycache__/
+data/knowledge/
+data/rag_db/
+docs/
+tests/
+scripts/
+site/
+grant_proposal.html

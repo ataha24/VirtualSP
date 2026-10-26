@@ -40,6 +40,8 @@ plugins:
 nav:
   - Home: index.md
   - Setup: setup.md
+  - Getting an API key: api-keys.md
+  - Deployment: deployment.md
   - Contributing: contributing.md
   - API Reference:
       - API Endpoints: api/endpoints.md
