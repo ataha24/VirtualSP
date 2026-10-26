@@ -42,3 +42,11 @@ data/models/
 
 # Vercel
 .vercel
+
+# Local-only material: course PDFs, NEJM articles and the indexes built from
+# them are copyrighted and must never be committed: this repo is public.
+data/knowledge/
+docs/knowledge/
+data/rag_db/
+*.pdf
+grant_proposal.html
