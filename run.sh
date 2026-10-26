@@ -15,7 +15,7 @@ source venv/bin/activate
 # Install dependencies if needed
 if [ ! -f "venv/.installed" ]; then
     echo "Installing dependencies..."
-    pip install -r requirements.txt
+    pip install -r requirements-local.txt
     touch venv/.installed
 fi
 

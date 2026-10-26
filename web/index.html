@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VirtualSP | Clinical Training Platform</title>
-    <meta name="description" content="Advanced neurology simulation for clinical training">
+    <title>VirtualSP</title>
+    <meta name="description" content="Standardized patient practice for neurology history taking">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap"
         rel="stylesheet">
 
     <link rel="stylesheet" href="/static/styles.css">
@@ -26,7 +26,7 @@
         <header class="header">
             <div class="header-content">
                 <div class="logo-container">
-                    <h1 class="logo">Virtual<span class="logo-accent">SP</span></h1>
+                    <h1 class="logo">VirtualSP</h1>
                 </div>
                 <nav class="nav-tabs" id="navTabs">
                     <button class="nav-tab active" data-screen="caseSelectionScreen">Cases</button>
@@ -35,7 +35,7 @@
                 <div class="header-actions">
                     <div class="session-info" id="sessionInfo"></div>
                     <button class="theme-toggle" id="themeToggle" title="Toggle theme">
-                        <span id="themeIcon">☀️</span>
+                        <span id="themeIcon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></span>
                     </button>
                 </div>
             </div>
@@ -48,53 +48,39 @@
             <!-- LANDING / CASE SELECTION SCREEN -->
             <!-- ================================ -->
             <div class="screen" id="caseSelectionScreen">
-                <!-- Hero Section -->
-                <div class="hero-section">
-                    <div class="hero-content">
-                        <span class="hero-badge">🩺 Neurology Focus</span>
-                        <h2 class="hero-title">Master Clinical Reasoning</h2>
-                        <p class="hero-subtitle">Practice with standardized patients that respond dynamically to your
-                            communication style. Build rapport, elicit symptoms, and develop diagnostic intuition.</p>
-                    </div>
-                    <div class="hero-stats">
-                        <div class="hero-stat">
-                            <span class="stat-number" id="caseCount">-</span>
-                            <span class="stat-label">Cases</span>
-                        </div>
-                        <div class="hero-stat">
-                            <span class="stat-number">∞</span>
-                            <span class="stat-label">Variations</span>
-                        </div>
-                        <div class="hero-stat">
-                            <span class="stat-number">🎯</span>
-                            <span class="stat-label">Realtime Feedback</span>
-                        </div>
-                    </div>
-                </div>
+                <section class="intro">
+                    <p class="eyebrow">Neurology · Standardized patient practice</p>
+                    <h2 class="intro-title">Today&rsquo;s clinic</h2>
+                    <p class="intro-text">Each patient remembers how you treat them. Build trust and they tell you
+                        more; rush or dismiss them and they hold back. Choose a patient to read their chart, then take
+                        the history.</p>
+                    <p class="intro-meta"><span id="caseCount">–</span> patients waiting · uses your own model key
+                        (<button type="button" class="link-button" data-goto="settingsScreen">Settings</button>)</p>
+                </section>
 
-                <!-- Case Categories -->
-                <div class="case-section">
-                    <div class="section-header">
-                        <h3>🩺 Available Cases</h3>
-                        <span class="specialty-badge">Neurology</span>
+                <section class="case-section" aria-label="Patients">
+                    <div class="case-list-head" aria-hidden="true">
+                        <span>No.</span>
+                        <span>Presentation</span>
+                        <span>Patient</span>
+                        <span>Difficulty</span>
+                        <span></span>
                     </div>
-
                     <div class="case-list" id="caseList">
                         <div class="loading-spinner"></div>
                     </div>
-                </div>
+                </section>
 
                 <!-- RAG Dynamic Case Generator -->
                 <div class="rag-section">
                     <div class="section-header">
-                        <h3>🧪 RAG Case Lab</h3>
+                        <h3>RAG Case Lab</h3>
                         <span class="specialty-badge">Dynamic</span>
                     </div>
 
                     <div class="rag-grid">
                         <div class="settings-card rag-builder">
                             <div class="card-header">
-                                <span class="card-icon">🧠</span>
                                 <h3>Generate Case From Prompt</h3>
                             </div>
                             <p class="card-subtitle">Create a new SP encounter at runtime from your curriculum knowledge
@@ -145,7 +131,6 @@
 
                         <div class="settings-card rag-preview hidden" id="ragPreviewCard">
                             <div class="card-header">
-                                <span class="card-icon">📄</span>
                                 <h3>RAG Case Preview</h3>
                             </div>
                             <div class="rag-preview-meta">
@@ -166,24 +151,14 @@
                     </div>
                 </div>
 
-                <!-- Quick Tips -->
-                <div class="tips-section">
-                    <h4>💡 Pro Tips</h4>
-                    <div class="tips-grid">
-                        <div class="tip-card">
-                            <span class="tip-icon">🤝</span>
-                            <p>Build rapport before diving into clinical questions</p>
-                        </div>
-                        <div class="tip-card">
-                            <span class="tip-icon">👂</span>
-                            <p>Use open-ended questions to let patients share</p>
-                        </div>
-                        <div class="tip-card">
-                            <span class="tip-icon">🎯</span>
-                            <p>Ask about red flags: sudden onset, severity, associated symptoms</p>
-                        </div>
-                    </div>
-                </div>
+                <aside class="tips-section">
+                    <h4>Before you start</h4>
+                    <ol class="tips-list">
+                        <li>Introduce yourself and build rapport before the clinical questions.</li>
+                        <li>Open questions let the patient tell their story; closed ones confirm details.</li>
+                        <li>Some symptoms only come out if you ask about them specifically.</li>
+                    </ol>
+                </aside>
             </div>
 
             <!-- ================================ -->
@@ -192,23 +167,61 @@
             <div class="screen hidden" id="settingsScreen">
                 <div class="settings-container">
                     <div class="settings-header">
-                        <h2>⚙️ Simulation Settings</h2>
-                        <p>Customize your training experience</p>
+                        <h2>Settings</h2>
+                        <p>How the simulation behaves, and which model plays the patient.</p>
                     </div>
 
                     <div class="settings-grid">
+                        <!-- LLM Provider Card -->
+                        <div class="settings-card wide">
+                            <div class="card-header">
+                                <h3>Model provider</h3>
+                            </div>
+                            <p class="card-subtitle">VirtualSP uses your own API key. It stays in this browser tab and is never stored on the server.</p>
+                            <div class="provider-select">
+                                <select id="llmProviderSelect" class="form-select">
+                                    <optgroup label="Free tier available">
+                                        <option value="gemini">Google Gemini</option>
+                                        <option value="groq">Groq</option>
+                                        <option value="openrouter">OpenRouter</option>
+                                        <option value="cerebras">Cerebras</option>
+                                    </optgroup>
+                                    <optgroup label="Paid">
+                                        <option value="openai">OpenAI</option>
+                                        <option value="anthropic">Anthropic</option>
+                                    </optgroup>
+                                    <optgroup label="Runs on your machine">
+                                        <option value="ollama">Ollama (local)</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <p class="provider-hint" id="providerHint"></p>
+
+                            <label class="field-label" for="llmApiKeyInput">API key</label>
+                            <div class="key-row">
+                                <input type="password" id="llmApiKeyInput" class="form-input"
+                                       autocomplete="off" spellcheck="false"
+                                       placeholder="Paste your key — cleared when you close this tab">
+                                <button type="button" class="btn btn-secondary" id="toggleKeyVisibility"
+                                        aria-label="Show or hide API key">Show</button>
+                                <button type="button" class="btn btn-secondary" id="clearApiKey">Clear</button>
+                            </div>
+
+                            <label class="field-label" for="llmModelInput">Model <span class="field-optional">(optional)</span></label>
+                            <input type="text" id="llmModelInput" class="form-input"
+                                   autocomplete="off" spellcheck="false">
+                        </div>
                         <!-- Difficulty Card -->
                         <div class="settings-card">
                             <div class="card-header">
-                                <span class="card-icon">📊</span>
                                 <h3>Difficulty</h3>
                             </div>
                             <div class="slider-control">
                                 <input type="range" id="difficultySlider" min="1" max="5" value="3"
                                     class="premium-slider">
                                 <div class="slider-labels">
-                                    <span>🌱 Beginner</span>
-                                    <span>🔥 Expert</span>
+                                    <span>Beginner</span>
+                                    <span>Expert</span>
                                 </div>
                                 <div class="slider-value-display" id="difficultyDisplay">Moderate</div>
                             </div>
@@ -219,22 +232,18 @@
                         <!-- Visibility Card -->
                         <div class="settings-card">
                             <div class="card-header">
-                                <span class="card-icon">👁️</span>
                                 <h3>State Visibility</h3>
                             </div>
                             <div class="visibility-toggle">
                                 <button class="vis-option active" data-value="hidden">
-                                    <span class="vis-icon">🙈</span>
                                     <span class="vis-label">Hidden</span>
                                     <span class="vis-desc">Realistic</span>
                                 </button>
                                 <button class="vis-option" data-value="visible">
-                                    <span class="vis-icon">👀</span>
                                     <span class="vis-label">Live</span>
                                     <span class="vis-desc">Learning</span>
                                 </button>
                                 <button class="vis-option" data-value="debrief">
-                                    <span class="vis-icon">📋</span>
                                     <span class="vis-label">Debrief</span>
                                     <span class="vis-desc">After</span>
                                 </button>
@@ -244,7 +253,6 @@
                         <!-- Randomization Card -->
                         <div class="settings-card wide">
                             <div class="card-header">
-                                <span class="card-icon">🎲</span>
                                 <h3>Persona Randomization</h3>
                             </div>
                             <p class="card-subtitle">Add unpredictability for varied encounters</p>
@@ -274,7 +282,6 @@
                         <!-- Feedback Card -->
                         <div class="settings-card">
                             <div class="card-header">
-                                <span class="card-icon">📝</span>
                                 <h3>Feedback</h3>
                             </div>
                             <div class="toggle-list">
@@ -299,7 +306,6 @@
                         <!-- Audio Card -->
                         <div class="settings-card">
                             <div class="card-header">
-                                <span class="card-icon">🎤</span>
                                 <h3>Voice Input</h3>
                             </div>
                             <div class="toggle-list">
@@ -316,29 +322,11 @@
                             </div>
                         </div>
 
-                        <!-- LLM Provider Card -->
-                        <div class="settings-card">
-                            <div class="card-header">
-                                <span class="card-icon">🤖</span>
-                                <h3>LLM Provider</h3>
-                            </div>
-                            <p class="card-subtitle">Select which model provider to use for patient responses</p>
-                            <div class="provider-select">
-                                <select id="llmProviderSelect" class="form-select">
-                                    <option value="ollama">Ollama (local)</option>
-                                    <option value="llama_cpp">llama.cpp (local)</option>
-                                    <option value="openai">OpenAI (cloud)</option>
-                                    <option value="anthropic">Anthropic (cloud)</option>
-                                    <option value="huggingface">Hugging Face (cloud)</option>
-                                    <option value="none">Fallback (heuristic)</option>
-                                </select>
-                            </div>
-                        </div>
                     </div>
 
                     <div class="settings-footer">
                         <button class="btn btn-secondary" id="resetSettings">Reset to Defaults</button>
-                        <button class="btn btn-primary" id="saveSettings">💾 Save Settings</button>
+                        <button class="btn btn-primary" id="saveSettings">Save Settings</button>
                     </div>
                 </div>
             </div>
@@ -349,16 +337,15 @@
             <div class="screen hidden" id="briefingScreen">
                 <div class="briefing-container">
                     <div class="briefing-header">
-                        <span class="briefing-badge">📋 Patient Dossier</span>
-                        <h2>Pre-Encounter Briefing</h2>
-                        <p class="briefing-subtitle">Review the following information before entering the room</p>
+                        <span class="briefing-badge">Chart</span>
+                        <h2>Before you go in</h2>
+                        <p class="briefing-subtitle">Read the triage note, then begin when you are ready to enter the room.</p>
                     </div>
 
                     <div class="briefing-grid">
                         <!-- Patient Demographics -->
                         <div class="briefing-card patient-demo">
                             <div class="card-header">
-                                <span class="card-icon">👤</span>
                                 <h3>Patient Information</h3>
                             </div>
                             <div class="demo-content">
@@ -384,7 +371,6 @@
                         <!-- Vitals -->
                         <div class="briefing-card vitals-card">
                             <div class="card-header">
-                                <span class="card-icon">💓</span>
                                 <h3>Vital Signs</h3>
                             </div>
                             <div class="vitals-grid">
@@ -414,7 +400,6 @@
                         <!-- Chief Complaint -->
                         <div class="briefing-card cc-card wide">
                             <div class="card-header">
-                                <span class="card-icon">💬</span>
                                 <h3>Chief Complaint</h3>
                             </div>
                             <p class="chief-complaint-text" id="briefingCC">
@@ -425,7 +410,6 @@
                         <!-- Setting & Instructions -->
                         <div class="briefing-card instructions-card wide">
                             <div class="card-header">
-                                <span class="card-icon">🎯</span>
                                 <h3>Your Task</h3>
                             </div>
                             <div class="setting-info">
@@ -443,7 +427,7 @@
                     <div class="briefing-footer">
                         <button class="btn btn-secondary" id="briefingBack">← Back to Cases</button>
                         <button class="btn btn-primary btn-large" id="beginEncounterBtn">
-                            🩺 Begin Encounter
+                            Begin Encounter
                         </button>
                     </div>
                 </div>
@@ -473,11 +457,11 @@
                         <!-- Non-verbal Cues -->
                         <div class="nonverbal-cues" id="nonverbalCues">
                             <div class="cue-item" id="eyeContactCue">
-                                <span class="cue-icon">👁️</span>
+                                <span class="cue-icon" data-tone="neutral"></span>
                                 <span class="cue-text">Normal eye contact</span>
                             </div>
                             <div class="cue-item" id="postureCue">
-                                <span class="cue-icon">🧍</span>
+                                <span class="cue-icon" data-tone="neutral"></span>
                                 <span class="cue-text">Neutral posture</span>
                             </div>
                         </div>
@@ -485,7 +469,7 @@
                         <!-- Trust Gauge -->
                         <div class="gauge-container" id="trustGaugeContainer">
                             <div class="gauge-header">
-                                <span class="gauge-label">🤝 Trust</span>
+                                <span class="gauge-label">Trust</span>
                                 <span class="gauge-value" id="trustValue">50%</span>
                             </div>
                             <div class="gauge-bar trust">
@@ -496,7 +480,7 @@
                         <!-- Frustration Gauge -->
                         <div class="gauge-container hidden" id="frustrationGaugeContainer">
                             <div class="gauge-header">
-                                <span class="gauge-label">😤 Frustration</span>
+                                <span class="gauge-label">Frustration</span>
                                 <span class="gauge-value" id="frustrationValue">0%</span>
                             </div>
                             <div class="gauge-bar frustration">
@@ -524,12 +508,12 @@
 
                         <!-- Labs / Imaging Button -->
                         <button class="btn btn-labs-imaging" id="labsImagingBtn">
-                            🔬 Labs / Imaging
+                            Labs / Imaging
                         </button>
 
                         <!-- End Encounter Button -->
                         <button class="btn btn-end-encounter" id="endEncounterBtn">
-                            ✨ End Encounter
+                            End Encounter
                         </button>
                     </div>
 
@@ -537,12 +521,12 @@
                     <div class="labs-modal-overlay hidden" id="labsModalOverlay">
                         <div class="labs-modal">
                             <div class="labs-modal-header">
-                                <h3>🔬 Labs & Imaging</h3>
+                                <h3>Labs & Imaging</h3>
                                 <button class="labs-modal-close" id="labsModalClose">&times;</button>
                             </div>
                             <div class="labs-modal-tabs">
-                                <button class="labs-tab active" data-tab="labs">🧪 Labs</button>
-                                <button class="labs-tab" data-tab="imaging">🩻 Imaging</button>
+                                <button class="labs-tab active" data-tab="labs">Labs</button>
+                                <button class="labs-tab" data-tab="imaging">Imaging</button>
                             </div>
                             <div class="labs-modal-body">
                                 <div class="labs-tab-content active" id="labsTabContent">
@@ -569,10 +553,8 @@
                             <textarea id="messageInput"
                                 placeholder="Ask your patient a question, or request imaging, labs, or pathology..."
                                 rows="2"></textarea>
-                            <button class="btn-icon hint-button" id="hintButton" title="Get a hint">
-                                <span class="hint-icon">💡</span>
-                            </button>
-                            <button class="btn-icon mic-button" id="micButton" title="Hold to speak">
+                            <button class="btn-icon hint-button" id="hintButton" title="Get a hint">Hint</button>
+                            <button class="btn-icon mic-button" id="micButton" title="Dictate">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
                                     <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
@@ -590,7 +572,7 @@
 
                     <!-- Debug Panel -->
                     <div class="debug-panel hidden" id="debugPanel">
-                        <h4>🔍 State Inspector</h4>
+                        <h4>State Inspector</h4>
                         <div class="debug-content" id="debugContent"></div>
                     </div>
                 </div>
@@ -602,9 +584,8 @@
             <div class="screen hidden" id="debriefScreen">
                 <div class="debrief-container">
                     <div class="debrief-header">
-                        <h2>✨ Encounter Complete</h2>
-                        <p class="debrief-subtitle" id="debriefSubtitle">Great work! Here's your performance breakdown.
-                        </p>
+                        <h2>Encounter Complete</h2>
+                        <p class="debrief-subtitle" id="debriefSubtitle">How the interview went, and what the patient never told you.</p>
                     </div>
 
                     <!-- Performance Grade -->
@@ -617,17 +598,14 @@
 
                     <div class="debrief-metrics">
                         <div class="metric-card">
-                            <span class="metric-icon">💬</span>
                             <span class="metric-value" id="finalTurns">0</span>
                             <span class="metric-label">Questions Asked</span>
                         </div>
                         <div class="metric-card">
-                            <span class="metric-icon">🔍</span>
                             <span class="metric-value" id="finalSymptoms">0</span>
                             <span class="metric-label">Findings</span>
                         </div>
                         <div class="metric-card">
-                            <span class="metric-icon">🤝</span>
                             <span class="metric-value" id="finalTrust">-</span>
                             <span class="metric-label">Final Trust</span>
                         </div>
@@ -637,21 +615,21 @@
                     <div class="feedback-section" id="feedbackSection">
                         <div class="feedback-grid">
                             <div class="feedback-card strengths">
-                                <h4>💪 Strengths</h4>
+                                <h4>Strengths</h4>
                                 <ul id="strengthsList">
                                     <li>Loading...</li>
                                 </ul>
                             </div>
 
                             <div class="feedback-card improvements">
-                                <h4>📈 Improve</h4>
+                                <h4>Improve</h4>
                                 <ul id="improvementsList">
                                     <li>Loading...</li>
                                 </ul>
                             </div>
 
                             <div class="feedback-card missed">
-                                <h4>❌ Missed</h4>
+                                <h4>Missed</h4>
                                 <ul id="missedList">
                                     <li>Loading...</li>
                                 </ul>
@@ -661,26 +639,26 @@
 
                     <!-- State Reveal -->
                     <div class="state-reveal hidden" id="stateReveal">
-                        <h3>🔓 Behind the Scenes</h3>
+                        <h3>Behind the Scenes</h3>
                         <div class="state-timeline" id="stateTimeline"></div>
                     </div>
 
                     <!-- Trust Chart -->
                     <div class="trust-trajectory" id="trustTrajectory">
-                        <h4>📈 Trust Trajectory</h4>
+                        <h4>Trust Trajectory</h4>
                         <canvas id="trustChart"></canvas>
                     </div>
 
                     <div class="debrief-actions">
-                        <button class="btn btn-secondary" id="viewTranscriptBtn">📄 Transcript</button>
-                        <button class="btn btn-primary" id="newEncounterBtn">🔄 New Encounter</button>
+                        <button class="btn btn-secondary" id="viewTranscriptBtn">Transcript</button>
+                        <button class="btn btn-primary" id="newEncounterBtn">New Encounter</button>
                     </div>
                 </div>
             </div>
         </main>
 
         <!-- Debug Toggle -->
-        <button class="debug-toggle" id="debugToggle" title="Toggle Debug Panel">🔍</button>
+        <button class="debug-toggle" id="debugToggle" title="Toggle Debug Panel" aria-label="Toggle debug panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
     </div>
 
     <script src="/static/app.js"></script>

@@ -5,6 +5,7 @@ The core state machine that processes each turn.
 This is where the magic happens - deterministic, auditable state updates.
 """
 
+import re
 from typing import Optional, List, Dict
 from dataclasses import dataclass, field
 
@@ -14,6 +15,16 @@ from ..classifiers.classifier import UtteranceClassifier, UtteranceClassificatio
 from .generator import ResponseGenerator
 from ..rag.schemas import RetrievedKnowledge
 from ..rag.retriever import HybridRetriever
+
+# Everyday words that appear in many layperson symptom descriptions. Counting
+# them as symptom keywords made ordinary replies ("my right side... I can't")
+# look like leaks of unrelated undisclosed symptoms.
+GUARDRAIL_IGNORED_WORDS = {
+    "right", "really", "can't", "couldn't", "don't", "there", "about", "whole",
+    "little", "thing", "things", "something", "since", "after", "before",
+    "still", "every", "always", "never", "other", "which", "would", "could",
+    "think", "pretty", "sometimes", "that's", "feels", "feeling",
+}
 
 
 @dataclass
@@ -133,6 +144,11 @@ class DialogueEngine:
             trainee_utterance=trainee_utterance,
             patient_last_statement=patient_last,
             conversation_context=context,
+            symptom_topics={
+                s.name: s.layperson_description
+                for s in self.state.clinical.get_undisclosed_symptoms()
+                if s.requires_specific_question
+            },
         )
         
         # Step 2: Update state based on classification
@@ -300,7 +316,10 @@ class DialogueEngine:
         for symptom in self.state.clinical.symptom_timeline:
             if symptom.name in allowed:
                 continue
-            keywords = [w for w in symptom.layperson_description.lower().split() if len(w) > 4]
+            keywords = [
+                w for w in re.findall(r"[a-z']+", symptom.layperson_description.lower())
+                if len(w) > 4 and w not in GUARDRAIL_IGNORED_WORDS
+            ]
             if not keywords:
                 continue
             matches = sum(1 for word in keywords if word in response_lower)
@@ -413,7 +432,8 @@ class DialogueEngine:
             # Symptoms requiring specific questions
             if symptom.requires_specific_question:
                 # Check if utterance asks about this symptom
-                if self._asks_about_symptom(trainee_utterance, symptom):
+                if (self._asks_about_symptom(trainee_utterance, symptom)
+                        or symptom.name in classification.asked_about_symptoms):
                     should_disclose = True
             else:
                 # For general symptoms, disclose if trust is sufficient

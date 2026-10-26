@@ -3,9 +3,84 @@
  * Neurology-focused standardized patient simulation
  */
 
+/**
+ * Bring-your-own-key providers.
+ *
+ * Everything except Anthropic and Ollama speaks the OpenAI wire format, so it
+ * reaches the server as provider "openai" with a different base URL.
+ * `free: true` marks providers with a no-cost tier — see docs/api-keys.md.
+ */
+const SpeechRecognitionImpl = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+const THEME_ICONS = {
+    sun: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
+    moon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+};
+
+const PROVIDER_PRESETS = {
+    gemini: {
+        label: 'Google Gemini',
+        provider: 'openai',
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/',
+        model: 'gemini-flash-lite-latest',
+        keyUrl: 'https://aistudio.google.com/apikey',
+        free: true,
+    },
+    groq: {
+        label: 'Groq',
+        provider: 'openai',
+        baseUrl: 'https://api.groq.com/openai/v1',
+        model: 'openai/gpt-oss-120b',
+        keyUrl: 'https://console.groq.com/keys',
+        free: true,
+    },
+    openrouter: {
+        label: 'OpenRouter',
+        provider: 'openai',
+        baseUrl: 'https://openrouter.ai/api/v1',
+        model: 'openrouter/free',
+        keyUrl: 'https://openrouter.ai/keys',
+        free: true,
+    },
+    cerebras: {
+        label: 'Cerebras',
+        provider: 'openai',
+        baseUrl: 'https://api.cerebras.ai/v1',
+        model: 'gpt-oss-120b',
+        keyUrl: 'https://cloud.cerebras.ai/',
+        free: true,
+    },
+    openai: {
+        label: 'OpenAI',
+        provider: 'openai',
+        baseUrl: '',
+        model: 'gpt-4o-mini',
+        keyUrl: 'https://platform.openai.com/api-keys',
+        free: false,
+    },
+    anthropic: {
+        label: 'Anthropic',
+        provider: 'anthropic',
+        baseUrl: '',
+        model: 'claude-sonnet-5-5',
+        keyUrl: 'https://console.anthropic.com/settings/keys',
+        free: false,
+    },
+    ollama: {
+        label: 'Ollama (local)',
+        provider: 'ollama',
+        baseUrl: '',
+        model: 'llama3.2',
+        keyUrl: 'https://ollama.com/download',
+        free: true,
+        local: true,
+    },
+};
+
 class NeuroSim {
     constructor() {
         this.sessionId = null;
+        this.session = null;   // signed encounter state; refreshed every turn
         this.timerInterval = null;
         this.startTime = null;
         this.turnCount = 0;
@@ -18,13 +93,13 @@ class NeuroSim {
         this.debugMode = false;
         this.currentCase = null;
         this.ragPreviewCase = null;
+        this.ragEnabled = true;
         this.ragCorpusFiles = [];
         this.ragUploadedCorpusId = null;
         this.ragCorpusFingerprint = null;
 
         // Audio recording
-        this.mediaRecorder = null;
-        this.audioChunks = [];
+        this.recognition = null;
         this.isRecording = false;
 
         // Hints tracking
@@ -43,7 +118,8 @@ class NeuroSim {
             showTimeline: true,
             enableMic: true,
             autoSend: false,
-            llmProvider: 'ollama',     // 'ollama' | 'llama_cpp' | 'openai' | 'anthropic' | 'none'
+            llmProvider: 'gemini',     // key into PROVIDER_PRESETS
+            llmModel: '',              // optional override of the preset's default model
         };
 
         // Neurology-focused case metadata
@@ -51,7 +127,6 @@ class NeuroSim {
             'mca_stroke_left': {
                 category: 'Stroke - Anterior Circulation',
                 anatomicalRegion: 'Left MCA Territory',
-                icon: '🧠',
                 teaser: '"My right arm feels weak and I can\'t find the right words..."',
                 keyFindings: ['Aphasia', 'Right hemiparesis', 'Facial droop'],
                 urgency: 'high'
@@ -59,7 +134,6 @@ class NeuroSim {
             'brainstem_stroke': {
                 category: 'Stroke - Posterior Circulation',
                 anatomicalRegion: 'Lateral Medulla (Wallenberg)',
-                icon: '🧠',
                 teaser: '"The room won\'t stop spinning and I keep choking on water..."',
                 keyFindings: ['Vertigo', 'Dysphagia', 'Crossed sensory'],
                 urgency: 'high'
@@ -67,7 +141,6 @@ class NeuroSim {
             'stroke_mimic': {
                 category: 'Stroke Mimic',
                 anatomicalRegion: 'Migraine with aura',
-                icon: '💫',
                 teaser: '"I\'ve had these headaches before, but this time my arm went numb..."',
                 keyFindings: ['Visual aura', 'Sensory symptoms', 'Headache'],
                 urgency: 'medium'
@@ -85,6 +158,95 @@ class NeuroSim {
         this.initTheme();
         this.bindEvents();
         this.loadCases();
+        this.hideRAGLabIfDisabled();
+    }
+
+    /** The deployment runs without the knowledge index, so the lab cannot work there. */
+    async hideRAGLabIfDisabled() {
+        try {
+            const status = await (await fetch('/api/admin/rag/status')).json();
+            this.ragEnabled = status.enabled;
+            if (!status.enabled) {
+                document.querySelector('.rag-section')?.setAttribute('hidden', '');
+            }
+        } catch (error) {
+            console.error('Failed to load RAG status:', error);
+        }
+    }
+
+    // ================================
+    // LLM CREDENTIALS (bring your own key)
+    // ================================
+
+    getProviderPreset() {
+        return PROVIDER_PRESETS[this.settings.llmProvider] || PROVIDER_PRESETS.gemini;
+    }
+
+    /**
+     * The key lives in sessionStorage, not localStorage, so it is dropped when
+     * the tab closes. Medical students often work on shared library machines.
+     */
+    getApiKey() {
+        return sessionStorage.getItem('virtualsp-api-key') || '';
+    }
+
+    setApiKey(key) {
+        if (key) {
+            sessionStorage.setItem('virtualsp-api-key', key);
+        } else {
+            sessionStorage.removeItem('virtualsp-api-key');
+        }
+    }
+
+    hasUsableCredentials() {
+        const preset = this.getProviderPreset();
+        return Boolean(preset.local || this.getApiKey());
+    }
+
+    llmHeaders() {
+        const preset = this.getProviderPreset();
+        const headers = { 'Content-Type': 'application/json' };
+
+        headers['X-LLM-Provider'] = preset.provider;
+        const model = (this.settings.llmModel || '').trim() || preset.model;
+        if (model) headers['X-LLM-Model'] = model;
+        if (preset.baseUrl) headers['X-LLM-Base-Url'] = preset.baseUrl;
+
+        const key = this.getApiKey();
+        if (key) headers['X-LLM-Api-Key'] = key;
+
+        return headers;
+    }
+
+    /** Refresh the "where do I get a key" line under the provider dropdown. */
+    updateProviderHint() {
+        const hint = document.getElementById('providerHint');
+        if (!hint) return;
+
+        const preset = this.getProviderPreset();
+        if (preset.local) {
+            hint.innerHTML = `Runs entirely on your machine — no API key needed. ` +
+                `<a href="${preset.keyUrl}" target="_blank" rel="noopener">Install Ollama</a>.`;
+            return;
+        }
+
+        const cost = preset.free ? 'Has a free tier' : 'Paid — usage is billed to you';
+        hint.innerHTML = `${cost}. ` +
+            `<a href="${preset.keyUrl}" target="_blank" rel="noopener">Get a ${preset.label} key</a> · ` +
+            `<a href="/static/api-keys.html" target="_blank" rel="noopener">Full guide</a>`;
+    }
+
+    /** POST JSON with the caller's LLM credentials attached. */
+    async apiPost(path, body) {
+        const response = await fetch(path, {
+            method: 'POST',
+            headers: this.llmHeaders(),
+            body: JSON.stringify(body || {}),
+        });
+        if (response.status === 401) {
+            throw new Error('This encounter could not be verified. Please start a new one.');
+        }
+        return response;
     }
 
     // ================================
@@ -120,6 +282,8 @@ class NeuroSim {
             showTimeline: true,
             enableMic: true,
             autoSend: false,
+            llmProvider: 'gemini',
+            llmModel: '',
         };
         this.applySettingsToUI();
         this.saveSettings();
@@ -153,7 +317,16 @@ class NeuroSim {
 
         // LLM provider select
         const providerSelect = document.getElementById('llmProviderSelect');
-        if (providerSelect) providerSelect.value = this.settings.llmProvider || 'ollama';
+        if (providerSelect) providerSelect.value = this.settings.llmProvider || 'gemini';
+
+        const modelInput = document.getElementById('llmModelInput');
+        if (modelInput) modelInput.placeholder = this.getProviderPreset().model || 'default';
+        if (modelInput) modelInput.value = this.settings.llmModel || '';
+
+        const keyInput = document.getElementById('llmApiKeyInput');
+        if (keyInput) keyInput.value = this.getApiKey();
+
+        this.updateProviderHint();
     }
 
     setSliderValue(id, value) {
@@ -190,6 +363,14 @@ class NeuroSim {
         // LLM provider
         const providerSelect = document.getElementById('llmProviderSelect');
         if (providerSelect) this.settings.llmProvider = providerSelect.value;
+
+        const modelInput = document.getElementById('llmModelInput');
+        if (modelInput) this.settings.llmModel = modelInput.value.trim();
+
+        // The API key is deliberately kept out of this.settings so it never
+        // reaches localStorage alongside the other preferences.
+        const keyInput = document.getElementById('llmApiKeyInput');
+        if (keyInput) this.setApiKey(keyInput.value.trim());
     }
 
     // ================================
@@ -206,7 +387,7 @@ class NeuroSim {
         document.documentElement.setAttribute('data-theme', theme);
         localStorage.setItem('virtualsp-theme', theme);
         const icon = document.getElementById('themeIcon');
-        if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+        if (icon) icon.innerHTML = theme === 'dark' ? THEME_ICONS.sun : THEME_ICONS.moon;
     }
 
     toggleTheme() {
@@ -223,6 +404,9 @@ class NeuroSim {
 
         // Logo home link
         document.querySelector('.logo')?.addEventListener('click', () => this.resetToHome());
+
+        document.querySelectorAll('[data-goto]').forEach(el =>
+            el.addEventListener('click', () => this.showScreen(el.dataset.goto)));
 
         // Navigation tabs
         document.querySelectorAll('.nav-tab').forEach(tab => {
@@ -262,6 +446,36 @@ class NeuroSim {
         document.getElementById('saveSettings')?.addEventListener('click', () => this.saveSettings());
         document.getElementById('resetSettings')?.addEventListener('click', () => this.resetSettings());
 
+        // Provider / API key controls
+        document.getElementById('llmProviderSelect')?.addEventListener('change', (e) => {
+            this.settings.llmProvider = e.target.value;
+            const modelInput = document.getElementById('llmModelInput');
+            if (modelInput) {
+                modelInput.value = '';
+                modelInput.placeholder = this.getProviderPreset().model || 'default';
+            }
+            this.settings.llmModel = '';
+            this.updateProviderHint();
+        });
+
+        document.getElementById('toggleKeyVisibility')?.addEventListener('click', () => {
+            const input = document.getElementById('llmApiKeyInput');
+            if (input) input.type = input.type === 'password' ? 'text' : 'password';
+        });
+
+        document.getElementById('clearApiKey')?.addEventListener('click', () => {
+            const input = document.getElementById('llmApiKeyInput');
+            if (input) input.value = '';
+            this.setApiKey('');
+            this.showToast('info', 'API Key Cleared', 'Your key has been removed from this browser.');
+        });
+
+        // Persist the key as soon as it is entered, so a trainee who forgets to
+        // hit Save still gets a working encounter.
+        document.getElementById('llmApiKeyInput')?.addEventListener('change', (e) => {
+            this.setApiKey(e.target.value.trim());
+        });
+
         // Send button
         document.getElementById('sendButton')?.addEventListener('click', () => this.sendMessage());
 
@@ -283,22 +497,15 @@ class NeuroSim {
         document.getElementById('newEncounterBtn')?.addEventListener('click', () => this.resetToHome());
         document.getElementById('viewTranscriptBtn')?.addEventListener('click', () => this.showTranscript());
 
-        // Microphone
+        // Microphone: click to start dictating, click again to stop
         const micButton = document.getElementById('micButton');
         if (micButton) {
-            micButton.addEventListener('mousedown', () => this.startRecording());
-            micButton.addEventListener('mouseup', () => this.stopRecording());
-            micButton.addEventListener('mouseleave', () => {
-                if (this.isRecording) this.stopRecording();
-            });
-            micButton.addEventListener('touchstart', (e) => {
-                e.preventDefault();
-                this.startRecording();
-            });
-            micButton.addEventListener('touchend', (e) => {
-                e.preventDefault();
-                this.stopRecording();
-            });
+            if (!SpeechRecognitionImpl) {
+                micButton.hidden = true;
+            } else {
+                micButton.addEventListener('click', () =>
+                    this.isRecording ? this.stopRecording() : this.startRecording());
+            }
         }
 
         // Hint button
@@ -376,7 +583,7 @@ class NeuroSim {
         overlay.classList.remove('hidden');
 
         try {
-            const response = await fetch(`/api/session/${this.sessionId}/studies`);
+            const response = await this.apiPost('/api/session/studies', { session: this.session });
             if (!response.ok) throw new Error('Failed to fetch studies');
             const data = await response.json();
 
@@ -386,7 +593,6 @@ class NeuroSim {
                 labsList.innerHTML = data.labs.map(lab => `
                     <div class="study-card" onclick="this.classList.toggle('expanded')">
                         <div class="study-card-header">
-                            <span class="study-icon">🧪</span>
                             <span class="study-name">${lab.name}</span>
                             <span class="study-expand">▼</span>
                         </div>
@@ -407,7 +613,6 @@ class NeuroSim {
                         return `
                             <div class="study-card expanded">
                                 <div class="study-card-header">
-                                    <span class="study-icon">🩻</span>
                                     <span class="study-name">${img.name}</span>
                                 </div>
                                 <div class="study-result">
@@ -420,7 +625,6 @@ class NeuroSim {
                         return `
                             <div class="study-card" onclick="this.classList.toggle('expanded')">
                                 <div class="study-card-header">
-                                    <span class="study-icon">🩻</span>
                                     <span class="study-name">${img.name}</span>
                                     <span class="study-expand">▼</span>
                                 </div>
@@ -454,7 +658,7 @@ class NeuroSim {
         overlay.classList.remove('hidden');
 
         try {
-            const response = await fetch(`/api/session/${this.sessionId}/studies`);
+            const response = await this.apiPost('/api/session/studies', { session: this.session });
             if (!response.ok) throw new Error('Failed to fetch studies');
             const data = await response.json();
 
@@ -464,7 +668,6 @@ class NeuroSim {
                 labsList.innerHTML = data.labs.map(lab => `
                     <div class="study-card" onclick="this.classList.toggle('expanded')">
                         <div class="study-card-header">
-                            <span class="study-icon">🧪</span>
                             <span class="study-name">${lab.name}</span>
                             <span class="study-expand">▼</span>
                         </div>
@@ -485,7 +688,6 @@ class NeuroSim {
                         return `
                             <div class="study-card expanded">
                                 <div class="study-card-header">
-                                    <span class="study-icon">🩻</span>
                                     <span class="study-name">${img.name}</span>
                                 </div>
                                 <div class="study-result">
@@ -497,7 +699,6 @@ class NeuroSim {
                         return `
                             <div class="study-card" onclick="this.classList.toggle('expanded')">
                                 <div class="study-card-header">
-                                    <span class="study-icon">🩻</span>
                                     <span class="study-name">${img.name}</span>
                                     <span class="study-expand">▼</span>
                                 </div>
@@ -528,12 +729,9 @@ class NeuroSim {
         const container = document.getElementById('toastContainer');
         if (!container) return;
 
-        const icons = { success: '✅', warning: '⚠️', error: '❌', info: 'ℹ️' };
-
         const toast = document.createElement('div');
         toast.className = `toast ${type}`;
         toast.innerHTML = `
-            <span class="toast-icon">${icons[type] || '📌'}</span>
             <div class="toast-content">
                 <div class="toast-title">${title}</div>
                 ${message ? `<div class="toast-message">${message}</div>` : ''}
@@ -582,44 +780,29 @@ class NeuroSim {
             console.warn('caseCount element not found');
         }
 
-        container.innerHTML = cases.map(c => {
+        container.innerHTML = cases.map((c, i) => {
             // Use display info from case JSON (vague descriptions)
             const displayCategory = c.display_category || 'Clinical Case';
             const displayPresentation = c.display_presentation || 'Standardized patient encounter';
-
-            // Icon based on category
-            const iconMap = {
-                'Acute Weakness': '💪',
-                'Acute Dizziness': '🌀',
-                'Headache with Neurological Symptoms': '🤕',
-                'Episodic Symptoms': '⚡',
-                'Facial Symptoms': '😶',
-                'Acute Headache': '🤯',
-                'Progressive Weakness': '📉',
-                'Loss of Consciousness': '😵'
-            };
-            const icon = iconMap[displayCategory] || '🏥';
+            const b = c.briefing || {};
+            const sex = (b.gender || '').charAt(0).toUpperCase();
+            const patient = [b.age ? `${b.age}${sex}` : '', b.setting || ''].filter(Boolean).join(' · ');
             const difficultyBars = this.getDifficultyBars(c.difficulty);
 
             return `
-                <div class="case-card" data-case-id="${c.case_id}">
-                    <div class="case-card-header">
-                        <div class="case-avatar">${icon}</div>
-                        <div class="case-info">
-                            <h3>${displayCategory}</h3>
-                            <span class="case-category">${displayPresentation}</span>
-                        </div>
-                    </div>
-                    <div class="case-meta">
-                        <div class="case-difficulty">
-                            <div class="difficulty-bar">${difficultyBars}</div>
-                            <span class="difficulty-label">${c.difficulty}/10</span>
-                        </div>
-                        <span class="case-start">
-                            Start Case →
-                        </span>
-                    </div>
-                </div>
+                <button type="button" class="case-card" data-case-id="${c.case_id}">
+                    <span class="case-room">${String(i + 1).padStart(2, '0')}</span>
+                    <span class="case-info">
+                        <span class="case-title">${displayCategory}</span>
+                        <span class="case-category">${displayPresentation}</span>
+                    </span>
+                    <span class="case-patient">${patient}</span>
+                    <span class="case-difficulty">
+                        <span class="difficulty-bar">${difficultyBars}</span>
+                        <span class="difficulty-label">${c.difficulty}/10</span>
+                    </span>
+                    <span class="case-start">Open chart</span>
+                </button>
             `;
         }).join('');
 
@@ -632,7 +815,7 @@ class NeuroSim {
         return Array.from({ length: 5 }, (_, i) => {
             const filled = i < Math.ceil(difficulty / 2);
             const level = difficulty >= 8 ? 'critical' : difficulty >= 6 ? 'high' : '';
-            return `<div class="difficulty-segment ${filled ? 'filled' : ''} ${filled ? level : ''}"></div>`;
+            return `<span class="difficulty-segment ${filled ? 'filled' : ''} ${filled ? level : ''}"></span>`;
         }).join('');
     }
 
@@ -911,17 +1094,7 @@ class NeuroSim {
             if (corpusId) {
                 requestBody.corpus_id = corpusId;
             }
-            if (this.settings.llmProvider && this.settings.llmProvider !== 'none') {
-                requestBody.provider = this.settings.llmProvider;
-            } else {
-                requestBody.provider = 'none';
-            }
-
-            const response = await fetch('/api/session/start_rag', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(requestBody),
-            });
+            const response = await this.apiPost('/api/session/start_rag', requestBody);
             if (!response.ok) {
                 const err = await response.json().catch(() => ({}));
                 throw new Error(err.detail || 'Failed to start RAG session');
@@ -945,18 +1118,33 @@ class NeuroSim {
     // ================================
     // SESSION MANAGEMENT
     // ================================
+    /**
+     * Without a key the server silently falls back to canned heuristic replies,
+     * which looks like a broken patient rather than a missing setting.
+     */
+    requireCredentials() {
+        if (this.hasUsableCredentials()) return true;
+
+        const preset = this.getProviderPreset();
+        this.showToast(
+            'error',
+            'API Key Needed',
+            `Add your ${preset.label} key in Settings to start an encounter.`
+        );
+        this.showScreen('settingsScreen');
+        document.getElementById('llmApiKeyInput')?.focus();
+        return false;
+    }
+
     async startSession(caseId) {
+        if (!this.requireCredentials()) return;
+
         try {
             // Build request with settings
             const requestBody = {
                 case_id: caseId,
                 difficulty: this.settings.difficulty,
             };
-
-            // Attach provider override if user selected one (and not 'none')
-            if (this.settings.llmProvider && this.settings.llmProvider !== 'none') {
-                requestBody.provider = this.settings.llmProvider;
-            }
 
             // Apply variance randomization
             if (this.settings.trustVariance > 0) {
@@ -972,11 +1160,7 @@ class NeuroSim {
                 requestBody.literacy_variance = this.settings.literacyVariance / 100;
             }
 
-            const response = await fetch('/api/session/start', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(requestBody),
-            });
+            const response = await this.apiPost('/api/session/start', requestBody);
 
             if (!response.ok) throw new Error('Failed to start session');
 
@@ -997,6 +1181,7 @@ class NeuroSim {
 
     initializeEncounterFromStart({ sessionData, caseKey, hints }) {
         this.sessionId = sessionData.session_id;
+        this.session = sessionData.session;
         this.currentCase = caseKey;
         this.currentTrust = sessionData.initial_trust || 0.5;
         this.currentFrustration = 0.0;
@@ -1069,13 +1254,13 @@ class NeuroSim {
             const cueIcon = eyeContactCue.querySelector('.cue-icon');
             if (trust < 0.3) {
                 cueText.textContent = 'Avoidant eye contact';
-                cueIcon.textContent = '👀';
+                cueIcon.dataset.tone = 'bad';
             } else if (trust > 0.7) {
                 cueText.textContent = 'Good eye contact';
-                cueIcon.textContent = '😊';
+                cueIcon.dataset.tone = 'good';
             } else {
                 cueText.textContent = 'Normal eye contact';
-                cueIcon.textContent = '👁️';
+                cueIcon.dataset.tone = 'neutral';
             }
         }
 
@@ -1084,13 +1269,13 @@ class NeuroSim {
             const cueIcon = postureCue.querySelector('.cue-icon');
             if (frustration > 0.5) {
                 cueText.textContent = 'Tense, closed posture';
-                cueIcon.textContent = '😤';
+                cueIcon.dataset.tone = 'bad';
             } else if (trust > 0.6) {
                 cueText.textContent = 'Relaxed, open posture';
-                cueIcon.textContent = '😌';
+                cueIcon.dataset.tone = 'good';
             } else {
                 cueText.textContent = 'Neutral posture';
-                cueIcon.textContent = '🧍';
+                cueIcon.dataset.tone = 'neutral';
             }
         }
     }
@@ -1104,6 +1289,9 @@ class NeuroSim {
 
         if (!message || !this.sessionId) return;
 
+        // Sending ends dictation; otherwise the recogniser keeps listening and
+        // writes the already-sent words back into the box.
+        this.stopRecording(true);
         input.value = '';
         const sendBtn = document.getElementById('sendButton');
         if (sendBtn) sendBtn.disabled = true;
@@ -1112,25 +1300,27 @@ class NeuroSim {
         this.showTypingIndicator();
 
         try {
-            const response = await fetch('/api/session/turn', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    session_id: this.sessionId,
-                    trainee_utterance: message,
-                }),
+            const response = await this.apiPost('/api/session/turn', {
+                session: this.session,
+                trainee_utterance: message,
             });
 
-            if (!response.ok) throw new Error('Turn processing failed');
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({}));
+                throw new Error(err.detail || 'Turn processing failed');
+            }
 
             const data = await response.json();
+
+            // The encounter state lives in this token — carry it to the next turn.
+            this.session = data.session;
 
             this.hideTypingIndicator();
             this.addMessage('patient', data.patient_response, data.emotional_event, data.rag_sources);
 
             // Notify of discovered study
             if (data.discovered_study) {
-                this.showToast('success', '🔬 Study Ordered', `${data.discovered_study} results are now available in the Labs/Imaging tab.`);
+                this.showToast('success', 'Study Ordered', `${data.discovered_study} results are now available in the Labs/Imaging tab.`);
                 // If the modal is currently open, refresh it
                 if (!document.getElementById('labsModalOverlay').classList.contains('hidden')) {
                     this.openLabsImaging();
@@ -1188,7 +1378,7 @@ class NeuroSim {
                 if (sympEl) sympEl.textContent = this.symptomsFound;
 
                 symptoms.forEach(s => {
-                    this.showToast('success', '🔍 Finding', s.replace(/_/g, ' '));
+                    this.showToast('success', 'Finding', s.replace(/_/g, ' '));
                 });
             }
 
@@ -1207,8 +1397,14 @@ class NeuroSim {
         } catch (error) {
             console.error('Failed to process turn:', error);
             this.hideTypingIndicator();
-            this.addMessage('patient', "I'm sorry, can you repeat that?");
-            this.showToast('error', 'Error', 'Failed to get response.');
+            // The server issued no new token, so the encounter is unchanged:
+            // take the unanswered message back out of the chat and let them resend.
+            const chat = document.getElementById('chatMessages');
+            if (chat?.lastElementChild?.classList.contains('trainee')) chat.lastElementChild.remove();
+            if (input) input.value = message;
+            const detail = document.createElement('span');
+            detail.textContent = error.message;
+            this.addMessage('system', `No reply this time (${detail.innerHTML}). Your message is back in the box; press send to try again.`);
         }
 
         if (sendBtn) sendBtn.disabled = false;
@@ -1228,14 +1424,14 @@ class NeuroSim {
 
         let label = role === 'patient' ? 'Patient' : 'You';
         if (role === 'system') label = 'System';
-        if (role === 'hint') label = '💡 Hint';
+        if (role === 'hint') label = 'Hint';
 
         // Strip leading/trailing quotes if present
         const cleanContent = content.replace(/^["']|["']$/g, '');
 
-        // Build RAG sources badge + popover for patient messages (always shown)
+        // Build RAG sources badge + popover for patient messages when RAG is on
         let ragHtml = '';
-        if (role === 'patient') {
+        if (role === 'patient' && this.ragEnabled) {
             const sources = ragSources || [];
             const chunksHtml = sources.length > 0
                 ? sources.map((s, i) => `
@@ -1250,8 +1446,8 @@ class NeuroSim {
                 `).join('')
                 : '<div class="rag-no-sources">No relevant sources matched this turn.</div>';
             const label2 = sources.length > 0
-                ? `📚 <span>${sources.length} source${sources.length > 1 ? 's' : ''}</span>`
-                : `📚 <span>no sources</span>`;
+                ? `<span>${sources.length} source${sources.length > 1 ? 's' : ''}</span>`
+                : `<span>no sources</span>`;
             ragHtml = `
                 <div class="rag-sources-wrapper">
                     <button class="rag-sources-btn${sources.length === 0 ? ' rag-sources-empty' : ''}" aria-label="View RAG sources">
@@ -1273,8 +1469,8 @@ class NeuroSim {
             </div>
         `;
 
-        // Toggle popover on button click (always active for patient messages)
-        if (role === 'patient') {
+        // Toggle popover on button click
+        if (role === 'patient' && this.ragEnabled) {
             const btn = messageDiv.querySelector('.rag-sources-btn');
             const popover = messageDiv.querySelector('.rag-popover');
             if (btn && popover) {
@@ -1338,7 +1534,7 @@ class NeuroSim {
         messageDiv.className = 'message hint';
         messageDiv.innerHTML = `
             <div class="message-bubble">
-                <div class="message-label">💡 Hint ${this.hintsUsed}/${this.currentHints.length}</div>
+                <div class="message-label">Hint ${this.hintsUsed}/${this.currentHints.length}</div>
                 <div class="message-content">${hint}</div>
             </div>
         `;
@@ -1387,7 +1583,7 @@ class NeuroSim {
 
     async fetchAndShowState() {
         try {
-            const response = await fetch(`/api/session/${this.sessionId}/state`);
+            const response = await this.apiPost('/api/session/state', { session: this.session });
             const state = await response.json();
             this.updateDebug({ state });
         } catch (error) {
@@ -1411,7 +1607,7 @@ class NeuroSim {
         // Fetch final state for feedback
         let finalState = null;
         try {
-            const response = await fetch(`/api/session/${this.sessionId}/state`);
+            const response = await this.apiPost('/api/session/state', { session: this.session });
             finalState = await response.json();
         } catch (e) {
             console.error('Failed to fetch final state:', e);
@@ -1488,13 +1684,10 @@ class NeuroSim {
         if (letterEl) letterEl.textContent = grade;
 
         // Color based on grade
-        const colors = {
-            'A+': '#10b981', 'A': '#10b981', 'A-': '#10b981',
-            'B+': '#3b82f6', 'B': '#3b82f6', 'B-': '#3b82f6',
-            'C+': '#f59e0b', 'C': '#f59e0b', 'C-': '#f59e0b',
-            'D': '#ef4444',
-        };
-        gradeEl.style.background = `linear-gradient(135deg, ${colors[grade] || '#64748b'}, ${colors[grade] || '#64748b'}dd)`;
+        const tone = grade.startsWith('A') ? '--good' : grade.startsWith('B') ? '--accent'
+            : grade.startsWith('C') ? '--caution' : '--bad';
+        gradeEl.style.background = `var(${tone})`;
+        gradeEl.style.color = 'var(--surface)';
     }
 
     generateFeedback(performance, finalState) {
@@ -1529,13 +1722,7 @@ class NeuroSim {
 
         // Missed symptoms
         if (this.settings.showMissed) {
-            const disclosed = finalState?.clinical?.disclosed_symptoms || [];
-            const knownSymptoms = ['vertigo', 'dysphagia', 'ataxia', 'facial_numbness', 'nausea', 'hoarseness'];
-            knownSymptoms.forEach(s => {
-                if (!disclosed.includes(s)) {
-                    missed.push(s.replace(/_/g, ' '));
-                }
-            });
+            (finalState?.clinical?.undisclosed || []).forEach(s => missed.push(s.replace(/_/g, ' ')));
         }
 
         // Update UI
@@ -1597,10 +1784,14 @@ class NeuroSim {
         document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
         const screen = document.getElementById(screenId);
         if (screen) screen.classList.remove('hidden');
+        // Keep the nav highlight in sync when a screen is opened programmatically
+        document.querySelectorAll('.nav-tab').forEach(t =>
+            t.classList.toggle('active', t.dataset.screen === screenId));
     }
 
     resetToHome() {
         this.sessionId = null;
+        this.session = null;
         this.currentCase = null;
         this.turnCount = 0;
         this.symptomsFound = 0;
@@ -1651,7 +1842,7 @@ class NeuroSim {
             return;
         }
         try {
-            const response = await fetch(`/api/session/${this.sessionId}/transcript`);
+            const response = await this.apiPost('/api/session/transcript', { session: this.session });
             if (!response.ok) {
                 let errData;
                 try { errData = await response.json(); } catch (e) { }
@@ -1669,17 +1860,17 @@ class NeuroSim {
                 <head>
                     <title>Encounter Transcript</title>
                     <style>
-                        body { font-family: 'Inter', system-ui; padding: 2rem; max-width: 600px; margin: 0 auto; background: #0a0f1a; color: #f1f5f9; }
-                        h1 { color: #4ade80; }
+                        body { font-family: Georgia, 'Times New Roman', serif; padding: 2rem; max-width: 640px; margin: 0 auto; background: #fff; color: #1b1e22; }
+                        h1 { font-weight: 500; }
                         p { margin-bottom: 1em; line-height: 1.6; }
-                        strong { text-transform: capitalize; color: #94a3b8; }
+                        strong { font-family: system-ui, sans-serif; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: #7b8089; }
                     </style>
                 </head>
                 <body>
-                    <h1>📋 Encounter Transcript</h1>
+                    <h1>Encounter Transcript</h1>
                     <p><strong>Case:</strong> ${data.case_id}</p>
                     <p><strong>Diagnosis:</strong> ${data.diagnosis}</p>
-                    <hr style="border-color: #334155; margin: 2rem 0;">
+                    <hr style="border: 0; border-top: 1px solid #e2dfd7; margin: 2rem 0;">
                     ${transcriptHtml}
                 </body>
                 </html>
@@ -1706,8 +1897,12 @@ class NeuroSim {
 
         if (this.trustHistory.length < 2) return;
 
+        const css = getComputedStyle(document.documentElement);
+        const accent = css.getPropertyValue('--accent').trim();
+        const rule = css.getPropertyValue('--rule').trim();
+
         // Draw grid
-        ctx.strokeStyle = 'rgba(100, 116, 139, 0.2)';
+        ctx.strokeStyle = rule;
         ctx.lineWidth = 1;
         for (let y = 0; y <= height; y += height / 4) {
             ctx.beginPath();
@@ -1716,28 +1911,11 @@ class NeuroSim {
             ctx.stroke();
         }
 
-        // Draw gradient fill
-        const gradient = ctx.createLinearGradient(0, 0, 0, height);
-        gradient.addColorStop(0, 'rgba(74, 222, 128, 0.3)');
-        gradient.addColorStop(1, 'rgba(74, 222, 128, 0)');
-
-        ctx.beginPath();
         const stepX = width / (this.trustHistory.length - 1);
-        this.trustHistory.forEach((trust, i) => {
-            const x = i * stepX;
-            const y = height - (trust * height);
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-        });
-        ctx.lineTo(width, height);
-        ctx.lineTo(0, height);
-        ctx.closePath();
-        ctx.fillStyle = gradient;
-        ctx.fill();
 
         // Draw line
-        ctx.strokeStyle = '#4ade80';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.beginPath();
@@ -1750,106 +1928,85 @@ class NeuroSim {
         ctx.stroke();
 
         // Draw points
-        ctx.fillStyle = '#4ade80';
+        ctx.fillStyle = accent;
         this.trustHistory.forEach((trust, i) => {
             const x = i * stepX;
             const y = height - (trust * height);
             ctx.beginPath();
-            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
             ctx.fill();
         });
     }
 
     // ================================
-    // VOICE RECORDING
+    // VOICE INPUT
     // ================================
-    async startRecording() {
-        if (!this.settings.enableMic || this.isRecording) return;
+    // Uses the browser's own speech recognition, so it needs no server-side
+    // transcription service or API key. Text streams into the message box,
+    // where the trainee can edit it before sending.
+    startRecording() {
+        if (!this.settings.enableMic || this.isRecording || !SpeechRecognitionImpl) return;
 
-        const micButton = document.getElementById('micButton');
-
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-
-            const options = { mimeType: 'audio/webm;codecs=opus' };
-            if (!MediaRecorder.isTypeSupported(options.mimeType)) {
-                options.mimeType = 'audio/mp4';
-            }
-
-            this.mediaRecorder = new MediaRecorder(stream, options);
-            this.audioChunks = [];
-
-            this.mediaRecorder.ondataavailable = (event) => {
-                if (event.data.size > 0) {
-                    this.audioChunks.push(event.data);
-                }
-            };
-
-            this.mediaRecorder.onstop = async () => {
-                stream.getTracks().forEach(track => track.stop());
-                const audioBlob = new Blob(this.audioChunks, { type: options.mimeType });
-                await this.transcribeAudio(audioBlob);
-            };
-
-            this.mediaRecorder.start();
-            this.isRecording = true;
-            if (micButton) {
-                micButton.classList.add('recording');
-                micButton.title = 'Release to stop';
-            }
-
-        } catch (error) {
-            console.error('Failed to start recording:', error);
-            this.showToast('error', 'Microphone Error', 'Could not access microphone');
-        }
-    }
-
-    stopRecording() {
-        if (!this.isRecording || !this.mediaRecorder) return;
-
-        const micButton = document.getElementById('micButton');
-        this.mediaRecorder.stop();
-        this.isRecording = false;
-        if (micButton) {
-            micButton.classList.remove('recording');
-            micButton.classList.add('transcribing');
-            micButton.title = 'Transcribing...';
-        }
-    }
-
-    async transcribeAudio(audioBlob) {
-        const micButton = document.getElementById('micButton');
         const input = document.getElementById('messageInput');
+        const micButton = document.getElementById('micButton');
+        const prefix = input?.value ? input.value.replace(/\s*$/, ' ') : '';
+        let finalText = '';
 
-        try {
-            const formData = new FormData();
-            formData.append('audio', audioBlob, 'recording.webm');
+        const recognition = new SpeechRecognitionImpl();
+        recognition.lang = navigator.language || 'en-US';
+        recognition.continuous = true;
+        recognition.interimResults = true;
 
-            const response = await fetch('/api/transcribe', {
-                method: 'POST',
-                body: formData,
-            });
-
-            const data = await response.json();
-
-            if (data.success && data.text) {
-                if (input) input.value = data.text;
-                if (this.settings.autoSend) {
-                    this.sendMessage();
-                }
-            } else {
-                this.showToast('error', 'Transcription Failed', data.error || 'Unknown error');
+        // Rebuild from the full result list each time rather than appending,
+        // so a result the browser re-delivers is not typed twice.
+        recognition.onresult = (event) => {
+            if (recognition.discarded) return;
+            let interim = '';
+            finalText = '';
+            for (let i = 0; i < event.results.length; i++) {
+                const transcript = event.results[i][0].transcript;
+                if (event.results[i].isFinal) finalText += transcript;
+                else interim += transcript;
             }
+            if (input) input.value = prefix + finalText + interim;
+        };
 
-        } catch (error) {
-            console.error('Transcription request failed:', error);
-            this.showToast('error', 'Error', 'Failed to transcribe audio');
-        } finally {
+        recognition.onerror = (event) => {
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                this.showToast('error', 'Microphone blocked', 'Allow microphone access for this site to dictate.');
+            } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+                this.showToast('error', 'Dictation stopped', event.error);
+            }
+        };
+
+        recognition.onend = () => {
+            this.isRecording = false;
+            this.recognition = null;
             if (micButton) {
-                micButton.classList.remove('transcribing');
-                micButton.title = 'Hold to speak';
+                micButton.classList.remove('recording');
+                micButton.title = 'Dictate';
             }
+            if (this.settings.autoSend && finalText.trim() && !recognition.discarded) this.sendMessage();
+            else input?.focus();
+        };
+
+        recognition.start();
+        this.recognition = recognition;
+        this.isRecording = true;
+        if (micButton) {
+            micButton.classList.add('recording');
+            micButton.title = 'Stop dictating';
         }
+    }
+
+    /**
+     * discard: the dictated text has already been sent, so drop any results
+     * still in flight instead of writing them back into the cleared box.
+     */
+    stopRecording(discard = false) {
+        if (!this.recognition) return;
+        if (discard) this.recognition.discarded = true;
+        this.recognition.stop();
     }
 }
 

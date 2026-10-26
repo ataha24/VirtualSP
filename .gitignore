@@ -39,3 +39,6 @@ site/
 
 data/models/
 *.gguf
+
+# Vercel
+.vercel
