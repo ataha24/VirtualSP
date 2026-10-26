@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
     <link rel="stylesheet" href="/static/styles.css">
     <style>
         .guide {
@@ -19,23 +19,23 @@
         .guide h1 { margin-bottom: 0.5rem; }
         .guide h2 { margin-top: 2.5rem; }
         .guide h3 { margin-top: 1.75rem; margin-bottom: 0.5rem; }
-        .guide .lede { color: var(--text-secondary); font-size: 1.05rem; margin-bottom: 2rem; }
+        .guide .lede { color: var(--ink-2); font-size: 1.05rem; margin-bottom: 2rem; }
         .guide ol, .guide ul { padding-left: 1.4rem; }
         .guide li { margin: 0.4rem 0; }
-        .guide a { color: var(--neuro-primary); }
+        .guide a { color: var(--accent); }
         .guide code {
             font-family: 'JetBrains Mono', monospace;
             font-size: 0.9em;
-            background: var(--bg-tertiary);
+            background: var(--surface-2);
             padding: 0.15em 0.4em;
             border-radius: 4px;
         }
         .provider {
-            border: 1px solid var(--border-default);
+            border: 1px solid var(--rule);
             border-radius: var(--radius-md);
             padding: 1.25rem 1.5rem;
             margin: 1rem 0;
-            background: var(--bg-secondary);
+            background: var(--surface);
         }
         .provider h3 { margin-top: 0; }
         .badge {
@@ -49,11 +49,11 @@
             margin-left: 0.5rem;
             vertical-align: middle;
         }
-        .badge-rec { background: var(--neuro-primary); color: var(--text-inverse); }
-        .badge-free { background: var(--bg-tertiary); color: var(--text-secondary); }
+        .badge-rec { background: var(--accent); color: var(--accent-ink); }
+        .badge-free { background: var(--surface-2); color: var(--ink-2); }
         .callout {
-            border-left: 3px solid var(--neuro-primary);
-            background: var(--bg-secondary);
+            border-left: 3px solid var(--accent);
+            background: var(--surface);
             padding: 1rem 1.25rem;
             border-radius: 0 var(--radius-md) var(--radius-md) 0;
             margin: 1.5rem 0;
@@ -90,7 +90,7 @@
                 <li>Go to <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</li>
                 <li>Sign in with a Google account.</li>
                 <li>Click <strong>Create API key</strong>, then copy the value shown.</li>
-                <li>In VirtualSP, open <strong>Settings → LLM Provider</strong>, choose <strong>Google Gemini</strong>, and paste the key.</li>
+                <li>In VirtualSP, open <strong>Settings → Model provider</strong>, choose <strong>Google Gemini</strong>, and paste the key.</li>
             </ol>
         </div>
 
