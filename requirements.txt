@@ -1,3 +1,9 @@
+# Runtime dependencies for the deployed app.
+#
+# Kept deliberately small: this file is what the Docker image installs. The
+# RAG/embedding stack (chromadb, sentence-transformers, torch) is in
+# requirements-local.txt because it would make the image several GB — VectorStore falls back to its pure-Python TF-IDF backend without it.
+
 # Core
 fastapi>=0.109.0
 uvicorn>=0.27.0
@@ -5,23 +11,9 @@ pydantic>=2.5.3
 python-multipart>=0.0.9  # For file uploads
 
 # LLM Integration
-openai>=1.12.0
+openai>=1.12.0           # also covers Gemini/Groq/OpenRouter/Cerebras via base_url
 anthropic>=0.18.0
-
-# RAG / Embeddings
-chromadb>=0.4.22
-sentence-transformers>=2.3.1
-pypdf>=4.2.0
-beautifulsoup4>=4.12.0   # HTML parsing for web source ingestion
 
 # Utilities
 python-dotenv>=1.0.0
 httpx>=0.26.0
-
-# Testing
-pytest>=7.0.0,<9.0.0
-pytest-asyncio>=0.23.4
-
-# Speech-to-Text (optional - uses OpenAI API by default)
-# Uncomment for local Whisper:
-# openai-whisper==20231117

@@ -21,9 +21,13 @@ The system separates:
 ./run.sh
 ```
 
-> **Note**: This script sets up a virtual environment and installs dependencies automatically.
+> **Note**: This script sets up a virtual environment and installs dependencies automatically
+> from `requirements-local.txt` (full stack, including RAG). `requirements.txt` holds only the
+> lean runtime set used by the deployment.
 >
 > For Windows, troubleshooting, or manual setup, see the **[Detailed Setup Guide](docs/setup.md)**.
+
+You will also need a model API key — see the **[API key guide](docs/api-keys.md)** for free options.
 
 ## System Architecture
 
@@ -85,16 +89,25 @@ Dynamic cases beyond this list can be generated at runtime via the RAG system.
 
 ## LLM Providers
 
-The system supports multiple LLM backends with per-session override:
+VirtualSP is **bring-your-own-key**: each user supplies their own model API key in
+**Settings → LLM Provider**. The key is held in the browser tab, sent per-request, and never
+stored or logged server-side. Several providers have a free tier — see the
+**[API key guide](docs/api-keys.md)**.
 
-| Provider | Setting | Notes |
-|----------|---------|-------|
-| OpenAI | `openai` | GPT-4, GPT-4o, GPT-4o-mini |
-| Anthropic | `anthropic` | Claude 3 Opus |
-| Ollama | `ollama` | Local models (Llama 3.2, etc.) |
-| Hugging Face | `huggingface` | Hosted inference API |
-| llama.cpp | `llama_cpp` | OpenAI-compatible local server |
-| Heuristic | *(fallback)* | Rule-based, no API key needed |
+| Provider | Free tier | Notes |
+|----------|-----------|-------|
+| Google Gemini | ✅ | Recommended; no credit card required |
+| Groq | ✅ | Fastest responses |
+| OpenRouter | ✅ | Many models behind one key |
+| Cerebras | ✅ | |
+| OpenAI | ✗ | GPT-4o, GPT-4o-mini |
+| Anthropic | ✗ | Claude |
+| Ollama | ✅ | Runs locally; no key, local use only |
+| llama.cpp | ✅ | OpenAI-compatible local server |
+| Heuristic | — | Rule-based fallback when no key is set |
+
+Everything except Anthropic and Ollama speaks the OpenAI wire format, so it is reached through the
+`openai` provider with a different base URL.
 
 ## Project Structure
 
@@ -113,8 +126,24 @@ VirtualSP/
 │   ├── knowledge/      # RAG corpus and vector index
 │   └── rag_db/         # TF-IDF fallback store
 ├── tests/              # Unit and integration tests
-└── docs/               # API and architecture docs
+├── docs/               # API and architecture docs
+├── app.py              # Production entrypoint (re-exports the FastAPI app)
+├── Dockerfile          # Production image
+└── fly.toml            # Fly.io config
 ```
+
+## Deployment
+
+VirtualSP runs on [Fly.io](https://fly.io) at **https://virtualsp.fly.dev**. Every push to `master`
+runs the tests and, if they pass, deploys automatically (`.github/workflows/deploy.yml`). The
+hosted instance holds no model credentials — every user brings their own key — so it costs very
+little to run. See [docs/deployment.md](docs/deployment.md).
+
+Encounter state is not kept on the server. It travels in an HMAC-signed token held by the
+browser (`src/api/session_token.py`), so a trainee cannot edit their own trust score, and any
+machine can serve any turn. RAG dynamic cases and corpus upload are local-only; the 12 predefined
+cases, the full state machine, and voice dictation (done in the browser) work identically in both
+environments.
 
 ## Testing
 
@@ -180,12 +209,16 @@ LLAMA_CPP_API_KEY=local
 | `/api/session/start` | POST | Start new encounter from predefined case |
 | `/api/session/start_rag` | POST | Start encounter from dynamic RAG case |
 | `/api/session/turn` | POST | Process trainee utterance |
-| `/api/session/{id}/state` | GET | Get current state (debug) |
-| `/api/session/{id}/transcript` | GET | Export transcript |
-| `/api/session/{id}/studies` | GET | Get discovered lab/imaging results |
-| `/api/session/{id}` | DELETE | End session |
+| `/api/session/state` | POST | Get current state (debug) |
+| `/api/session/transcript` | POST | Export transcript |
+| `/api/session/studies` | POST | Get discovered lab/imaging results |
 | `/api/transcribe` | POST | Audio transcription (Whisper) |
 | `/api/admin/rag/status` | GET | RAG health check |
+
+Sessions are stateless. `/api/session/start` returns a signed `session` token that carries the
+encounter state; each call sends it back and `/api/session/turn` returns a refreshed one. There is
+no session to delete — the client simply drops the token. LLM credentials travel in
+`X-LLM-Provider`, `X-LLM-Api-Key`, `X-LLM-Model`, and `X-LLM-Base-Url` headers.
 
 Interactive API docs available at `http://localhost:8000/docs` when running.
 
@@ -194,7 +227,12 @@ Interactive API docs available at `http://localhost:8000/docs` when running.
 Copy `.env.example` to `.env` and fill in your values:
 
 ```bash
-# LLM API Keys (at least one required, or use Ollama/llama.cpp)
+# Signs the stateless session tokens. Required when deploying.
+# Generate with: openssl rand -hex 32
+SESSION_SECRET=...
+
+# LLM API Keys — optional. Users normally supply their own key in the web UI.
+# Setting one here makes the server fall back to it; never do this on a public deployment.
 OPENAI_API_KEY=sk-...
 ANTHROPIC_API_KEY=sk-ant-...
 HF_API_KEY=hf_...
