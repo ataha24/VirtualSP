@@ -145,6 +145,7 @@ async def test_gated_symptom_unlocks_when_classifier_flags_question_in_other_wor
             assert "hyperacusis" in symptom_topics
             result = await super().classify(trainee_utterance)
             result.asked_about_symptoms = ["hyperacusis"]
+            result.from_llm = True
             return result
 
     class PlainGenerator(DummyGenerator):
@@ -177,3 +178,43 @@ async def test_gated_symptom_unlocks_when_classifier_flags_question_in_other_wor
     await engine.process_turn("Any changes in your hearing?")
 
     assert "hyperacusis" in engine.state.clinical.disclosed_symptoms
+
+
+@pytest.mark.asyncio
+async def test_empathy_phrase_does_not_unlock_symptom_sharing_its_words():
+    class LLMClassifier(DummyClassifier):
+        async def classify(self, trainee_utterance, patient_last_statement="", conversation_context="", symptom_topics=None):
+            result = await super().classify(trainee_utterance)
+            result.from_llm = True  # the LLM saw no symptom question here
+            return result
+
+    class PlainGenerator(DummyGenerator):
+        async def generate(self, *args, **kwargs):
+            return "No, never.", []
+
+    case = Case(
+        case_id="t4",
+        diagnosis="Bell's palsy",
+        localization="facial_nerve",
+        chief_complaint="My face looks crooked",
+        symptoms=[
+            SymptomDefinition(
+                name="hyperacusis",
+                layperson_description="Sounds are really loud in my right ear, it's bothering me",
+                medical_term="hyperacusis",
+                onset="this morning",
+                severity=0.3,
+                requires_trust=0.4,
+                requires_specific_question=True,
+            ),
+        ],
+        red_flags=[],
+        persona=PatientPersona(name="Test", age=40, gender="female", occupation="x", initial_trust=0.8),
+    )
+    engine = DialogueEngine(classifier=LLMClassifier(), generator=PlainGenerator(), rag_enabled=False)
+    engine.initialize_session(case)
+
+    # Shares "sounds" and "really" with the description, but asks about nothing
+    await engine.process_turn("That sounds really frightening. Has it happened before?")
+
+    assert "hyperacusis" not in engine.state.clinical.disclosed_symptoms
