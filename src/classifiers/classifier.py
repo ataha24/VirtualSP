@@ -10,6 +10,9 @@ from enum import Enum
 from typing import Dict, List, Optional
 import os
 import json
+import re
+
+from ..hosted_llm import LLMRateLimitedError, create_chat_completion
 
 
 class QuestionType(Enum):
@@ -170,6 +173,9 @@ Also identify:
 - interrupts_patient: true if cutting off patient
 - uses_jargon: true if using medical terms patient might not understand
 - asks_sensitive_topic: true if touching on stigma or social issues
+
+Introducing themselves, or correcting a misunderstanding (for example "I'm a student, not a
+doctor"), is ordinary conversation: neutral or better, not dismissive, interrupting, or off topic.
 - asks_about: ids from the symptom list below that the utterance specifically asks about, in any
   wording (e.g. "any changes in your hearing?" asks about a symptom involving sounds). A general
   question like "anything else?" asks about none of them. Use [] if none apply.
@@ -243,19 +249,24 @@ Respond in JSON format:
         
         # Heuristic fallbacks for common imaging terms
         utterance_lower = trainee_utterance.lower()
+
+        # Whole words only: a substring test matched "ct" inside "doctor"
+        def mentions(term: str) -> bool:
+            return re.search(rf"\b{re.escape(term)}s?\b", utterance_lower) is not None
+
         imaging_terms = ["mri", "ct", "imaging", "scan", "labs", "blood work", "cbc", "bmp", "glucose"]
-        if any(term in utterance_lower for term in imaging_terms):
+        if any(mentions(term) for term in imaging_terms):
             classification.is_imaging_request = True
             for term in ["mri", "ct", "cbc", "bmp"]:
-                if term in utterance_lower:
+                if mentions(term):
                     classification.requested_imaging_type = term.upper()
                     break
             
             # Generic fallback if no specific test found
             if not classification.requested_imaging_type:
-                if "labs" in utterance_lower or "blood work" in utterance_lower:
+                if mentions("labs") or mentions("blood work"):
                     classification.requested_imaging_type = "labs"
-                elif "imaging" in utterance_lower or "scan" in utterance_lower:
+                elif mentions("imaging") or mentions("scan"):
                     classification.requested_imaging_type = "imaging"
         
         return classification
@@ -288,10 +299,13 @@ Respond in JSON format:
                 result = self._parse_json(content)
             elif self.provider in ["openai", "llama_cpp"]:
                 model_name = self.model or ("gpt-4-turbo-preview" if self.provider == "openai" else "tinyllama")
-                response = await self.llm_client.chat.completions.create(
+                # The reply is a few labels; the cap leaves room for low-effort reasoning
+                response = await create_chat_completion(
+                    self.llm_client,
                     model=model_name,
                     messages=[{"role": "user", "content": prompt}],
                     temperature=0.1,
+                    max_tokens=1024,
                 )
                 content = response.choices[0].message.content
                 # OpenAI-compatible local servers may wrap JSON in markdown or text.
@@ -316,6 +330,9 @@ Respond in JSON format:
                 asked_about_symptoms=[s for s in result.get("asks_about") or [] if s in symptom_topics],
                 from_llm=True,
             )
+        except LLMRateLimitedError:
+            # Don't quietly fall back to heuristics: the turn should wait instead
+            raise
         except Exception as e:
             print(f"Classification error: {e}")
             # Fallback on error

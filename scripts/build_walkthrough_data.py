@@ -43,7 +43,7 @@ class Capture(ResponseGenerator):
         return self.reply, []
 
 TURNS = [
- ("Hi, I'm Alaa, a first-year medical student. What brings you in today?", cls("open","neutral","appropriate"),
+ ("Hi, I'm a first-year medical student. What brings you in today?", cls("open","neutral","appropriate"),
   "Thanks. Honestly, I'm pretty freaked out because I woke up this morning and noticed the whole right side of my face is drooping and I just can't move it."),
  ("That sounds really frightening. Has it ever happened before?", cls("closed","empathic","appropriate"),
   "No, never. I mean, I'm usually pretty healthy, so waking up like this was just terrifying."),

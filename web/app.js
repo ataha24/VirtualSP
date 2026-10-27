@@ -21,6 +21,7 @@ const PROVIDER_PRESETS = {
         baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/',
         model: 'gemini-flash-lite-latest',
         keyUrl: 'https://aistudio.google.com/apikey',
+        note: 'Free tier with plenty of room for a full encounter; no credit card needed.',
     },
     groq: {
         label: 'Groq',
@@ -28,6 +29,7 @@ const PROVIDER_PRESETS = {
         baseUrl: 'https://api.groq.com/openai/v1',
         model: 'openai/gpt-oss-120b',
         keyUrl: 'https://console.groq.com/keys',
+        note: 'Very fast, but the free tier allows only a couple of questions a minute; the app pauses and resends for you.',
     },
 };
 
@@ -179,7 +181,7 @@ class NeuroSim {
         if (!hint) return;
 
         const preset = this.getProviderPreset();
-        hint.innerHTML = `Has a free tier. ` +
+        hint.innerHTML = `${preset.note} ` +
             `<a href="${preset.keyUrl}" target="_blank" rel="noopener">Get a ${preset.label} key</a> · ` +
             `<a href="/static/api-keys.html" target="_blank" rel="noopener">Full guide</a>`;
     }
@@ -1257,7 +1259,9 @@ class NeuroSim {
 
             if (!response.ok) {
                 const err = await response.json().catch(() => ({}));
-                throw new Error(err.detail || 'Turn processing failed');
+                const failure = new Error(err.detail?.message || err.detail || 'Turn processing failed');
+                if (response.status === 429) failure.retryAfter = err.detail?.retry_after ?? null;
+                throw failure;
             }
 
             const data = await response.json();
@@ -1352,13 +1356,51 @@ class NeuroSim {
             const chat = document.getElementById('chatMessages');
             if (chat?.lastElementChild?.classList.contains('trainee')) chat.lastElementChild.remove();
             if (input) input.value = message;
-            const detail = document.createElement('span');
-            detail.textContent = error.message;
-            this.addMessage('system', `No reply this time (${detail.innerHTML}). Your message is back in the box; press send to try again.`);
+            if (error.retryAfter !== undefined) {
+                this.waitOutRateLimit(message, error.retryAfter);
+            } else {
+                const detail = document.createElement('span');
+                detail.textContent = error.message;
+                this.addMessage('system', `No reply this time (${detail.innerHTML}). Your message is back in the box; press send to try again.`);
+            }
         }
 
         if (sendBtn) sendBtn.disabled = false;
         input?.focus();
+    }
+
+    /**
+     * The provider's free tier is rate limited for longer than the server will
+     * wait. Short waits count down and resend automatically; long ones (a used
+     * up daily allowance) explain what to do instead.
+     */
+    waitOutRateLimit(message, retryAfter) {
+        const label = this.getProviderPreset().label;
+        if (!retryAfter || retryAfter > 120) {
+            const when = retryAfter ? ` in about ${Math.ceil(retryAfter / 60)} minutes` : ' later';
+            this.addMessage('system', `${label}'s free limit is used up for now. Try again${when}, or switch provider in Settings. Your message is back in the box.`);
+            return;
+        }
+        // Cap automatic resends per message so a spent daily limit can't loop
+        this.rateLimitResends = this.lastRateLimitedMessage === message ? (this.rateLimitResends || 0) + 1 : 1;
+        this.lastRateLimitedMessage = message;
+        if (this.rateLimitResends > 3) {
+            this.addMessage('system', `${label} is still rate limited. Try again in a few minutes, or switch provider in Settings. Your message is back in the box.`);
+            return;
+        }
+        this.addMessage('system', '');
+        const notice = document.getElementById('chatMessages')?.lastElementChild;
+        const text = notice?.querySelector('.message-content');
+        let remaining = Math.ceil(retryAfter);
+        const tick = () => {
+            if (text) text.textContent = `${label}'s free tier needs a short pause. Sending again in ${remaining}s…`;
+            if (remaining-- > 0) return void setTimeout(tick, 1000);
+            notice?.remove();
+            const input = document.getElementById('messageInput');
+            // Resend only if the trainee hasn't edited or sent something else meanwhile
+            if (input && input.value === message) this.sendMessage();
+        };
+        tick();
     }
 
     addMessage(role, content, emotionalEvent = null, ragSources = null) {

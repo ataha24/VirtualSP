@@ -11,6 +11,7 @@ import json
 from ..models.state import PatientState, DisclosureLevel
 from ..models.case import Case
 from ..classifiers.classifier import UtteranceClassification
+from ..hosted_llm import LLMRateLimitedError, create_chat_completion
 
 
 class LLMUnavailableError(Exception):
@@ -49,6 +50,7 @@ Real patients answer the question they were asked and then stop. They don't reci
 - Talk about how this affects your life and what scares you, not clinical features. Ask questions back when it's natural ("Is this a stroke?", "Will my face go back to normal?").
 - Write the way people speak: contractions, plain words, the occasional "I mean" or trailing off. No lists, no headings, no stage directions, no quotation marks around your reply.
 - If they use a medical word you wouldn't know, ask what it means.
+- Address them the way they introduce themselves. They are in training, so don't call them "doctor" unless they say they are one.
 - If they ask you to do something physical (smile, raise your eyebrows, squeeze their hands, walk), say what happens when you try{exam_clause}
 - Never invent symptoms, diagnoses, test results, or dramatic history. For ordinary history this sheet doesn't cover (medications, allergies, past illnesses, family history, smoking, drinking), give a simple, unremarkable answer that fits who you are, and stick to it if they ask again.
 {exam_section}
@@ -325,7 +327,20 @@ Reply with only the words you say out loud."""
         )
     
     async def _generate_with_llm(self, system_prompt: str, messages: List[dict]) -> str:
-        """Generate response using LLM. Raises LLMUnavailableError on failure."""
+        """
+        Generate response using LLM. Raises LLMUnavailableError on failure.
+
+        Providers occasionally return an empty reply (seen with Gemini), so an
+        empty one is retried once before giving up.
+        """
+        for _ in range(2):
+            text = await self._request_reply(system_prompt, messages)
+            if text:
+                return text
+        raise LLMUnavailableError("The model returned an empty reply.")
+
+    async def _request_reply(self, system_prompt: str, messages: List[dict]) -> str:
+        """One model call; returns the reply text, which may be empty."""
         try:
             if self.provider in ["ollama", "huggingface"]:
                 response = await self.llm_client.chat_completions_create(
@@ -340,7 +355,8 @@ Reply with only the words you say out loud."""
                 # Current free-tier models (Gemini Flash, gpt-oss) think before
                 # answering and those tokens count against max_tokens, so a tight
                 # cap returns an empty reply. Length is governed by the prompt.
-                response = await self.llm_client.chat.completions.create(
+                response = await create_chat_completion(
+                    self.llm_client,
                     model=model_name,
                     messages=[{"role": "system", "content": system_prompt}] + messages,
                     temperature=0.7,
@@ -355,12 +371,12 @@ Reply with only the words you say out loud."""
                     messages=messages,
                 )
                 text = response.content[0].text
+        except LLMRateLimitedError:
+            raise
         except Exception as e:
             print(f"LLM generation error: {e}")
             raise LLMUnavailableError(str(e)) from e
-        if not text or not text.strip():
-            raise LLMUnavailableError("The model returned an empty reply.")
-        return text.strip()
+        return (text or "").strip()
 
     def _generate_fallback(
         self,
