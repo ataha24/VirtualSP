@@ -66,8 +66,8 @@ The same moment, asked five ways (real engine output, from
 ## Try it
 
 1. Open **[virtualsp.fly.dev](https://virtualsp.fly.dev)**.
-2. In **Settings → Model provider**, paste a free key. Gemini needs no credit card
-   ([guide](docs/api-keys.md)). The key stays in your browser tab and is never stored on the server.
+2. In **Settings → Model provider**, choose Gemini or Groq and paste a free key. Gemini needs no
+   credit card ([guide](docs/api-keys.md)). The key stays in your browser tab and is never stored on the server.
 3. Pick a patient, read the chart, and take the history: type, or click the mic to dictate.
 4. End the encounter to see what you uncovered, what you missed, and how trust moved.
 
@@ -125,14 +125,9 @@ hosted site costs almost nothing to run and nobody spends anyone else's credits.
 |----------|-----------|---------------|
 | Google Gemini | Yes, no card needed (recommended) | `gemini-flash-lite-latest` |
 | Groq | Yes | `openai/gpt-oss-120b` |
-| OpenRouter | Yes | `openrouter/free` |
-| Cerebras | Yes | `gpt-oss-120b` |
-| OpenAI | No | `gpt-4o-mini` |
-| Anthropic | No | `claude-sonnet-5-5` |
-| Ollama | Local only, no key | `llama3.2` |
 
-Any model can be overridden in Settings. The server only calls the providers' known endpoints. With
-no model available, a rule-based heuristic patient answers instead.
+These are the two providers that have been tested end to end, so they are the only ones offered;
+the server rejects requests for any other. Either default model can be overridden in Settings.
 
 ## Run it locally
 
@@ -153,24 +148,8 @@ Copy `.env.example` to `.env`. The settings that matter most:
 | Variable | Purpose |
 |----------|---------|
 | `SESSION_SECRET` | Signs session tokens. Required when deploying (`openssl rand -hex 32`). |
-| `DEFAULT_LLM_PROVIDER` | Fallback provider when a request doesn't name one |
-| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | Optional server-side fallback keys. **Never set these on a public deployment.** |
 | `RAG_ENABLED` | `true` locally, `false` on the deployment |
 | `RAG_TOP_K`, `RAG_MIN_SCORE`, `RAG_DEBUG_SOURCES` | Retrieval tuning and debug output |
-
-</details>
-
-<details>
-<summary><b>Fully local model (llama.cpp)</b></summary>
-
-```bash
-llama-server -m /path/to/model.gguf --host 127.0.0.1 --port 8080
-
-# .env
-DEFAULT_LLM_PROVIDER=llama_cpp
-LLAMA_CPP_BASE_URL=http://127.0.0.1:8080/v1
-LLAMA_CPP_MODEL=tinyllama
-```
 
 </details>
 

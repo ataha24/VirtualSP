@@ -243,10 +243,8 @@ class LLMCredentials:
 # deployment to reach internal or third-party hosts (SSRF). These match the
 # provider presets in web/app.js.
 ALLOWED_LLM_BASE_URLS = {
-    "https://generativelanguage.googleapis.com/v1beta/openai/",
-    "https://api.groq.com/openai/v1",
-    "https://openrouter.ai/api/v1",
-    "https://api.cerebras.ai/v1",
+    "https://generativelanguage.googleapis.com/v1beta/openai/",  # Google Gemini
+    "https://api.groq.com/openai/v1",                            # Groq
 }
 
 
@@ -262,6 +260,11 @@ def credentials_from_headers(
     Headers are used rather than the JSON body so keys never land in request
     logs that record bodies, and so they are easy to strip at a proxy.
     """
+    # Browsers may only use the tested providers (Gemini and Groq, both via
+    # their OpenAI-compatible endpoints). Requests without these headers use
+    # the server's own configuration, which is how local backends still work.
+    if x_llm_provider and (x_llm_provider != "openai" or x_llm_base_url not in ALLOWED_LLM_BASE_URLS):
+        raise HTTPException(status_code=400, detail="Only Google Gemini and Groq are supported")
     if x_llm_base_url and x_llm_base_url not in ALLOWED_LLM_BASE_URLS:
         raise HTTPException(status_code=400, detail="Unsupported LLM base URL")
     return LLMCredentials(
