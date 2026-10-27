@@ -218,3 +218,18 @@ async def test_empathy_phrase_does_not_unlock_symptom_sharing_its_words():
     await engine.process_turn("That sounds really frightening. Has it happened before?")
 
     assert "hyperacusis" not in engine.state.clinical.disclosed_symptoms
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("utterance, expected", [
+    ("I am not a doctor. I am a medical student", None),   # "ct" inside "doctor"
+    ("Does it affect your vision? That's a fact?", None),
+    ("Can we get a CT of the head?", "CT"),
+    ("I'd like to order an MRI", "MRI"),
+    ("Let's check some labs", "labs"),
+])
+async def test_imaging_requests_match_whole_words_only(utterance, expected):
+    from src.classifiers.classifier import UtteranceClassifier
+    result = await UtteranceClassifier(llm_client=None).classify(utterance)
+    assert result.requested_imaging_type == expected
+    assert result.is_imaging_request == (expected is not None)

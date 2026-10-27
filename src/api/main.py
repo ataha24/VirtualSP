@@ -143,9 +143,9 @@ RAG_CORPUS_MAX_FILE_BYTES = int(os.getenv("RAG_CORPUS_MAX_FILE_BYTES", str(8 * 1
 
 
 # Hosted providers sometimes hold a request open instead of failing (seen with
-# overloaded Gemini models). The SDK defaults (600s, 2 retries) would outlive
-# the 60s function limit, so fail fast and let the turn fall back. A turn makes
-# two calls (classify + generate), each bounded at ~2 x 12s.
+# overloaded Gemini models), so each attempt is bounded. Retries for the
+# OpenAI-compatible providers, including waiting out rate limits, are done by
+# src/hosted_llm.py, so the SDK's own retries are off for those clients.
 HOSTED_LLM_TIMEOUT_SECONDS = 12
 HOSTED_LLM_MAX_RETRIES = 1
 
@@ -186,13 +186,13 @@ def build_llm_client(
                     api_key=key or "local",
                     base_url=url,
                     timeout=HOSTED_LLM_TIMEOUT_SECONDS,
-                    max_retries=HOSTED_LLM_MAX_RETRIES,
+                    max_retries=0,
                 )
             elif key:
                 llm_client = openai.AsyncOpenAI(
                     api_key=key,
                     timeout=HOSTED_LLM_TIMEOUT_SECONDS,
-                    max_retries=HOSTED_LLM_MAX_RETRIES,
+                    max_retries=0,
                 )
         except Exception:
             llm_client = None
@@ -788,9 +788,20 @@ async def process_turn(
     engine, case, payload = resume_session(request.session, creds)
 
     from ..engine.generator import LLMUnavailableError
+    from ..hosted_llm import LLMRateLimitedError
 
     try:
         result = await engine.process_turn(request.trainee_utterance)
+    except LLMRateLimitedError as e:
+        # Longer than we'll hold the request. No new token is issued, so the
+        # client can resend the same message once the limit resets. With no
+        # stated wait, suggest 30s: per-minute windows reset within a minute.
+        retry_after = round(e.retry_after) if e.retry_after else 30
+        raise HTTPException(
+            status_code=429,
+            detail={"message": "The model provider's free-tier limit was reached.", "retry_after": retry_after},
+            headers={"Retry-After": str(retry_after)} if retry_after else None,
+        )
     except LLMUnavailableError as e:
         # No new session token is issued, so the encounter is unchanged and the
         # trainee can simply resend. 502: the upstream model provider failed.
