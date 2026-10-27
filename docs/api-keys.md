@@ -4,7 +4,7 @@ VirtualSP generates patient responses with a large language model, and it uses *
 account rather than a shared one. That keeps the hosted instance free to run and free to use, and
 it means nobody else's usage is billed to you.
 
-Several providers below have a free tier that needs no credit card.
+VirtualSP supports two providers, both with a free tier. Gemini needs no credit card.
 
 !!! info "Where your key goes"
     The key is stored in your browser tab (`sessionStorage`) and sent with each request as an
@@ -30,33 +30,6 @@ Noticeably faster responses, which makes the encounter feel more like a real con
 2. Click **Create API Key** and copy it — Groq shows it only once.
 3. Select **Groq** in Settings and paste the key.
 
-### OpenRouter — free tier
-
-Routes to many models behind one key, including several marked `:free`.
-
-1. Sign up at [openrouter.ai/keys](https://openrouter.ai/keys).
-2. Create a key and copy it.
-3. Select **OpenRouter** in Settings and paste the key.
-
-### Cerebras — free tier
-
-1. Sign up at [cloud.cerebras.ai](https://cloud.cerebras.ai/).
-2. Create an API key from the dashboard.
-3. Select **Cerebras** in Settings and paste the key.
-
-### Ollama — no key at all
-
-Runs a model on your own computer, so nothing leaves your machine. This requires
-[installing Ollama](https://ollama.com/download) and running VirtualSP locally rather than using
-the hosted site — a hosted server cannot reach a model running on your laptop.
-
-```bash
-ollama pull llama3.2
-ollama serve
-```
-
-Then select **Ollama (local)** in Settings.
-
 ## Keeping your key safe
 
 - **Prefer a free-tier key.** If the account has no billing attached, a leaked key cannot run up a bill.
@@ -69,9 +42,7 @@ Then select **Ollama (local)** in Settings.
 
 ## Costs
 
-A typical encounter runs roughly 15–30 model calls, which stays inside the free allowances above.
-If you choose OpenAI or Anthropic instead, usage is billed to your own account at that provider's
-normal rates.
+A typical encounter runs roughly 15–30 model calls, which stays inside both free allowances.
 
 !!! warning "Not for real patient data"
     VirtualSP is a teaching simulator. Do not enter real patient information — anything you type is

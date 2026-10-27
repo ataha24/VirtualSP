@@ -3,13 +3,6 @@
  * Standardized patient simulation
  */
 
-/**
- * Bring-your-own-key providers.
- *
- * Everything except Anthropic and Ollama speaks the OpenAI wire format, so it
- * reaches the server as provider "openai" with a different base URL.
- * `free: true` marks providers with a no-cost tier — see docs/api-keys.md.
- */
 const SpeechRecognitionImpl = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 const THEME_ICONS = {
@@ -17,6 +10,10 @@ const THEME_ICONS = {
     moon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
 };
 
+// Bring-your-own-key providers. Only ones tested end to end are offered; the
+// server enforces the same list (ALLOWED_LLM_BASE_URLS in src/api/main.py).
+// Both speak the OpenAI wire format, so they reach the server as provider
+// "openai" with their own base URL. Key instructions: docs/api-keys.md.
 const PROVIDER_PRESETS = {
     gemini: {
         label: 'Google Gemini',
@@ -24,7 +21,6 @@ const PROVIDER_PRESETS = {
         baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/',
         model: 'gemini-flash-lite-latest',
         keyUrl: 'https://aistudio.google.com/apikey',
-        free: true,
     },
     groq: {
         label: 'Groq',
@@ -32,48 +28,6 @@ const PROVIDER_PRESETS = {
         baseUrl: 'https://api.groq.com/openai/v1',
         model: 'openai/gpt-oss-120b',
         keyUrl: 'https://console.groq.com/keys',
-        free: true,
-    },
-    openrouter: {
-        label: 'OpenRouter',
-        provider: 'openai',
-        baseUrl: 'https://openrouter.ai/api/v1',
-        model: 'openrouter/free',
-        keyUrl: 'https://openrouter.ai/keys',
-        free: true,
-    },
-    cerebras: {
-        label: 'Cerebras',
-        provider: 'openai',
-        baseUrl: 'https://api.cerebras.ai/v1',
-        model: 'gpt-oss-120b',
-        keyUrl: 'https://cloud.cerebras.ai/',
-        free: true,
-    },
-    openai: {
-        label: 'OpenAI',
-        provider: 'openai',
-        baseUrl: '',
-        model: 'gpt-4o-mini',
-        keyUrl: 'https://platform.openai.com/api-keys',
-        free: false,
-    },
-    anthropic: {
-        label: 'Anthropic',
-        provider: 'anthropic',
-        baseUrl: '',
-        model: 'claude-sonnet-5-5',
-        keyUrl: 'https://console.anthropic.com/settings/keys',
-        free: false,
-    },
-    ollama: {
-        label: 'Ollama (local)',
-        provider: 'ollama',
-        baseUrl: '',
-        model: 'llama3.2',
-        keyUrl: 'https://ollama.com/download',
-        free: true,
-        local: true,
     },
 };
 
@@ -159,6 +113,8 @@ class NeuroSim {
         this.bindEvents();
         this.loadCases();
         this.hideRAGLabIfDisabled();
+        // Links from other pages (e.g. How it works) can open Settings directly
+        if (location.hash === '#settings') this.showScreen('settingsScreen');
     }
 
     /** The deployment runs without the knowledge index, so the lab cannot work there. */
@@ -199,8 +155,7 @@ class NeuroSim {
     }
 
     hasUsableCredentials() {
-        const preset = this.getProviderPreset();
-        return Boolean(preset.local || this.getApiKey());
+        return Boolean(this.getApiKey());
     }
 
     llmHeaders() {
@@ -224,14 +179,7 @@ class NeuroSim {
         if (!hint) return;
 
         const preset = this.getProviderPreset();
-        if (preset.local) {
-            hint.innerHTML = `Runs entirely on your machine — no API key needed. ` +
-                `<a href="${preset.keyUrl}" target="_blank" rel="noopener">Install Ollama</a>.`;
-            return;
-        }
-
-        const cost = preset.free ? 'Has a free tier' : 'Paid — usage is billed to you';
-        hint.innerHTML = `${cost}. ` +
+        hint.innerHTML = `Has a free tier. ` +
             `<a href="${preset.keyUrl}" target="_blank" rel="noopener">Get a ${preset.label} key</a> · ` +
             `<a href="/static/api-keys.html" target="_blank" rel="noopener">Full guide</a>`;
     }
@@ -257,6 +205,8 @@ class NeuroSim {
         if (saved) {
             try {
                 this.settings = { ...this.settings, ...JSON.parse(saved) };
+                // A provider saved before the list was trimmed falls back to Gemini
+                if (!PROVIDER_PRESETS[this.settings.llmProvider]) this.settings.llmProvider = 'gemini';
             } catch (e) {
                 console.error('Failed to load settings:', e);
             }

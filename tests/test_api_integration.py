@@ -117,6 +117,20 @@ def test_session_rejects_unlisted_base_url():
     )
     assert response.status_code == 400
 
+def test_session_rejects_untested_providers():
+    """Only Gemini and Groq can be chosen from the browser"""
+    case_id = client.get("/api/cases").json()["cases"][0]["case_id"]
+    for headers in (
+        {"X-LLM-Provider": "anthropic"},
+        {"X-LLM-Provider": "openai"},  # plain OpenAI, no allowlisted base URL
+        {"X-LLM-Provider": "openai", "X-LLM-Base-Url": "https://openrouter.ai/api/v1"},
+    ):
+        response = client.post("/api/session/start", json={"case_id": case_id}, headers=headers)
+        assert response.status_code == 400, headers
+
+    gemini = {"X-LLM-Provider": "openai", "X-LLM-Base-Url": "https://generativelanguage.googleapis.com/v1beta/openai/"}
+    assert client.post("/api/session/start", json={"case_id": case_id}, headers=gemini).status_code == 200
+
 def test_rag_status_endpoint():
     response = client.get("/api/admin/rag/status")
     assert response.status_code == 200
