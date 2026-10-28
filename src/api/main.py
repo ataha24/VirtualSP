@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, UploadFile, File
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from dataclasses import dataclass
 from typing import Optional, List, Dict
 from pathlib import Path
@@ -103,6 +103,7 @@ class TurnResponse(BaseModel):
     state_changes: Optional[dict] = None
     emotional_event: Optional[str] = None
     debug: Optional[dict] = None
+    discovered_studies: List[str] = Field(default_factory=list)
     discovered_study: Optional[str] = None
     rag_sources: Optional[List[dict]] = None
 
@@ -827,6 +828,7 @@ async def process_turn(
         emotional_event=result.emotional_event,
         debug=debug_payload,
         discovered_study=getattr(result, 'discovered_study', None),
+        discovered_studies=getattr(result, 'discovered_studies', []),
         rag_sources=getattr(result, 'rag_sources', None),
     )
 

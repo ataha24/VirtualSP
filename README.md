@@ -116,6 +116,12 @@ The same moment, asked five ways (real engine output, from
 Cases are JSON files in `data/cases/`. Running locally, the RAG Case Lab can also generate cases at
 runtime from a knowledge corpus.
 
+During an encounter, request studies in chat, then open **Labs/Imaging** to see their results.
+Named requests such as “CBC and BMP” unlock all matching studies defined in the case; “labs” or
+“blood work” unlocks the case's lab studies, and “imaging” unlocks its imaging studies. A named
+test with a generic label (“CBC labs” or “MRI scan”) stays limited to that test. Unavailable tests
+unlock nothing, and repeated requests keep existing results without another notification.
+
 ## Model providers
 
 VirtualSP is **bring-your-own-key**: each user's key travels only with their own requests, so the

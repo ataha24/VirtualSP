@@ -12,6 +12,7 @@ import os
 import json
 import re
 
+from ..study_requests import study_request_types
 from ..hosted_llm import LLMRateLimitedError, create_chat_completion
 
 
@@ -247,28 +248,13 @@ Respond in JSON format:
         
         classification.repeats_question = is_repeat
         
-        # Heuristic fallbacks for common imaging terms
-        utterance_lower = trainee_utterance.lower()
-
-        # Whole words only: a substring test matched "ct" inside "doctor"
-        def mentions(term: str) -> bool:
-            return re.search(rf"\b{re.escape(term)}s?\b", utterance_lower) is not None
-
-        imaging_terms = ["mri", "ct", "imaging", "scan", "labs", "blood work", "cbc", "bmp", "glucose"]
-        if any(mentions(term) for term in imaging_terms):
+        # Share test aliases with discovery so every recognized request has a type.
+        request_types = study_request_types(trainee_utterance)
+        if request_types:
             classification.is_imaging_request = True
-            for term in ["mri", "ct", "cbc", "bmp"]:
-                if mentions(term):
-                    classification.requested_imaging_type = term.upper()
-                    break
-            
-            # Generic fallback if no specific test found
-            if not classification.requested_imaging_type:
-                if mentions("labs") or mentions("blood work"):
-                    classification.requested_imaging_type = "labs"
-                elif mentions("imaging") or mentions("scan"):
-                    classification.requested_imaging_type = "imaging"
-        
+            specific = [key for key in request_types if key not in {"labs", "imaging"}]
+            classification.requested_imaging_type = (specific or request_types)[0]
+
         return classification
     
     async def _classify_with_llm(

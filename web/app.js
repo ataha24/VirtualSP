@@ -1273,8 +1273,9 @@ class NeuroSim {
             this.addMessage('patient', data.patient_response, data.emotional_event);
 
             // Notify of discovered study
-            if (data.discovered_study) {
-                this.showToast('success', 'Study Ordered', `${data.discovered_study} results are now available in the Labs/Imaging tab.`);
+            const discoveredStudies = data.discovered_studies || (data.discovered_study ? [data.discovered_study] : []);
+            if (discoveredStudies.length) {
+                this.showToast('success', 'Study Ordered', `${discoveredStudies.join(', ')} results are now available in the Labs/Imaging tab.`);
                 // If the modal is currently open, refresh it
                 if (!document.getElementById('labsModalOverlay').classList.contains('hidden')) {
                     this.openLabsImaging();

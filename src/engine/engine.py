@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 from ..models.state import PatientState, Symptom
 from ..models.case import Case
+from ..study_requests import matching_studies
 from ..classifiers.classifier import UtteranceClassifier, UtteranceClassification
 from .generator import ResponseGenerator
 from ..rag.schemas import RetrievedKnowledge
@@ -39,6 +40,7 @@ class TurnResult:
     retrieved_sources: List[dict] = field(default_factory=list)
     guardrail_actions: List[dict] = field(default_factory=list)
     discovered_study: Optional[str] = None  # Name of a lab/imaging study unlocked this turn
+    discovered_studies: List[str] = field(default_factory=list)
     rag_sources: Optional[List[dict]] = None  # RAG chunks used during generation
 
 
@@ -211,21 +213,13 @@ class DialogueEngine:
         })
         self.state.turn_count += 1
         
-        # Step 6: Handle study discovery from chat
-        discovered_study = None
-        if classification.is_imaging_request:
-            req_type = (classification.requested_imaging_type or "").lower()
-            studies = getattr(self.case, "available_studies", {})
-            
-            # Combine imaging and labs for easier searching
-            all_possible_studies = studies.get("imaging", []) + studies.get("labs", [])
-            
-            for study in all_possible_studies:
-                study_name = study.get("name", "").lower()
-                if req_type in study_name or study_name in req_type:
-                    discovered_study = study.get("name")
-                    self.state.clinical.disclose_study(discovered_study)
-                    break
+        # Match the utterance against case studies, including multiple requests.
+        # An absent/unknown classifier type must never match an arbitrary study.
+        requested_studies = matching_studies(trainee_utterance, self.case.available_studies)
+        discovered_studies = [name for name in requested_studies
+                              if name not in self.state.clinical.discovered_studies]
+        for name in discovered_studies:
+            self.state.clinical.disclose_study(name)
 
         return TurnResult(
             patient_response=response,
@@ -236,7 +230,8 @@ class DialogueEngine:
             retrieval_used=bool(knowledge_context),
             retrieved_sources=self._serialize_sources(knowledge_context),
             guardrail_actions=guardrail_actions,
-            discovered_study=discovered_study,
+            discovered_study=discovered_studies[0] if discovered_studies else None,
+            discovered_studies=discovered_studies,
             rag_sources=rag_sources,
         )
 
