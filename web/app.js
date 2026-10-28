@@ -1799,14 +1799,29 @@ class NeuroSim {
                 const sources = t.role === 'patient' ? (t.rag_sources || []) : [];
                 const sourcesHtml = sources.length ? `
                     <details class="transcript-sources">
-                        <summary>Show sources (${sources.length})</summary>
-                        ${sources.map(source => `
-                            <div class="transcript-source">
-                                <strong>${escapeHtml(source.source || 'Source')}</strong>
-                                <span>${(source.relevance * 100).toFixed(0)}% relevance</span>
-                                <p>${escapeHtml(source.content)}</p>
-                            </div>
-                        `).join('')}
+                        <summary>Show sources (${sources.length} excerpt${sources.length === 1 ? '' : 's'})</summary>
+                        <p class="sources-note">Retrieved reference excerpts. Match scores indicate search similarity, not confidence.</p>
+                        <ol class="transcript-source-list">
+                            ${sources.map(source => {
+                                let sourceUrl = '';
+                                try {
+                                    const url = new URL(source.source_url);
+                                    if (url.protocol === 'https:' || url.protocol === 'http:') sourceUrl = url.href;
+                                } catch (_) { /* Older transcripts may not include URLs. */ }
+                                const title = escapeHtml(source.source || 'Reference');
+                                const score = typeof source.relevance === 'number' && Number.isFinite(source.relevance)
+                                    ? `<span class="source-score">Match score: ${source.relevance.toFixed(3)}</span>` : '';
+                                return `
+                                    <li class="transcript-source">
+                                        <div class="source-heading">
+                                            <span class="source-title">${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</span>
+                                            ${score}
+                                        </div>
+                                        <p class="source-excerpt">${escapeHtml(source.content)}</p>
+                                    </li>
+                                `;
+                            }).join('')}
+                        </ol>
                     </details>
                 ` : '';
                 return `<div class="transcript-turn"><p><strong>${escapeHtml(t.role)}:</strong> ${escapeHtml(t.content)}</p>${sourcesHtml}</div>`;
@@ -1814,18 +1829,26 @@ class NeuroSim {
 
             const newWindow = window.open('', 'Transcript', 'width=600,height=800');
             newWindow.document.write(`
-                <html>
+                <!doctype html>
+                <html lang="en">
                 <head>
+                    <meta charset="utf-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1">
                     <title>Encounter Transcript</title>
                     <style>
                         body { font-family: Georgia, 'Times New Roman', serif; padding: 2rem; max-width: 640px; margin: 0 auto; background: #fff; color: #1b1e22; }
                         h1 { font-weight: 500; }
                         .transcript-turn { margin-bottom: 1.5rem; }
-                        .transcript-sources { font-family: system-ui, sans-serif; font-size: 0.8rem; color: #545963; }
-                        .transcript-sources summary { cursor: pointer; text-decoration: underline; }
-                        .transcript-source { padding: 0.75rem; margin-top: 0.5rem; border: 1px solid #e2dfd7; border-radius: 4px; }
-                        .transcript-source span { margin-left: 0.5rem; }
-                        .transcript-source p { margin-bottom: 0; }
+                        .transcript-sources { font-family: system-ui, sans-serif; font-size: 0.875rem; line-height: 1.5; color: #545963; }
+                        .transcript-sources summary { cursor: pointer; color: #374151; }
+                        .sources-note { margin: 0.75rem 0; font-size: 0.8rem; }
+                        .transcript-source-list { margin: 0; padding-left: 1.5rem; }
+                        .transcript-source { padding: 0.875rem; margin: 0.5rem 0; border: 1px solid #e2dfd7; border-radius: 6px; background: #fafaf8; }
+                        .source-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
+                        .source-title { font-weight: 600; overflow-wrap: anywhere; }
+                        .source-title a { color: #245678; text-underline-offset: 3px; }
+                        .source-score { font-size: 0.75rem; color: #6b7280; white-space: nowrap; }
+                        .transcript-source .source-excerpt { margin: 0.5rem 0 0; line-height: 1.6; overflow-wrap: anywhere; }
                         p { margin-bottom: 1em; line-height: 1.6; }
                         strong { font-family: system-ui, sans-serif; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: #7b8089; }
                     </style>
@@ -1839,6 +1862,7 @@ class NeuroSim {
                 </body>
                 </html>
             `);
+            newWindow.document.close();
         } catch (error) {
             console.error('Failed to get transcript:', error);
             this.showToast('error', 'Error', 'Failed to load transcript');

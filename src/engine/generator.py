@@ -6,6 +6,7 @@ The LLM generates natural language, but WHAT it says is determined by state.
 """
 
 import os
+from textwrap import shorten
 from typing import Optional, List, Tuple
 import json
 from ..models.state import PatientState, DisclosureLevel
@@ -88,7 +89,7 @@ Reply with only the words you say out loud."""
 
         Returns:
             (response_text, rag_sources) where rag_sources is a list of dicts
-            with keys: content, relevance, source.  Empty list when RAG is off.
+            with keys: content, relevance, source, source_url. Empty when RAG is off.
         """
         rag_hits = self._get_rag_hits(
             diagnosis=state.clinical.diagnosis,
@@ -112,7 +113,12 @@ Reply with only the words you say out loud."""
             response = self._generate_fallback(state, newly_disclosed, emotional_event_type=emotional_event)
 
         rag_sources = [
-            {"content": h.content[:400], "relevance": round(h.relevance, 3), "source": h.source}
+            {
+                "content": shorten(h.content, width=400, placeholder="…"),
+                "relevance": round(h.relevance, 3),
+                "source": h.source,
+                "source_url": getattr(h, "source_url", ""),
+            }
             for h in rag_hits
         ]
         return response, rag_sources
