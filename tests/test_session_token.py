@@ -68,7 +68,8 @@ def test_state_delta_roundtrip_preserves_encounter():
     original.turn_count = 4
     original.conversation_history = [
         {"role": "trainee", "content": "What brings you in?"},
-        {"role": "patient", "content": "My arm feels heavy."},
+        {"role": "patient", "content": "My arm feels heavy.",
+         "rag_sources": [{"source": "Clinical reference", "content": "Arm weakness.", "relevance": 0.9}]},
     ]
 
     delta = verify(sign(state_to_delta(original)))
@@ -83,6 +84,7 @@ def test_state_delta_roundtrip_preserves_encounter():
     assert restored.clinical.discovered_studies == {"ct_head"}
     assert restored.turn_count == 4
     assert len(restored.conversation_history) == 2
+    assert restored.conversation_history == original.conversation_history
 
     # The per-symptom disclosed flag must be restored, not just the name set,
     # or an already-revealed symptom becomes disclosable a second time.

@@ -38,7 +38,9 @@ class DummyGenerator:
         self.calls += 1
         if self.calls == 1:
             return "It started gradually over hours and my face is droopy.", []
-        return "I am not sure. It happened this morning.", []
+        return "I am not sure. It happened this morning.", [
+            {"source": "Clinical reference", "content": "Sudden onset.", "relevance": 0.9}
+        ]
 
     def _generate_fallback(self, state, newly_disclosed, emotional_event_type):
         return "I don't want to talk about that."
@@ -91,6 +93,8 @@ async def test_guardrail_regenerates_when_response_leaks_undisclosed_or_wrong_ti
     result = await engine.process_turn("When did this start?")
 
     assert result.patient_response == "I am not sure. It happened this morning."
+    assert engine.state.conversation_history[-1]["rag_sources"] == result.rag_sources
+    assert result.rag_sources[0]["source"] == "Clinical reference"
     assert any(item["action"] == "regenerate_once" for item in result.guardrail_actions)
 
 

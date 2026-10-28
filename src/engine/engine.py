@@ -207,6 +207,7 @@ class DialogueEngine:
         self.state.conversation_history.append({
             "role": "patient",
             "content": response,
+            "rag_sources": rag_sources or [],
         })
         self.state.turn_count += 1
         

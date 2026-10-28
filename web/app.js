@@ -1270,7 +1270,7 @@ class NeuroSim {
             this.session = data.session;
 
             this.hideTypingIndicator();
-            this.addMessage('patient', data.patient_response, data.emotional_event, data.rag_sources);
+            this.addMessage('patient', data.patient_response, data.emotional_event);
 
             // Notify of discovered study
             if (data.discovered_study) {
@@ -1403,7 +1403,7 @@ class NeuroSim {
         tick();
     }
 
-    addMessage(role, content, emotionalEvent = null, ragSources = null) {
+    addMessage(role, content, emotionalEvent = null) {
         const container = document.getElementById('chatMessages');
         if (!container) return;
 
@@ -1421,62 +1421,12 @@ class NeuroSim {
         // Strip leading/trailing quotes if present
         const cleanContent = content.replace(/^["']|["']$/g, '');
 
-        // Build RAG sources badge + popover for patient messages when RAG is on
-        let ragHtml = '';
-        if (role === 'patient' && this.ragEnabled) {
-            const sources = ragSources || [];
-            const chunksHtml = sources.length > 0
-                ? sources.map((s, i) => `
-                    <div class="rag-chunk">
-                        <div class="rag-chunk-header">
-                            <span class="rag-chunk-num">#${i + 1}</span>
-                            <span class="rag-chunk-source">${s.source || 'Source'}</span>
-                            <span class="rag-chunk-score">${(s.relevance * 100).toFixed(0)}%</span>
-                        </div>
-                        <div class="rag-chunk-text">${s.content}</div>
-                    </div>
-                `).join('')
-                : '<div class="rag-no-sources">No relevant sources matched this turn.</div>';
-            const label2 = sources.length > 0
-                ? `<span>${sources.length} source${sources.length > 1 ? 's' : ''}</span>`
-                : `<span>no sources</span>`;
-            ragHtml = `
-                <div class="rag-sources-wrapper">
-                    <button class="rag-sources-btn${sources.length === 0 ? ' rag-sources-empty' : ''}" aria-label="View RAG sources">
-                        ${label2}
-                    </button>
-                    <div class="rag-popover">
-                        <div class="rag-popover-header">RAG Context Used</div>
-                        ${chunksHtml}
-                    </div>
-                </div>
-            `;
-        }
-
         messageDiv.innerHTML = `
             <div class="message-label">${label}</div>
             <div class="message-bubble">
                 <div class="message-content">${cleanContent}</div>
-                ${ragHtml}
             </div>
         `;
-
-        // Toggle popover on button click
-        if (role === 'patient' && this.ragEnabled) {
-            const btn = messageDiv.querySelector('.rag-sources-btn');
-            const popover = messageDiv.querySelector('.rag-popover');
-            if (btn && popover) {
-                btn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    popover.classList.toggle('open');
-                    btn.classList.toggle('active');
-                });
-                document.addEventListener('click', () => {
-                    popover.classList.remove('open');
-                    btn.classList.remove('active');
-                }, { once: true });
-            }
-        }
 
         container.appendChild(messageDiv);
         container.scrollTop = container.scrollHeight;
@@ -1842,9 +1792,25 @@ class NeuroSim {
             }
             const data = await response.json();
 
-            const transcriptHtml = data.transcript.map(t =>
-                `<p><strong>${t.role}:</strong> ${t.content}</p>`
-            ).join('');
+            const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[char]));
+            const transcriptHtml = data.transcript.map(t => {
+                const sources = t.role === 'patient' ? (t.rag_sources || []) : [];
+                const sourcesHtml = sources.length ? `
+                    <details class="transcript-sources">
+                        <summary>Show sources (${sources.length})</summary>
+                        ${sources.map(source => `
+                            <div class="transcript-source">
+                                <strong>${escapeHtml(source.source || 'Source')}</strong>
+                                <span>${(source.relevance * 100).toFixed(0)}% relevance</span>
+                                <p>${escapeHtml(source.content)}</p>
+                            </div>
+                        `).join('')}
+                    </details>
+                ` : '';
+                return `<div class="transcript-turn"><p><strong>${escapeHtml(t.role)}:</strong> ${escapeHtml(t.content)}</p>${sourcesHtml}</div>`;
+            }).join('');
 
             const newWindow = window.open('', 'Transcript', 'width=600,height=800');
             newWindow.document.write(`
@@ -1854,14 +1820,20 @@ class NeuroSim {
                     <style>
                         body { font-family: Georgia, 'Times New Roman', serif; padding: 2rem; max-width: 640px; margin: 0 auto; background: #fff; color: #1b1e22; }
                         h1 { font-weight: 500; }
+                        .transcript-turn { margin-bottom: 1.5rem; }
+                        .transcript-sources { font-family: system-ui, sans-serif; font-size: 0.8rem; color: #545963; }
+                        .transcript-sources summary { cursor: pointer; text-decoration: underline; }
+                        .transcript-source { padding: 0.75rem; margin-top: 0.5rem; border: 1px solid #e2dfd7; border-radius: 4px; }
+                        .transcript-source span { margin-left: 0.5rem; }
+                        .transcript-source p { margin-bottom: 0; }
                         p { margin-bottom: 1em; line-height: 1.6; }
                         strong { font-family: system-ui, sans-serif; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: #7b8089; }
                     </style>
                 </head>
                 <body>
                     <h1>Encounter Transcript</h1>
-                    <p><strong>Case:</strong> ${data.case_id}</p>
-                    <p><strong>Diagnosis:</strong> ${data.diagnosis}</p>
+                    <p><strong>Case:</strong> ${escapeHtml(data.case_id)}</p>
+                    <p><strong>Diagnosis:</strong> ${escapeHtml(data.diagnosis)}</p>
                     <hr style="border: 0; border-top: 1px solid #e2dfd7; margin: 2rem 0;">
                     ${transcriptHtml}
                 </body>
