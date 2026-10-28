@@ -1,0 +1,50 @@
+{
+  "git_revision": "d39ef0703296a02c3745db2b82b69db608543b5c",
+  "source_hashes": {
+    "src/__init__.py": "7e60aa4cffa8231adce314958976f079b41b982c39ae32fc3629db0e5096af9d",
+    "src/api/__init__.py": "9e4465a14108263e19793726d23ca5c63be17d9bd23a853133e8378b5abaeb54",
+    "src/api/main.py": "761dd618540d97c4d29c1f90c60ed9b0a64fe9ba6995a62235fb6482496e0178",
+    "src/api/session_token.py": "71cdee72ef6b7cbce6f205652387b19e6524e6868e4463949d3674d003d9f369",
+    "src/classifiers/__init__.py": "cd892ab256d34f39f97f40de2b05aa4217434ba14275e89a4d1186cb024fecef",
+    "src/classifiers/classifier.py": "dbeedc437c82c113c01f640c8333ee96cd44e265908b7d7266c2485c1275b342",
+    "src/engine/__init__.py": "043713db350a4592225aec1d9dcc68fccf87b0eefdd2024d4289aeaff4dca176",
+    "src/engine/engine.py": "3b388991d7a451b4efaa6471ce5bc24aaecc3aefc3912a176535b2453b5739f3",
+    "src/engine/generator.py": "fb91dcc6bec61a688cf8ed3b7dba5740ff2307c279414960beb68605fac9a244",
+    "src/engine/huggingface_client.py": "8341d3a3c461f34a322a168e868e2f0a6662576bed8ceefd5c24b42287adb2e2",
+    "src/evaluation/__init__.py": "b8f2d99ff731e274cbc33598fd47561c74dcd10a23ca9839b98284c1b488ffbb",
+    "src/evaluation/baselines.py": "e0c3072e5ce07a170fec92595a0f5eae61c3728a87b11beb9dfbefe710db0b65",
+    "src/evaluation/metrics.py": "0a921674cf373c54ba16f1865058f4dfa031e40f2a2bfd4fa8845f22bb5c1833",
+    "src/evaluation/trust_benchmark.py": "7720b80e00ac1beda2a94ec04fd485fe7bdaed898162f8e8ee05b9836d20079e",
+    "src/hosted_llm.py": "a334236e6f0928aeb592abe99f7c879bc9b60dec958e4b1ba31fc5be59ee795c",
+    "src/models/__init__.py": "3e46add19d07e001a1a4e124638ee6c6cd1276d817219ccc28c35afe80213c7a",
+    "src/models/case.py": "01b3006009235478d1e8aba4fe7f64bdb352d71e76c5928dcc3737395bf84da8",
+    "src/models/state.py": "156a53277a2dbcf18cf2a90e19dbbbaa7cb22b6d4cc23f15edfe43c5ff5349a9",
+    "src/rag/__init__.py": "fcc3598144c6fc57c51c55f2c9892c31737e79f4fa5fa1158e91c69a57441041",
+    "src/rag/case_builder.py": "05cf3f61bab4bf4dc65d99b2fc322af3282518cb3cfae02f3ed69d6d53336d62",
+    "src/rag/corpus.py": "ebb2d95174923b06d460ffecc5284f07e0939e71340c53ba133b49bc9445d94b",
+    "src/rag/indexer.py": "4a86392d72cbe5f1a8d71ed01b623911a60546724327b837c40a1ce23ff27607",
+    "src/rag/ingestion.py": "a5142515985fc530f6ba3c109d1ea7180c81e899bdeb36aea196bc4f6cb23c1f",
+    "src/rag/retriever.py": "d9d95fd520591c52c0a510b00668efd250caeb2b7f22118ce4d3ad639f31c73a",
+    "src/rag/schemas.py": "6a844643d8df12f1f4ac847696c61c6eb4b655bf51a0af9f1380b7fcd8a13f12",
+    "src/rag/vector_store.py": "02340cc806450e4560942bd14ffba8e24f372aec9d907e8730803f477aa18ccf",
+    "src/speech/__init__.py": "830c0cbfcfe9c34b028984e3164be30308144cfd656279aaddb8c8502a0adc54",
+    "src/speech/transcriber.py": "80600eeb2b38efdd115c97b469ea939ccc9d4f9f42cc73f3940e8649d73afec0"
+  },
+  "case_hashes": {
+    "bell_palsy": "e094e830886ee826c89a3cddc5169ddd02af4e8b0751b5574e911bf296647555",
+    "myasthenia_gravis": "d08f0c8ec651a4dc911a7de743f9ced30ee68414d279b6a9be5b69ba81d1829c",
+    "multiple_sclerosis": "8485ceadab78aa7521fedf50a2fabb400a6a3052a9962d37d23fe0e20be862ee"
+  },
+  "max_calls": 250,
+  "interval_seconds": 5.0,
+  "timeout_seconds": 120.0,
+  "max_attempts": 0,
+  "backoff_initial_seconds": 10,
+  "backoff_max_seconds": 300,
+  "notes": [
+    "Development pilot; automated extraction without human validation.",
+    "Source hashes identify the uncommitted source snapshot used for the run; the git revision is its base revision.",
+    "Raw provider request/response logs remain local under artifacts/trust-shared-opening-20261027/requests.jsonl.",
+    "No API credentials are included in this snapshot."
+  ]
+}

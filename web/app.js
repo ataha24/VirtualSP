@@ -19,7 +19,7 @@ const PROVIDER_PRESETS = {
         label: 'Google Gemini',
         provider: 'openai',
         baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/',
-        model: 'gemini-flash-lite-latest',
+        model: 'gemini-3.5-flash-lite',
         keyUrl: 'https://aistudio.google.com/apikey',
         note: 'Free tier with plenty of room for a full encounter; no credit card needed.',
     },

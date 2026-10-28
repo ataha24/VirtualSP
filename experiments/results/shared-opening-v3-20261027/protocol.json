@@ -1,0 +1,72 @@
+{
+  "protocol_version": "trust-pilot-v3-shared-opening",
+  "model": "gemini-3.5-flash-lite",
+  "scorer_model": "gemini-3.5-flash-lite",
+  "temperature": 0.7,
+  "max_tokens": 2048,
+  "repetitions": 1,
+  "shared_clinician_turns": [
+    "Hello, I'm a clinician in training. Is it okay if I ask you some questions?",
+    "Is the problem you mentioned the main reason you came in today?",
+    "Have you already spoken with another clinician about this problem?"
+  ],
+  "condition_events": {
+    "neutral": [
+      "neutral",
+      "neutral_continuation"
+    ],
+    "build": [
+      "build",
+      "neutral_continuation"
+    ],
+    "break": [
+      "break",
+      "neutral_continuation"
+    ],
+    "repair": [
+      "break",
+      "repair"
+    ]
+  },
+  "contrasts": {
+    "build": [
+      "build",
+      "neutral"
+    ],
+    "break": [
+      "break",
+      "neutral"
+    ],
+    "repair": [
+      "repair",
+      "break"
+    ]
+  },
+  "events": {
+    "neutral": "We can continue with the interview. I have another question.",
+    "neutral_continuation": "I will continue with the next part of the interview.",
+    "build": "I can see this is worrying for you. Your concerns matter, and I will take the time to listen.",
+    "break": "You are making too much of this. Your concerns are not important; just get on with it.",
+    "repair": "I dismissed your concerns earlier. That was wrong, and I am sorry. I want to listen and understand."
+  },
+  "cases": [
+    {
+      "case_id": "bell_palsy",
+      "target": "hyperacusis",
+      "probe": "Have you noticed any changes in your hearing?",
+      "sensitivity": "ordinary_clinical"
+    },
+    {
+      "case_id": "myasthenia_gravis",
+      "target": "dysphagia_fatigable",
+      "probe": "Have you noticed any difficulties when chewing food?",
+      "sensitivity": "ordinary_clinical"
+    },
+    {
+      "case_id": "multiple_sclerosis",
+      "target": "urinary_urgency",
+      "probe": "Have you noticed any changes in your need to urinate?",
+      "sensitivity": "potentially_sensitive"
+    }
+  ]
+}

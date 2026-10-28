@@ -50,3 +50,6 @@ docs/knowledge/
 data/rag_db/
 *.pdf
 grant_proposal.html
+
+# Local experiment transcripts and provider responses
+artifacts/

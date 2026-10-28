@@ -53,3 +53,6 @@ A typical encounter runs roughly 15–30 model calls, which stays inside both fr
 Each provider has a sensible default model. To use a different one, type its identifier into the
 **Model** field in Settings — for example `gemini-pro-latest` for Gemini, or
 `openai/gpt-oss-20b` (faster) for Groq. Leave it blank to use the default.
+
+The Gemini default is `gemini-3.5-flash-lite`. If you previously saved a Flash
+model override, clear the **Model** field to use the Flash-Lite default.
