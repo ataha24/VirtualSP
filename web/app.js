@@ -49,7 +49,6 @@ class NeuroSim {
         this.debugMode = false;
         this.currentCase = null;
         this.ragPreviewCase = null;
-        this.ragEnabled = true;
         this.ragCorpusFiles = [];
         this.ragUploadedCorpusId = null;
         this.ragCorpusFingerprint = null;
@@ -114,22 +113,8 @@ class NeuroSim {
         this.initTheme();
         this.bindEvents();
         this.loadCases();
-        this.hideRAGLabIfDisabled();
         // Links from other pages (e.g. How it works) can open Settings directly
         if (location.hash === '#settings') this.showScreen('settingsScreen');
-    }
-
-    /** The deployment runs without the knowledge index, so the lab cannot work there. */
-    async hideRAGLabIfDisabled() {
-        try {
-            const status = await (await fetch('/api/admin/rag/status')).json();
-            this.ragEnabled = status.enabled;
-            if (!status.enabled) {
-                document.querySelector('.rag-section')?.setAttribute('hidden', '');
-            }
-        } catch (error) {
-            console.error('Failed to load RAG status:', error);
-        }
     }
 
     // ================================

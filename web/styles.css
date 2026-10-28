@@ -1736,6 +1736,8 @@ ol {
    RAG CASE LAB (local only)
    ================================ */
 .rag-section {
+    /* Case Lab is shelved until case generation is ready. */
+    display: none;
     margin-bottom: var(--space-6);
 }
 
