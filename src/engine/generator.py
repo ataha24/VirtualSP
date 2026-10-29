@@ -68,6 +68,7 @@ Reply with only the words you say out loud."""
     # Stands in for the clinician entering, so every provider sees a
     # conversation that starts with a user turn.
     ENCOUNTER_START = "(The clinician comes into the room.)"
+    WITHHELD_RESPONSE = "I'm not ready to discuss that right now."
 
     def __init__(self, llm_client=None, provider: str = "openai", model: str = None, retriever=None):
         self.llm_client = llm_client
@@ -254,8 +255,10 @@ Reply with only the words you say out loud."""
         if held:
             withheld = (
                 f"You are also experiencing these, but you're not ready to talk about them: {describe(held)}. "
-                "Don't mention or hint at them. If asked about one directly, be hesitant or unsure"
-                " (\"I don't know... maybe? I haven't really thought about it\") rather than denying it."
+                "Do not mention, hint at, confirm or deny any of these facts. Hedging does not permit"
+                " disclosure: never add a symptom detail after 'maybe' or 'I don't know'. If asked"
+                " directly, say 'I'm not ready to discuss that right now.' without confirming the"
+                " symptom or adding details. Only facts explicitly allowed above may be shared."
             )
         else:
             withheld = "There's nothing else you're holding back."

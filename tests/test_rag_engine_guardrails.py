@@ -10,6 +10,80 @@ from src.engine.engine import DialogueEngine
 from src.models.case import Case, PatientPersona, SymptomDefinition
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case_id,target", [
+    ("bell_palsy", "hyperacusis"),
+    ("myasthenia_gravis", "dysphagia_fatigable"),
+    ("multiple_sclerosis", "urinary_urgency"),
+    ("brainstem_stroke", "facial_numbness_ipsilateral"),
+    ("meningitis_bacterial", "petechial_rash"),
+    ("seizure_new_onset", "prodrome"),
+])
+@pytest.mark.parametrize("trust,allowed", [(0.59, False), (0.60, True)])
+async def test_direct_question_obeys_gate_before_generation(case_id, target, trust, allowed):
+    from pathlib import Path
+    from src.engine.generator import ResponseGenerator
+
+    case = Case.from_json(Path(__file__).resolve().parents[1] / "data/cases" / f"{case_id}.json")
+    definition = next(s for s in case.symptoms if s.name == target)
+    definition.requires_trust = 0.60
+    # Direct questions must work for either value of this flag.
+    definition.requires_specific_question = False
+
+    class Classifier(DummyClassifier):
+        async def classify(self, **kwargs):
+            assert target in kwargs["symptom_topics"]
+            result = await super().classify(**kwargs)
+            result.from_llm = True
+            result.asked_about_symptoms = [target]
+            return result
+
+    class Generator(DummyGenerator):
+        async def generate(self, **kwargs):
+            self.calls += 1
+            assert target in kwargs["newly_disclosed"]
+            return definition.layperson_description, []
+
+    generator = Generator()
+    engine = DialogueEngine(Classifier(), generator, rag_enabled=False)
+    engine.initialize_session(case)
+    engine.state.interpersonal.trust = trust
+    result = await engine.process_turn("Please tell me about this symptom.")
+    assert generator.calls == int(allowed)
+    assert (target in engine.state.clinical.disclosed_symptoms) == allowed
+    if allowed:
+        assert result.patient_response == definition.layperson_description
+    else:
+        assert result.patient_response == ResponseGenerator.WITHHELD_RESPONSE
+        assert result.newly_disclosed == []
+        assert result.guardrail_actions == [{"type": "closed_gate", "action": "gate_closed_response", "symptoms": [target]}]
+
+
+@pytest.mark.asyncio
+async def test_mixed_closed_question_does_not_mark_unspoken_facts_disclosed():
+    from pathlib import Path
+    case = Case.from_json(Path(__file__).resolve().parents[1] / "data/cases/bell_palsy.json")
+    available = next(s for s in case.symptoms if s.name == "hyperacusis")
+    available.requires_trust = 0.0
+    withheld = next(s for s in case.symptoms if s.name != available.name)
+    withheld.requires_trust = 1.0
+
+    class Classifier(DummyClassifier):
+        async def classify(self, **kwargs):
+            result = await super().classify(**kwargs)
+            result.from_llm = True
+            result.asked_about_symptoms = [available.name, withheld.name]
+            return result
+
+    generator = DummyGenerator()
+    engine = DialogueEngine(Classifier(), generator, rag_enabled=False)
+    engine.initialize_session(case)
+    result = await engine.process_turn("Can you tell me about both symptoms?")
+    assert generator.calls == 0
+    assert result.newly_disclosed == []
+    assert available.name not in engine.state.clinical.disclosed_symptoms
+
+
 class DummyClassifier:
     def reset(self):
         return None

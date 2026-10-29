@@ -149,7 +149,6 @@ class DialogueEngine:
             symptom_topics={
                 s.name: s.layperson_description
                 for s in self.state.clinical.get_undisclosed_symptoms()
-                if s.requires_specific_question
             },
         )
         
@@ -168,21 +167,26 @@ class DialogueEngine:
         )
         knowledge_context = self.session_knowledge_packet + turn_knowledge
 
-        # Step 5: Generate constrained response
-        response, rag_sources = await self.generator.generate(
-            state=self.state,
-            trainee_utterance=trainee_utterance,
-            classification=classification,
-            newly_disclosed=newly_disclosed,
-            emotional_event=emotional_event,
-            case=self.case,
-        )
-
-        # Step 6: Guardrail check and one-shot regeneration when needed
+        # A closed fact must not reach free-form generation when it is asked
+        # about directly. Permission is checked after this turn's state update,
+        # so a question that legitimately unlocks the fact still gets generated.
         guardrail_actions: List[dict] = []
-        violations = self._detect_guardrail_violations(response=response, newly_disclosed=newly_disclosed)
-        if violations:
-            guardrail_actions.append({"type": "validation_failure", "action": "regenerate_once"})
+        withheld_asked = [s.name for s in self.state.clinical.get_undisclosed_symptoms()
+                          if (s.name in classification.asked_about_symptoms if classification.from_llm
+                              else self._asks_about_symptom(trainee_utterance, s))]
+        if withheld_asked:
+            response, rag_sources = ResponseGenerator.WITHHELD_RESPONSE, []
+            guardrail_actions.append({"type": "closed_gate", "action": "gate_closed_response",
+                                      "symptoms": withheld_asked})
+            # A mixed question is declined as a whole. Do not record other
+            # newly permitted facts as disclosed when none were spoken.
+            for symptom in self.state.clinical.symptom_timeline:
+                if symptom.name in newly_disclosed:
+                    symptom.disclosed = False
+                    self.state.clinical.disclosed_symptoms.discard(symptom.name)
+            newly_disclosed = []
+        else:
+            # Step 5: Generate constrained response
             response, rag_sources = await self.generator.generate(
                 state=self.state,
                 trainee_utterance=trainee_utterance,
@@ -191,14 +195,26 @@ class DialogueEngine:
                 emotional_event=emotional_event,
                 case=self.case,
             )
+            # Step 6: Guardrail check and one-shot regeneration when needed
             violations = self._detect_guardrail_violations(response=response, newly_disclosed=newly_disclosed)
             if violations:
-                guardrail_actions.append({"type": "validation_failure", "action": "fallback_safe_response"})
-                response = self.generator._generate_fallback(
+                guardrail_actions.append({"type": "validation_failure", "action": "regenerate_once"})
+                response, rag_sources = await self.generator.generate(
                     state=self.state,
+                    trainee_utterance=trainee_utterance,
+                    classification=classification,
                     newly_disclosed=newly_disclosed,
-                    emotional_event_type=emotional_event,
+                    emotional_event=emotional_event,
+                    case=self.case,
                 )
+                violations = self._detect_guardrail_violations(response=response, newly_disclosed=newly_disclosed)
+                if violations:
+                    guardrail_actions.append({"type": "validation_failure", "action": "fallback_safe_response"})
+                    response = self.generator._generate_fallback(
+                        state=self.state,
+                        newly_disclosed=newly_disclosed,
+                        emotional_event_type=emotional_event,
+                    )
         
         # Update conversation history
         self.state.conversation_history.append({
@@ -424,24 +440,22 @@ class DialogueEngine:
         
         for symptom in disclosable:
             should_disclose = False
+            asked = (symptom.name in classification.asked_about_symptoms if classification.from_llm
+                     else self._asks_about_symptom(trainee_utterance, symptom))
+            # A specific question can unlock any symptom whose trust gate is
+            # open. requires_specific_question prevents unsolicited disclosure;
+            # it does not prohibit direct questions for general symptoms.
+            if asked:
+                should_disclose = True
             
             # Symptoms requiring specific questions
-            if symptom.requires_specific_question:
-                # Check if utterance asks about this symptom
-                # The LLM classifier judges meaning ("that sounds hard" is not a
-                # question about sounds); keyword overlap is only the fallback
-                # for heuristic mode.
-                if classification.from_llm:
-                    asked = symptom.name in classification.asked_about_symptoms
-                else:
-                    asked = self._asks_about_symptom(trainee_utterance, symptom)
-                if asked:
-                    should_disclose = True
+            elif symptom.requires_specific_question:
+                should_disclose = False
             else:
                 # For general symptoms, disclose if trust is sufficient
                 # and the question is open/relevant
                 if classification.question_type.value in ["open", "clarifying"]:
-                    # Probabilistic disclosure based on trust
+                    # Additional trust margin for unsolicited elaboration.
                     if current_trust > symptom.requires_trust_level + 0.1:
                         should_disclose = True
             
