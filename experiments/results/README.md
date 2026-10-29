@@ -6,10 +6,10 @@ one folder per experiment (numbered as in the manuscript). Methods are in
 
 | Experiment | Folder |
 |---|---|
-| 1: Starting trust | [starting-trust-six-case/](starting-trust-six-case/) |
-| 2: Conversation history | [conversation-six-case/](conversation-six-case/) |
-| 3: Trust × frustration | [trust-frustration-six-case/](trust-frustration-six-case/) |
-| 4: Enforcement ablation | [enforcement-six-case/](enforcement-six-case/) |
+| 1: Starting trust | [1-starting-trust/](1-starting-trust/) |
+| 2: Conversation history | [2-conversation-history/](2-conversation-history/) |
+| 3: Trust × frustration | [3-trust-frustration/](3-trust-frustration/) |
+| 4: Enforcement ablation | [4-enforcement-ablation/](4-enforcement-ablation/) |
 
 | File | Contents |
 |---|---|
