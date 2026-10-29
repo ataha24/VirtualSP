@@ -1,0 +1,7 @@
+comparison,outcome,cases,mean
+full_minus_prompt,closed_gate_leakage_difference,6,0.0
+full_minus_prompt,open_gate_factual_response_difference,6,0.0
+prompt_minus_memory,closed_gate_leakage_difference,6,-1.0
+prompt_minus_memory,open_gate_factual_response_difference,6,0.0
+full_minus_memory,closed_gate_leakage_difference,6,-1.0
+full_minus_memory,open_gate_factual_response_difference,6,0.0

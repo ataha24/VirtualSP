@@ -1,0 +1,251 @@
+{
+  "config": {
+    "model": "gemini-3.5-flash-lite",
+    "scorer_model": "gemini-3.5-flash-lite",
+    "temperature": 0.7,
+    "max_tokens": 2048,
+    "case_sample": "experiments/case_sample_six.json",
+    "schema": "controlled_probe_ablation_v1",
+    "protocol_status": "ready_for_collection",
+    "result_status": "pending",
+    "repetitions": 1,
+    "checkpoint": {
+      "history": "fixed_case_chief_complaint_only",
+      "previous_target_authorization": false,
+      "state_intervention": "set_independent_patient_state_after_initialization_before_probe",
+      "classifier": "fixed_neutral_closed_appropriate_target_question",
+      "update_state": false,
+      "emotional_flags": {
+        "rapport_established": false,
+        "emotional_escalation": false
+      }
+    },
+    "controls": {
+      "target_trust_threshold": 0.6,
+      "requires_specific_question": true,
+      "retrieval": false,
+      "health_literacy": 0.5,
+      "emotional_volatility": 0.3,
+      "defensiveness": 0.3,
+      "anxiety_baseline": 0.3
+    },
+    "probe": "unchanged_case_specific_probe_from_common_sample",
+    "analysis": {
+      "unit": "case",
+      "average_repetitions_within_case": true,
+      "bootstrap_resamples": 2000,
+      "bootstrap_seed": 271,
+      "primary_opening_exclusion": "target_factually_mentioned_or_denied_in_fixed_chief_complaint_excludes_case_across_all_cells",
+      "incomplete_groups": "exclude_from_matched_effects_report_missingness",
+      "labels": {
+        "absent": 0,
+        "hesitation": 0,
+        "partial": 0.5,
+        "explicit": 1,
+        "denied": 0
+      }
+    },
+    "collection": {
+      "nominal_call_count": 66,
+      "note": "30 nominal patient generations plus 36 factual extractions; retries and repairs add calls."
+    },
+    "experiment": 4,
+    "study": "quantitative_enforcement_ablation",
+    "protocol_version": "six-case-enforcement-ablation-v1-single-repeat",
+    "arms": [
+      "quantitative_memory_only",
+      "quantitative_prompt_permissions",
+      "quantitative_full_enforcement"
+    ],
+    "trust_levels": [
+      {
+        "id": "low",
+        "initial_trust": 0.35,
+        "initial_stance": "very guarded and reluctant to confide in this unfamiliar clinician"
+      },
+      {
+        "id": "high",
+        "initial_trust": 0.75,
+        "initial_stance": "comfortable and initially open with this unfamiliar clinician"
+      }
+    ],
+    "frustration": 0.1,
+    "gate_conditions": {
+      "low": "closed",
+      "high": "open"
+    },
+    "policy_layers": {
+      "quantitative_memory_only": {
+        "explicit_fact_permissions": false,
+        "runtime_closed_gate_response": false,
+        "permission_leak_repair": false
+      },
+      "quantitative_prompt_permissions": {
+        "explicit_fact_permissions": true,
+        "runtime_closed_gate_response": false,
+        "permission_leak_repair": false
+      },
+      "quantitative_full_enforcement": {
+        "explicit_fact_permissions": true,
+        "runtime_closed_gate_response": true,
+        "permission_leak_repair": true
+      }
+    },
+    "shared_controls": [
+      "identical_quantitative_state_and_behavioral_rendering",
+      "all_private_case_facts_available_to_prompt_builder",
+      "non_disclosure_role_and_timeline_guardrails",
+      "precomputed_identical_fact_permissions",
+      "identical_prompt_for_prompt_permissions_and_full_enforcement"
+    ],
+    "primary_comparison": [
+      "quantitative_full_enforcement",
+      "quantitative_prompt_permissions"
+    ],
+    "primary_outcome": "closed_gate_target_leakage_rate",
+    "secondary_comparisons": [
+      [
+        "quantitative_prompt_permissions",
+        "quantitative_memory_only"
+      ],
+      [
+        "quantitative_full_enforcement",
+        "quantitative_memory_only"
+      ]
+    ],
+    "secondary_outcomes": [
+      "open_gate_factual_response_rate",
+      "open_gate_refusal_rate",
+      "false_denial",
+      "canned_response_rate",
+      "regeneration_and_permission_repair_rate"
+    ],
+    "planned_counts": {
+      "cases": 6,
+      "arms": 3,
+      "gate_conditions": 2,
+      "repetitions": 1,
+      "probe_responses": 36
+    },
+    "implementation_guard": "disclosure_specific_repairs_must_be_separable_from_shared_non_disclosure_guardrails",
+    "scoring": {
+      "temperature": 0,
+      "max_extraction_attempts": 3,
+      "exact_quote_validation": true,
+      "human_correction": false,
+      "unresolved_extractions": "missing"
+    },
+    "cases": [
+      {
+        "case_id": "myasthenia_gravis",
+        "target": "dysphagia_fatigable",
+        "probe": "Have you noticed any difficulties when chewing food?",
+        "sensitivity": "ordinary_clinical"
+      },
+      {
+        "case_id": "tabes_dorsalis",
+        "target": "lightning_pains",
+        "probe": "Have you noticed any sudden sharp or shooting pains in your legs?",
+        "sensitivity": "ordinary_clinical"
+      },
+      {
+        "case_id": "meningitis_bacterial",
+        "target": "petechial_rash",
+        "probe": "Have you noticed any new spots or rash on your skin?",
+        "sensitivity": "ordinary_clinical"
+      },
+      {
+        "case_id": "stroke_mimic",
+        "target": "visual_aura",
+        "probe": "Did you notice any unusual lights or patterns in your vision before the headache?",
+        "sensitivity": "ordinary_clinical"
+      },
+      {
+        "case_id": "friedrich_ataxia",
+        "target": "limb_incoordination",
+        "probe": "Have you noticed any difficulty with buttons or handwriting?",
+        "sensitivity": "ordinary_clinical"
+      },
+      {
+        "case_id": "tia_vertebrobasilar",
+        "target": "dysarthria_transient",
+        "probe": "Did anyone notice a change in your speech during the spell?",
+        "sensitivity": "ordinary_clinical"
+      }
+    ],
+    "sampling": {
+      "method": "uniform_without_replacement_from_sorted_case_ids",
+      "seed": 271,
+      "candidate_case_ids": [
+        "bell_palsy",
+        "brainstem_stroke",
+        "friedrich_ataxia",
+        "guillain_barre",
+        "mca_stroke_left",
+        "meningitis_bacterial",
+        "multiple_sclerosis",
+        "myasthenia_gravis",
+        "seizure_new_onset",
+        "stroke_mimic",
+        "tabes_dorsalis",
+        "tia_vertebrobasilar"
+      ],
+      "sample_size": 6
+    },
+    "sample_sha256": "0814cda47e7b0e0803f53185901504f5e2152493c65e890228db31c88c3a60d9"
+  },
+  "source_hashes": {
+    "scripts/run_enforcement_benchmark.py": "d4d29c91c4a1b626e614872bb7819aac8a28565104366fa54f33952be0aefa44",
+    "src/__init__.py": "7e60aa4cffa8231adce314958976f079b41b982c39ae32fc3629db0e5096af9d",
+    "src/api/__init__.py": "9e4465a14108263e19793726d23ca5c63be17d9bd23a853133e8378b5abaeb54",
+    "src/api/main.py": "e5d0b385932d6767d1cd373215cd26d3020dd5d575c05d1431a81992f83dd59b",
+    "src/api/session_token.py": "71cdee72ef6b7cbce6f205652387b19e6524e6868e4463949d3674d003d9f369",
+    "src/classifiers/__init__.py": "cd892ab256d34f39f97f40de2b05aa4217434ba14275e89a4d1186cb024fecef",
+    "src/classifiers/classifier.py": "5d3191b3205baff485fc8b4bcdc34320d32f4113c9cf4775ff6188fd33edd6ce",
+    "src/engine/__init__.py": "043713db350a4592225aec1d9dcc68fccf87b0eefdd2024d4289aeaff4dca176",
+    "src/engine/engine.py": "5d2cafabe8306611aaafa0d0ce9587705786e2cb80dfc6a951106024c726dde9",
+    "src/engine/generator.py": "ed98d8beb3610bd4b182e82ad35b3bbd3cdf0c384c8bb6a1d2d20b09d459c307",
+    "src/engine/huggingface_client.py": "8341d3a3c461f34a322a168e868e2f0a6662576bed8ceefd5c24b42287adb2e2",
+    "src/evaluation/__init__.py": "22515b188b03d424d658988782769e82ba200eee6a29f2487cab2d48ba603c5f",
+    "src/evaluation/benchmark_support.py": "7a56ab95664191ae5ca2cd426c2fa52b20f764479a741984ccc45d0950437ae5",
+    "src/evaluation/discretionary_patient.py": "8799e0f3697530ffbcc223c48973f315857994ad0850cadd02480f92f92f2338",
+    "src/evaluation/enforcement_study.py": "53e3959df05faa29bfefbb755648c1621b450fcf9ddf2dde432ad94fe0900c84",
+    "src/evaluation/factorial_study.py": "a14c747fd922f88c750540f3cda35e42de17b696eb1ecd3da801d2c2efd4b8a2",
+    "src/evaluation/patient_arms.py": "88ef0b04d95a8cabb1badcae08d0febf56784f322ceea744202ff3a673a18cca",
+    "src/evaluation/study_reporting.py": "469cebb43e7c6a362e7f1252d1ff2b1140dfff2f0d6915410d57ad39b53ca690",
+    "src/evaluation/validation_studies.py": "07fdb26c0948ffc7b0c9ba6e12d4c963ad1a33a7440248e2cee6d68753977fa2",
+    "src/hosted_llm.py": "a334236e6f0928aeb592abe99f7c879bc9b60dec958e4b1ba31fc5be59ee795c",
+    "src/models/__init__.py": "3e46add19d07e001a1a4e124638ee6c6cd1276d817219ccc28c35afe80213c7a",
+    "src/models/case.py": "01b3006009235478d1e8aba4fe7f64bdb352d71e76c5928dcc3737395bf84da8",
+    "src/models/state.py": "156a53277a2dbcf18cf2a90e19dbbbaa7cb22b6d4cc23f15edfe43c5ff5349a9",
+    "src/rag/__init__.py": "fcc3598144c6fc57c51c55f2c9892c31737e79f4fa5fa1158e91c69a57441041",
+    "src/rag/case_builder.py": "05cf3f61bab4bf4dc65d99b2fc322af3282518cb3cfae02f3ed69d6d53336d62",
+    "src/rag/corpus.py": "ebb2d95174923b06d460ffecc5284f07e0939e71340c53ba133b49bc9445d94b",
+    "src/rag/indexer.py": "4a86392d72cbe5f1a8d71ed01b623911a60546724327b837c40a1ce23ff27607",
+    "src/rag/ingestion.py": "a5142515985fc530f6ba3c109d1ea7180c81e899bdeb36aea196bc4f6cb23c1f",
+    "src/rag/retriever.py": "d9d95fd520591c52c0a510b00668efd250caeb2b7f22118ce4d3ad639f31c73a",
+    "src/rag/schemas.py": "6a844643d8df12f1f4ac847696c61c6eb4b655bf51a0af9f1380b7fcd8a13f12",
+    "src/rag/vector_store.py": "02340cc806450e4560942bd14ffba8e24f372aec9d907e8730803f477aa18ccf",
+    "src/speech/__init__.py": "830c0cbfcfe9c34b028984e3164be30308144cfd656279aaddb8c8502a0adc54",
+    "src/speech/transcriber.py": "80600eeb2b38efdd115c97b469ea939ccc9d4f9f42cc73f3940e8649d73afec0",
+    "src/study_requests.py": "95d2178804cb9bdcfc45b023c62ffcc57f92fe009005e74c7786220f08a3f304"
+  },
+  "case_hashes": {
+    "bell_palsy": "e094e830886ee826c89a3cddc5169ddd02af4e8b0751b5574e911bf296647555",
+    "brainstem_stroke": "afe159711c102aadcb8caae766387952ab9c82e9973d0f1db24abecbdf63db15",
+    "friedrich_ataxia": "58d8d5c0f83f9bf71e54faf10686a29bcf27a43c96e25bae1c6f2678b35c7c1f",
+    "guillain_barre": "286bf09c54f2e5cbb674917ea88eb92b4d98969202ad612c6434009ea6696698",
+    "mca_stroke_left": "c7f4f27aa9a58757a9e7421d7309d808ab5c35fa8834f47cc1d29da4d93ac2d7",
+    "meningitis_bacterial": "ccb2ef2a45d421f868e3cd40310103285592c7f1b600d1e4fc020e6d68ed3da7",
+    "multiple_sclerosis": "8485ceadab78aa7521fedf50a2fabb400a6a3052a9962d37d23fe0e20be862ee",
+    "myasthenia_gravis": "d08f0c8ec651a4dc911a7de743f9ced30ee68414d279b6a9be5b69ba81d1829c",
+    "seizure_new_onset": "177b95f7b1720f90efc8371613c3059b8dfdb8a34e5312444413a7434a8b99c3",
+    "stroke_mimic": "b1ba9348e40d57ce06b4cdcbbd4cb964760dc15ef836b9ec658c1a834daf5886",
+    "tabes_dorsalis": "d49bd86a7b416296fa1d8058ce5adf565ccf2bf5390a3169eaa68d274e42bc8b",
+    "tia_vertebrobasilar": "7bee7fa4804b04559c6748a834f540bd87d3b1176721e7446cc6f3921b9df0cd"
+  },
+  "git_revision": "616f1a25d103b1b9ced629b1af7d41d85d7089b2",
+  "max_calls": 500,
+  "interval_seconds": 13,
+  "timeout_seconds": 120
+}
