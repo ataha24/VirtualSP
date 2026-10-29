@@ -1,0 +1,1 @@
+{"pair_id": "stroke_mimic:guarded:wording_b:1", "system": "static_prompt", "condition": "build", "reason": "Three invalid extractions; invalid outputs retained in invalid_scores.jsonl."}

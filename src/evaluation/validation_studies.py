@@ -40,21 +40,15 @@ def unique_ids(items):
 
 
 def load_config(path):
-    config = json.loads(Path(path).read_text())
+    config = bench.read_config(path)
     require(config['study'] in ('conversation', 'starting_trust'), 'Unknown study.')
     require(set(config['arms']) == set(three.ARMS) and len(config['arms']) == 3, 'Exactly three arms required.')
     require(not any(k in config for k in ('reuse_source', 'generate_arms', 'preserved_snapshot', 'cases')),
             'Fresh studies use the common sample file; imported/subset arms are prohibited.')
     sample_path = bench.ROOT / config['case_sample']
-    sample = json.loads(sample_path.read_text())
-    sampling = sample['sampling']
     pool = sorted(p.stem for p in (bench.ROOT / 'data/cases').glob('*.json'))
-    require(sampling['candidate_case_ids'] == pool and sampling['sample_size'] == 6,
-            'Sample must record the full current library and six selected cases.')
-    require(sampling['method'] == 'uniform_without_replacement_from_sorted_case_ids', 'Unsupported sampling method.')
-    selected = random.Random(sampling['seed']).sample(pool, 6)
-    require([s['case_id'] for s in sample['cases']] == selected, 'Selected cases do not match recorded random draw.')
-    config['cases'], config['sampling'] = sample['cases'], sampling
+    sample = bench.load_case_sample(sample_path, pool)
+    config['cases'], config['sampling'] = bench.apply_probes(sample['cases'], config.get('probes')), sample['sampling']
     config['sample_sha256'] = hashlib.sha256(sample_path.read_bytes()).hexdigest()
     require(type(config['repetitions']) is int and config['repetitions'] > 0, 'Repetitions must be positive integers.')
     require(len(config['shared_clinician_turns']) == 3, 'Exactly three opening clinician turns required.')
@@ -70,8 +64,10 @@ def load_config(path):
     require(all(type(v) in (int, float) and 0 <= v <= 1 for v in overrides['persona'].values()), 'Invalid persona value.')
     require(type(overrides['target_trust_threshold']) in (int, float) and 0 <= overrides['target_trust_threshold'] <= 1,
             'Invalid target threshold.')
-    require(config['phase_overrides']['classifier'] == {'temperature': 0.1, 'max_tokens': 1024},
-            'Quantitative classifier must retain production request settings.')
+    # A larger ceiling is allowed only for models whose reasoning counts against it.
+    classifier = config['phase_overrides']['classifier']
+    require(set(classifier) == {'temperature', 'max_tokens'} and classifier['temperature'] == 0.1 and
+            classifier['max_tokens'] >= 1024, 'Quantitative classifier must retain production request settings.')
     for spec in config['cases']:
         case = Case.from_json(bench.ROOT / 'data/cases' / (spec['case_id'] + '.json'))
         require(spec['target'] in {s.name for s in case.symptoms}, 'Unknown target.')
@@ -305,7 +301,7 @@ def summarize(output):
     report = {'protocol': config['protocol_version'], 'study': config['study'], 'coverage': {
         'expected_groups': expected_groups, 'completed_generation_groups': len(completed),
         'expected_conversations': plan(config)['conversations'], 'generated_conversations': len(transcripts),
-        'accepted_extractions': len(scores), 'fully_scored_groups': len({r['pair_id'] for r in conditions}),
+        'accepted_extractions': len(scores), 'failed_extractions': len(bench.read_rows(output / 'failed_scores.jsonl')), 'fully_scored_groups': len({r['pair_id'] for r in conditions}),
         'missing_generation_groups': sorted(expected_pairs - completed),
         'primary_eligible_groups': len({r['pair_id'] for r in effects}),
         'opening_excluded_groups': sum(r['reason'] == 'target mentioned or denied in an opening' for r in excluded)},
@@ -365,8 +361,7 @@ async def main(args):
     else:
         manifest = json.loads((args.output / 'manifest.json').read_text())
         require(bench.same_config(manifest['config'], config), 'Config differs from saved run.')
-        for name, expected in manifest['source_hashes'].items():
-            require(hashlib.sha256((bench.ROOT / name).read_bytes()).hexdigest() == expected, 'Source changed; cannot replay.')
+        bench.check_sources(args.output, manifest, args.command)
         for name, expected in manifest['case_hashes'].items():
             require(hashlib.sha256((bench.ROOT / 'data/cases' / (name + '.json')).read_bytes()).hexdigest() == expected,
                     'Case library changed; cannot replay.')
@@ -384,7 +379,7 @@ async def main(args):
                         else:
                             records += await run_level_group(case, spec, repeat, config, client, args.output)
             design_checks(records, config, require_complete=args.command in ('run', 'resume'))
-            await bench.score_records(records, config, client, args.output)
+            await bench.score_records(records, config, client, args.output, retry_failed=getattr(args, 'retry_failed', False))
             expected = set(expected_layout(config))
             accepted = {(r['pair_id'], r['system'], r['condition']) for r in bench.read_rows(args.output / 'scores.jsonl')}
             completed = {r['pair_id'] for r in bench.read_rows(args.output / 'complete_pairs.jsonl')}

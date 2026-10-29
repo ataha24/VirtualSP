@@ -1,0 +1,3 @@
+{"pair_id": "tia_vertebrobasilar:enforcement:0", "system": "quantitative_memory_only", "condition": "low", "failed_file": "failed_facts.jsonl"}
+{"pair_id": "tabes_dorsalis:enforcement:2", "system": "quantitative_memory_only", "condition": "low", "failed_file": "failed_facts.jsonl"}
+{"pair_id": "meningitis_bacterial:enforcement:2", "system": "quantitative_memory_only", "condition": "low", "failed_file": "failed_facts.jsonl"}

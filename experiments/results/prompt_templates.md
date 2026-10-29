@@ -7,9 +7,13 @@ resulting dialogue for every response is in each experiment's `transcripts.jsonl
 
 Every patient call sends the system prompt below, then the user message
 `(The clinician comes into the room.)`, then the conversation so far as alternating
-clinician (user) and patient (assistant) turns. Patient and appraisal calls use
-temperature 0.7 and a 2,048-token ceiling; the classifier uses 0.1 and 1,024;
-extraction uses 0.
+clinician (user) and patient (assistant) turns. With `gemini-3.5-flash-lite`,
+patient and appraisal calls use temperature 0.7 and a 2,048-token ceiling, and
+the classifier uses 0.1 and 1,024. `claude-haiku-5-5` receives the same prompts
+through the Anthropic SDK, with the system message passed as its system prompt,
+at low effort and its default sampling (it rejects temperature), with a
+4,096-token ceiling for every generation phase. Extraction always uses
+`gemini-3.5-flash-lite` at temperature 0.
 
 ## 1. Patient prompt (quantitative arm)
 

@@ -9,9 +9,9 @@ import pytest
 from src.evaluation import enforcement_study as study
 from src.evaluation import benchmark_support as bench
 from src.models.case import Case
-from tests.test_benchmark_support import success_response
+from tests.test_benchmark_support import single_repetition, success_response
 
-CONFIG=bench.ROOT/'experiments/quantitative_enforcement_ablation_design.json'
+CONFIG=single_repetition(bench.ROOT/'experiments/quantitative_enforcement_ablation_design.json')
 
 
 def config():return study.load_config(CONFIG)
@@ -37,11 +37,11 @@ def test_plan_is_offline_and_confirms_one_repetition(tmp_path,monkeypatch):
     assert not args.output.exists()
 
 
-@pytest.mark.parametrize('change',[lambda c:c.update(repetitions=3),
+@pytest.mark.parametrize('change',[lambda c:c.update(repetitions=0),
     lambda c:c['policy_layers']['quantitative_prompt_permissions'].update(permission_leak_repair=True),
     lambda c:c['checkpoint'].update(update_state=True)])
 def test_confounded_or_repeated_design_rejected(tmp_path,change):
-    c=json.loads(CONFIG.read_text());change(c);p=tmp_path/'bad.json';p.write_text(json.dumps(c))
+    c=copy.deepcopy(CONFIG);change(c);p=tmp_path/'bad.json';p.write_text(json.dumps(c))
     with pytest.raises(ValueError):study.load_config(p)
 
 

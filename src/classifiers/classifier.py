@@ -328,9 +328,17 @@ Respond in JSON format:
     def _parse_json(content: str) -> dict:
         """Parse the outermost JSON object, tolerating markdown fences or prose around it."""
         start, end = content.find("{"), content.rfind("}")
-        if start != -1 and end > start:
-            return json.loads(content[start:end + 1])
-        return json.loads(content)
+        text = content[start:end + 1] if start != -1 and end > start else content
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            # Models sometimes quote the trainee inside the final free-text
+            # "reasoning" field without escaping; repair only that field.
+            match = re.search(r'"reasoning"\s*:\s*"(.*)"\s*}$', text, re.S)
+            if not match:
+                raise
+            inner = re.sub(r'(?<!\\)"', r'\\"', match.group(1))
+            return json.loads(text[:match.start(1)] + inner + text[match.end(1):])
 
     def _classify_heuristic(self, utterance: str) -> UtteranceClassification:
         """Simple rule-based classification as fallback"""

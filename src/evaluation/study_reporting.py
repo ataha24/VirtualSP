@@ -43,7 +43,9 @@ def design_svg(config):
         parts.append(f'<path d="M{x1} {y1} L{x2} {y2}" fill="none" stroke="#526477" stroke-width="2" marker-end="url(#arrow)"/>')
     text(30, 38, title, 27)
     text(30, 66, notes)
-    box(30, 88, 1020, 56, [f"Shared random sample: {cases} of {len(config['sampling']['candidate_case_ids'])} library cases; seed {config['sampling']['seed']}"])
+    sampling = config['sampling']
+    drawn = f"seed {sampling['seed']}" if 'seed' in sampling else 'full library'
+    box(30, 88, 1020, 56, [f"Shared random sample: {cases} of {len(sampling['candidate_case_ids'])} library cases; {drawn}"])
     for x, label in zip((30, 375, 720), ARM_NAMES.values()):
         box(x, 166, 330, 56, [label], '#eaf4ed')
     if conversation:

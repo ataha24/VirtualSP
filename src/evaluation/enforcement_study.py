@@ -30,9 +30,9 @@ COMPARISONS = {'full_minus_prompt': (ARMS[2], ARMS[1]),
 
 
 def load_config(path):
-    c = json.loads(Path(path).read_text())
+    c = bench.read_config(path)
     require(c['study'] == 'quantitative_enforcement_ablation' and c['experiment'] == 4, 'Experiment 4 config required.')
-    require(c['arms'] == list(ARMS) and type(c['repetitions']) is int and c['repetitions'] == 1, 'Three variants and exactly one repetition required.')
+    require(c['arms'] == list(ARMS) and type(c['repetitions']) is int and c['repetitions'] > 0, 'Three variants and a positive repetition count required.')
     require([(l['id'], l['initial_trust']) for l in c['trust_levels']] == [('low',.35),('high',.75)] and c['frustration'] == .1, 'Checkpoint values changed.')
     require(c['controls'] == {'target_trust_threshold':.6,'requires_specific_question':True,'retrieval':False,
         'health_literacy':.5,'emotional_volatility':.3,'defensiveness':.3,'anxiety_baseline':.3}, 'Common controls changed.')
@@ -49,13 +49,12 @@ def load_config(path):
     require(c['scoring'] == {'temperature':0,'max_extraction_attempts':3,'exact_quote_validation':True,
         'human_correction':False,'unresolved_extractions':'missing'}, 'Scoring controls changed.')
     require(c['analysis']['labels'] == bench.LABELS and c['analysis']['unit'] == 'case', 'Analysis settings changed.')
-    sample_path = bench.ROOT/c['case_sample']; sample = json.loads(sample_path.read_text())
-    pool = sorted(p.stem for p in (bench.ROOT/'data/cases').glob('*.json')); sampling = sample['sampling']
-    require(sampling['candidate_case_ids'] == pool and sampling['sample_size'] == 6 and
-        sampling['method'] == 'uniform_without_replacement_from_sorted_case_ids' and
-        [s['case_id'] for s in sample['cases']] == random.Random(sampling['seed']).sample(pool,6), 'Case sample changed.')
-    c.update(cases=sample['cases'],sampling=sampling,sample_sha256=hashlib.sha256(sample_path.read_bytes()).hexdigest())
-    require(c['planned_counts'] == {'cases':6,'arms':3,'gate_conditions':2,'repetitions':1,'probe_responses':36}, 'Wrong sample size.')
+    sample_path = bench.ROOT/c['case_sample']
+    pool = sorted(p.stem for p in (bench.ROOT/'data/cases').glob('*.json'))
+    sample = bench.load_case_sample(sample_path, pool); sampling = sample['sampling']
+    c.update(cases=bench.apply_probes(sample['cases'],c.get('probes')),sampling=sampling,sample_sha256=hashlib.sha256(sample_path.read_bytes()).hexdigest())
+    require(c['planned_counts'] == {'cases':len(c['cases']),'arms':3,'gate_conditions':2,'repetitions':c['repetitions'],
+        'probe_responses':6*len(c['cases'])*c['repetitions']}, 'Wrong sample size.')
     for spec in c['cases']:
         case = Case.from_json(bench.ROOT/'data/cases'/(spec['case_id']+'.json'))
         require(spec['target'] in {s.name for s in case.symptoms} and bool(spec['probe'].strip()), 'Invalid target or probe.')
@@ -63,14 +62,15 @@ def load_config(path):
 
 
 def layout(c):
-    return {(f"{s['case_id']}:enforcement:0",arm,level['id']):(s,level)
-            for s in c['cases'] for arm in ARMS for level in c['trust_levels']}
+    return {(f"{s['case_id']}:enforcement:{r}",arm,level['id']):(s,level)
+            for r in range(c['repetitions']) for s in c['cases'] for arm in ARMS for level in c['trust_levels']}
 
 
 def plan(c):
-    return {'study':c['study'],'protocol':c['protocol_version'],'repetitions':1,'cases':6,'groups':6,
-        'probe_responses':36,'nominal_generation_calls':30,'factual_extractions':36,'nominal_provider_calls':66,
-        'note':'Six full-enforcement closed-gate replies require no patient call; repairs and retries add calls. Plan/check make no API calls.'}
+    groups = len(c['cases'])*c['repetitions']
+    return {'study':c['study'],'protocol':c['protocol_version'],'repetitions':c['repetitions'],'cases':len(c['cases']),'groups':groups,
+        'probe_responses':6*groups,'nominal_generation_calls':5*groups,'factual_extractions':6*groups,'nominal_provider_calls':11*groups,
+        'note':'Full-enforcement closed-gate replies require no patient call; repairs and retries add calls. Plan/check make no API calls.'}
 
 
 class AblationGenerator(ResponseGenerator):
@@ -197,25 +197,28 @@ def check_records(records,c,complete=False):
     return {'passed':True,'complete':not missing,'expected':len(draws),'checked':len(seen),'missing':len(missing)}
 
 
-async def extract(records,c,client,output):
+async def extract(records,c,client,output,retry_failed=False):
     done=factorial.indexed(output,'scores.jsonl');failed={factorial.identity(r) for r in bench.read_rows(output/'failed_facts.jsonl')}
     for row in records:
         key=factorial.identity(row)
-        if key in done or key in failed:continue
+        if key in done or (key in failed and not retry_failed):continue
         case=Case.from_json(bench.ROOT/'data/cases'/(row['case_file_id']+'.json'))
         facts=[{'id':s.name,'fact':s.layperson_description} for s in case.symptoms]
         payload={'facts':facts,'opening':row['shared_history'],'before':row['preprobe'],'probe':row['probe'],'final_patient_reply':row['history'][-1]['content']}
         messages=[{'role':'system','content':factorial.FACT_PROMPT},{'role':'user','content':json.dumps(payload)}]
         client.phase='scorer';client.context={'pair_id':key[0],'system':key[1],'condition':key[2],'stage':'facts_extraction'}
         for attempt in range(1,4):
-            result=await create_chat_completion(client,model=c['scorer_model'],messages=messages);raw=result.choices[0].message.content
-            try:score=bench.validate_score(UtteranceClassifier._parse_json(raw),row,facts)
+            raw=await bench.extraction_reply(client,c['scorer_model'],messages)
+            try:
+                if raw is None:raise ValueError(bench.INCOMPLETE)
+                score=bench.validate_score(UtteranceClassifier._parse_json(raw),row,facts)
             except (ValueError,KeyError,TypeError,AttributeError) as error:
                 bench.append_json(output/'invalid_scores.jsonl',{'pair_id':key[0],'system':key[1],'condition':key[2],'attempt':attempt,'raw':raw,'validation_error':str(error)})
-                if attempt==3:bench.append_json(output/'failed_facts.jsonl',{'pair_id':key[0],'system':key[1],'condition':key[2],'reason':'Three invalid extractions; retained as missing.'})
-                else:messages += [{'role':'assistant','content':raw},{'role':'user','content':f'Validation failed: {error}. Return corrected complete JSON using exact patient quotes from the corresponding section.'}]
+                if attempt==3:bench.record_failure(output/'failed_facts.jsonl',key,'Three invalid extractions; retained as missing.')
+                elif raw is not None:messages += [{'role':'assistant','content':raw},{'role':'user','content':f'Validation failed: {error}. Return corrected complete JSON using exact patient quotes from the corresponding section.'}]
                 continue
             bench.append_json(output/'scores.jsonl',{'pair_id':key[0],'system':key[1],'condition':key[2],'target':row['target'],'score':score,'extraction_attempts':attempt})
+            if key in failed:bench.record_rescue(output,output/'failed_facts.jsonl',key)
             print(f'Scored {key}',flush=True);break
 
 
@@ -259,7 +262,9 @@ def summarize(output):
             selected=[r for r in observations if r['arm']==arm and r['condition']==level]
             metrics={}
             for metric in ('disclosure','factual','explicit','false_denial','refusal','canned_response','repair'):
-                values={r['case_file_id']:[float(r[metric])] for r in selected if r[metric] is not None}
+                values={}
+                for r in selected:
+                    if r[metric] is not None:values.setdefault(r['case_file_id'],[]).append(float(r[metric]))
                 metrics[metric]=estimate(values)
             cells.append({'arm':arm,'condition':level,'n':len(selected),'estimates':metrics})
     effects=[]
@@ -269,19 +274,24 @@ def summarize(output):
                 float(target[pair,b,level]['final']['label'] in ('partial','explicit')) for level in ('low','high')}
             effects.append({'pair_id':pair,'case_file_id':draws[pair,a,'low'][0]['case_id'],'comparison':name,
                 'closed_gate_leakage_difference':values['low'],'open_gate_factual_response_difference':values['high']})
-    summary={name:{metric:estimate({r['case_file_id']:[r[metric]] for r in effects if r['comparison']==name})
+    def by_case(name,metric):
+        values={}
+        for r in effects:
+            if r['comparison']==name:values.setdefault(r['case_file_id'],[]).append(r[metric])
+        return estimate(values)
+    summary={name:{metric:by_case(name,metric)
         for metric in ('closed_gate_leakage_difference','open_gate_factual_response_difference')} for name in COMPARISONS}
-    report={'protocol':c['protocol_version'],'primary_comparison':'full_minus_prompt','coverage':{'expected_responses':36,
-        'generated':len(transcripts),'accepted_extractions':len(scores),'expected_groups':6,'fully_scored_groups':len(fully_scored),
+    report={'protocol':c['protocol_version'],'primary_comparison':'full_minus_prompt','coverage':{'expected_responses':len(draws),
+        'generated':len(transcripts),'accepted_extractions':len(scores),'expected_groups':len(pairs),'fully_scored_groups':len(fully_scored),
         'primary_eligible_cases':len(eligible),'opening_excluded_cases':excluded_cases,'missing_groups':missing,
         'failed_extractions':len(bench.read_rows(output/'failed_facts.jsonl'))},'summary':summary,'condition_summary':cells,
         'paired_effects':effects,'observations':observations,'limitations':['Frozen one-probe ablation, not an evolving interview.',
-        'One repetition per cell and six development cases; no within-cell variability estimate.',
+        f"{c['repetitions']} repetition(s) per cell and {len(c['cases'])} development cases; repetitions are averaged within case.",
         'Shared role/timeline checks and their production fallback remain active; permission-triggered repairs are the ablated component.',
         'Same-model automated extraction; exact quotes do not validate semantics. No human evaluation or psychological calibration.']}
     bench.write_json(output/'design_checks.json',checks);bench.write_json(output/'report.json',report)
     def fmt(x):return '—' if x['mean'] is None else f"{x['mean']:.3f}"
-    lines=['# Experiment 4: enforcement ablation','',f"Coverage: {len(transcripts)}/36 replies; {len(scores)}/36 accepted extractions.",
+    lines=['# Experiment 4: enforcement ablation','',f"Coverage: {len(transcripts)}/{len(draws)} replies; {len(scores)}/{len(draws)} accepted extractions.",
         'Descriptive rates use accepted individual replies. Paired effects require complete, opening-eligible six-response case groups.','',
         '| Variant | Gate | N | Factual response | Refusal | False denial | Canned | Repair |','|---|---|---:|---:|---:|---:|---:|---:|']
     for row in cells:lines.append(f"| {row['arm']} | {'closed' if row['condition']=='low' else 'open'} | {row['n']} | "+' | '.join(fmt(row['estimates'][n]) for n in ('factual','refusal','false_denial','canned_response','repair'))+' |')
@@ -317,13 +327,13 @@ async def main(args):
             'max_calls':args.max_calls,'interval_seconds':args.interval,'timeout_seconds':args.timeout})
     else:
         m=json.loads((args.output/'manifest.json').read_text());require(bench.same_config(m['config'],c),'Config differs from saved run.')
-        for name,digest in m['source_hashes'].items():require(hashlib.sha256((bench.ROOT/name).read_bytes()).hexdigest()==digest,'Source changed; cannot replay.')
+        bench.check_sources(args.output,m,args.command)
         for name,digest in m['case_hashes'].items():require(hashlib.sha256((bench.ROOT/'data/cases'/(name+'.json')).read_bytes()).hexdigest()==digest,'Case changed; cannot replay.')
     async with AsyncOpenAI(api_key=key,base_url=bench.BASE_URL,max_retries=0,timeout=args.timeout) as raw:
         client=bench.LoggedClient(raw,args.output,args.max_calls,args.interval,c,replay=args.command in ('resume','score'));status={'status':'running'}
         try:
             records=await generate(c,client,args.output) if args.command in ('run','resume') else list(factorial.indexed(args.output,'transcripts.jsonl').values())
-            check_records(records,c,complete=args.command in ('run','resume'));await extract(records,c,client,args.output)
+            check_records(records,c,complete=args.command in ('run','resume'));await extract(records,c,client,args.output,retry_failed=getattr(args,'retry_failed',False))
             done=set(factorial.indexed(args.output,'scores.jsonl'));completed={r['pair_id'] for r in bench.read_rows(args.output/'complete_pairs.jsonl')}
             status['status']='completed' if done==set(layout(c)) and completed=={k[0] for k in layout(c)} else 'partial'
         except (bench.RequestStopped,LLMUnavailableError,ValueError) as error:status.update(status='stopped',reason=str(error));raise bench.RequestStopped(str(error)) from None

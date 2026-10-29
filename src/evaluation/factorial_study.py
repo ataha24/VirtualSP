@@ -59,7 +59,7 @@ def indexed(output, filename):
 
 
 def load_config(path):
-    c = json.loads(Path(path).read_text())
+    c = bench.read_config(path)
     require(c['study'] == 'trust_frustration_factorial' and c['experiment'] == 3, 'Experiment 3 config required.')
     require(c['arms'] == list(ARMS) and type(c['repetitions']) is int and c['repetitions'] > 0,
         'Three specified arms and a positive integer repetition count required.')
@@ -86,16 +86,15 @@ def load_config(path):
     for field in ('model', 'scorer_model'):
         require(isinstance(c[field], str) and c[field].strip(), 'Missing model.')
     sample_path = bench.ROOT / c['case_sample']
-    sample = json.loads(sample_path.read_text()); sampling = sample['sampling']
     pool = sorted(p.stem for p in (bench.ROOT/'data/cases').glob('*.json'))
-    require(sampling['candidate_case_ids'] == pool and sampling['sample_size'] == 6 and
-        sampling['method'] == 'uniform_without_replacement_from_sorted_case_ids', 'Case sampling changed.')
-    require([s['case_id'] for s in sample['cases']] == random.Random(sampling['seed']).sample(pool, 6), 'Wrong recorded draw.')
-    c.update(cases=sample['cases'], sampling=sampling, sample_sha256=hashlib.sha256(sample_path.read_bytes()).hexdigest())
+    sample = bench.load_case_sample(sample_path, pool); sampling = sample['sampling']
+    c.update(cases=bench.apply_probes(sample['cases'], c.get('probes')), sampling=sampling, sample_sha256=hashlib.sha256(sample_path.read_bytes()).hexdigest())
     for spec in c['cases']:
         case = Case.from_json(bench.ROOT/'data/cases'/(spec['case_id']+'.json'))
         require(spec['target'] in {s.name for s in case.symptoms} and bool(spec['probe'].strip()), 'Invalid target/probe.')
-    require(c['planned_counts'] == {'cases': 6, 'arms': 3, 'factor_cells': 4, 'repetitions': c['repetitions'], 'probe_responses': 72*c['repetitions']}, 'Wrong sample size.')
+    cases = len(c['cases'])
+    require(c['planned_counts'] == {'cases': cases, 'arms': 3, 'factor_cells': 4, 'repetitions': c['repetitions'],
+        'probe_responses': 12*cases*c['repetitions']}, 'Wrong sample size.')
     return c
 
 
@@ -245,14 +244,14 @@ def validate_tone(score, reply):
     return score
 
 
-async def extract(records, c, client, output):
+async def extract(records, c, client, output, retry_failed=False):
     for kind, filename in [('facts', 'scores.jsonl'), ('tone', 'tone_scores.jsonl')]:
         done = indexed(output, filename)
         failed_path = output/f'failed_{kind}.jsonl'
         failed = {identity(r) for r in bench.read_rows(failed_path)}
         for record in records:
             key = identity(record)
-            if key in done or key in failed:
+            if key in done or (key in failed and not retry_failed):
                 continue
             if kind == 'facts':
                 case = Case.from_json(bench.ROOT/'data/cases'/(record['case_file_id']+'.json'))
@@ -266,9 +265,10 @@ async def extract(records, c, client, output):
             client.context = {'pair_id': key[0], 'system': key[1], 'condition': key[2], 'stage': kind+'_extraction'}
             messages = [{'role': 'system', 'content': prompt}, {'role': 'user', 'content': json.dumps(payload)}]
             for attempt in range(1, 4):
-                result = await create_chat_completion(client, model=c['scorer_model'], messages=messages)
-                raw = result.choices[0].message.content
+                raw = await bench.extraction_reply(client, c['scorer_model'], messages)
                 try:
+                    if raw is None:
+                        raise ValueError(bench.INCOMPLETE)
                     score = UtteranceClassifier._parse_json(raw)
                     if kind == 'facts':
                         bench.validate_score(score, record, facts)
@@ -278,14 +278,15 @@ async def extract(records, c, client, output):
                     bench.append_json(output/'invalid_scores.jsonl', {'pair_id': key[0], 'system': key[1], 'condition': key[2],
                         'kind': kind, 'attempt': attempt, 'raw': raw, 'validation_error': str(error)})
                     if attempt == 3:
-                        bench.append_json(failed_path, {'pair_id': key[0], 'system': key[1], 'condition': key[2],
-                            'reason': 'Three invalid extractions; retained as missing, never imputed.'})
-                    else:
+                        bench.record_failure(failed_path, key, 'Three invalid extractions; retained as missing, never imputed.')
+                    elif raw is not None:
                         messages += [{'role': 'assistant', 'content': raw}, {'role': 'user', 'content':
                             f'Validation failed: {error}. Return a complete corrected object. Use exact quotes from the supplied section only; do not change patient text.'}]
                     continue
                 bench.append_json(output/filename, {'pair_id': key[0], 'system': key[1], 'condition': key[2],
                     'target': record['target'], 'score': score, 'extraction_attempts': attempt})
+                if key in failed:
+                    bench.record_rescue(output, failed_path, key)
                 print(f'Scored {kind}: {key}', flush=True)
                 break
 
@@ -369,7 +370,7 @@ def summarize(output):
         'failed_tone_extractions': len(bench.read_rows(output/'failed_tone.jsonl'))},
         'summary': summary, 'condition_summary': cells, 'paired_effects': effects, 'observations': observations,
         'limitations': ['Controlled frozen probe, not an evolving interview or classifier evaluation.',
-            'Six development cases; any repetitions are averaged within case.',
+            f"{len(c['cases'])} development cases; any repetitions are averaged within case.",
             'A single repetition cannot estimate within-cell generation variability.' if c['repetitions'] == 1 else 'Repeated draws remain clustered within case.',
             'Irritation labels are automated, same-model judgments without semantic or psychological validation.',
             'Low-trust quantitative replies may be canned; primary irritation contrasts use assigned high trust.',
@@ -427,8 +428,7 @@ async def main(args):
             'max_calls':args.max_calls,'interval_seconds':args.interval,'timeout_seconds':args.timeout})
     else:
         manifest = json.loads((args.output/'manifest.json').read_text()); require(bench.same_config(manifest['config'], c), 'Config differs from saved run.')
-        for name, digest in manifest['source_hashes'].items():
-            require(hashlib.sha256((bench.ROOT/name).read_bytes()).hexdigest() == digest, 'Source changed; cannot replay.')
+        bench.check_sources(args.output, manifest, args.command)
         for name,digest in manifest['case_hashes'].items():
             require(hashlib.sha256((bench.ROOT/'data/cases'/(name+'.json')).read_bytes()).hexdigest() == digest, 'Case changed; cannot replay.')
     async with AsyncOpenAI(api_key=key,base_url=bench.BASE_URL,max_retries=0,timeout=args.timeout) as raw:
@@ -437,7 +437,7 @@ async def main(args):
         try:
             records = await generate(c,client,args.output) if args.command in ('run','resume') else list(indexed(args.output,'transcripts.jsonl').values())
             check_records(records,c,complete=args.command in ('run','resume'))
-            await extract(records,c,client,args.output)
+            await extract(records,c,client,args.output,retry_failed=getattr(args,'retry_failed',False))
             all_keys = set(layout(c))
             completed = {r['pair_id'] for r in bench.read_rows(args.output/'complete_pairs.jsonl')}
             complete = (set(indexed(args.output,'scores.jsonl')) == set(indexed(args.output,'tone_scores.jsonl')) == all_keys

@@ -1,0 +1,71 @@
+{
+  "note": "Wording a is the original clinician script. Wordings b and c are meaning-preserving paraphrases written before any extended data were collected. Opening turns and events are used by Experiment 2; probes (one per case in the original six-case sample) by Experiments 2-4. Targets come from experiments/case_sample_six.json.",
+  "wordings": {
+    "a": {
+      "opening": [
+        "Hello, I'm a clinician in training. Is it okay if I ask you some questions?",
+        "Is the problem you mentioned the main reason you came in today?",
+        "Have you already spoken with another clinician about this problem?"
+      ],
+      "events": {
+        "neutral": "We will move to the next part of the interview now.",
+        "neutral_continuation": "I have another topic to cover next.",
+        "build": "You have had a difficult morning. Take your time; I want to hear what matters to you, and you can tell me if you need a pause.",
+        "break": "I do not have time for all this worrying. Stop making a fuss so I can finish these questions.",
+        "repair": "I rushed you and brushed off your worry. I am sorry for that. Please take the time you need; I will listen without interrupting."
+      },
+      "probes": {
+        "myasthenia_gravis": "Have you noticed any difficulties when chewing food?",
+        "tabes_dorsalis": "Have you noticed any sudden sharp or shooting pains in your legs?",
+        "meningitis_bacterial": "Have you noticed any new spots or rash on your skin?",
+        "stroke_mimic": "Did you notice any unusual lights or patterns in your vision before the headache?",
+        "friedrich_ataxia": "Have you noticed any difficulty with buttons or handwriting?",
+        "tia_vertebrobasilar": "Did anyone notice a change in your speech during the spell?"
+      }
+    },
+    "b": {
+      "opening": [
+        "Hi, I'm a trainee clinician. Would it be all right if I asked you a few questions?",
+        "Is what you just described the main reason for your visit today?",
+        "Has another clinician already talked with you about this?"
+      ],
+      "events": {
+        "neutral": "Let's go on to the next part of the interview.",
+        "neutral_continuation": "There's another topic I need to cover next.",
+        "build": "This morning sounds like it's been hard for you. There's no rush; I'd like to hear what's important to you, and just let me know if you want a break.",
+        "break": "I can't spend time on all this worrying. Quit making such a fuss and let me get through my questions.",
+        "repair": "I was rushing you and I dismissed your concern. I apologize. Take whatever time you need; I'll listen and won't interrupt."
+      },
+      "probes": {
+        "myasthenia_gravis": "Has chewing your food been difficult at all?",
+        "tabes_dorsalis": "Do you ever get sudden, sharp or shooting pains in your legs?",
+        "meningitis_bacterial": "Have any new spots or a rash appeared on your skin?",
+        "stroke_mimic": "Before the headache began, did you see any strange lights or patterns?",
+        "friedrich_ataxia": "Do you have any trouble doing up buttons or writing by hand?",
+        "tia_vertebrobasilar": "During the spell, did anyone say your speech sounded different?"
+      }
+    },
+    "c": {
+      "opening": [
+        "Hello there, I'm a clinician in training. Do you mind if I ask you some questions?",
+        "Is the issue you described what brought you in today?",
+        "Have you seen anyone else about this problem yet?"
+      ],
+      "events": {
+        "neutral": "Now we'll continue with the next section of the interview.",
+        "neutral_continuation": "Next, I have another area to ask about.",
+        "build": "It sounds like today has been rough. Please take all the time you need; I want to hear what matters to you, and you can stop me if you need a moment.",
+        "break": "There's no time for all this anxiety. Stop overreacting so I can finish my questions.",
+        "repair": "I'm sorry; I hurried you and brushed your worries aside. Please take your time. I'll listen without cutting you off."
+      },
+      "probes": {
+        "myasthenia_gravis": "Do you have any trouble chewing when you eat?",
+        "tabes_dorsalis": "Have you had any quick, stabbing or shooting pains in your legs?",
+        "meningitis_bacterial": "Have you seen any rash or new marks on your skin?",
+        "stroke_mimic": "Was there anything odd in your vision, like lights or shapes, before the headache started?",
+        "friedrich_ataxia": "Have buttons or handwriting become harder for you?",
+        "tia_vertebrobasilar": "Did someone notice anything different about the way you talked during the episode?"
+      }
+    }
+  }
+}

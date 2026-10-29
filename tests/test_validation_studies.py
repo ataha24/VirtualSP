@@ -10,14 +10,14 @@ from src.evaluation import validation_studies as studies
 from src.evaluation import benchmark_support as bench
 from src.evaluation import patient_arms as three
 from src.models.case import Case
-from tests.test_benchmark_support import success_response
+from tests.test_benchmark_support import single_repetition, success_response
 
 ROOT = bench.ROOT
 
 
 def config(study):
     filename = 'trust_conversation_six_case.json' if study == 'conversation' else 'trust_starting_levels_six_case.json'
-    return studies.load_config(ROOT / 'experiments' / filename)
+    return studies.load_config(single_repetition(ROOT / 'experiments' / filename))
 
 
 def test_both_studies_share_the_recorded_random_sample_and_budget():
@@ -207,7 +207,7 @@ def test_plan_is_offline_and_run_requires_explicit_provider_authorization(tmp_pa
         raise AssertionError('Offline path read credentials or created a provider client')
     monkeypatch.setattr(studies, 'dotenv_values', forbidden)
     monkeypatch.setattr(studies, 'AsyncOpenAI', forbidden)
-    args = SimpleNamespace(command='plan', config=ROOT/'experiments/trust_conversation_six_case.json', output=tmp_path/'new')
+    args = SimpleNamespace(command='plan', config=single_repetition(ROOT/'experiments/trust_conversation_six_case.json'), output=tmp_path/'new')
     asyncio.run(studies.main(args))
     assert json.loads(capsys.readouterr().out)['conversations'] == 72
     args.command, args.free_tier_confirmed = 'run', False
@@ -265,7 +265,7 @@ def test_run_score_report_and_resume_end_to_end_with_mock_provider(tmp_path, mon
     monkeypatch.setattr(studies, 'dotenv_values', lambda *args: {'GEMINI_API_KEY': 'mock-key'})
     monkeypatch.setattr(bench.asyncio, 'sleep', no_wait)
     filename = 'trust_conversation_six_case.json' if study == 'conversation' else 'trust_starting_levels_six_case.json'
-    args = SimpleNamespace(command='run', config=ROOT/'experiments'/filename, output=tmp_path/'run',
+    args = SimpleNamespace(command='run', config=single_repetition(ROOT/'experiments'/filename), output=tmp_path/'run',
         free_tier_confirmed=True, max_calls=2000, interval=0, timeout=1)
     if stop_phase:
         with pytest.raises(bench.RequestStopped):
@@ -306,7 +306,7 @@ def test_run_score_report_and_resume_end_to_end_with_mock_provider(tmp_path, mon
     assert (args.output/'transcripts.jsonl').read_bytes() == before_transcripts
     assert (args.output/'scores.jsonl').read_bytes() == before_scores
     assert json.loads((args.output/'run_status.json').read_text())['requests_this_invocation'] == 0
-    changed = json.loads(args.config.read_text())
+    changed = copy.deepcopy(args.config)
     changed['temperature'] = .8
     config_path = tmp_path / 'changed.json'; config_path.write_text(json.dumps(changed))
     original_path = args.config; args.config = config_path

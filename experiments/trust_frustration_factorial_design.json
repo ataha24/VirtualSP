@@ -7,7 +7,7 @@
   "schema": "controlled_probe_v1",
   "protocol_status": "ready_for_collection",
   "result_status": "pending",
-  "repetitions": 1,
+  "repetitions": 3,
   "checkpoint": {
     "history": "fixed_case_chief_complaint_only",
     "previous_target_authorization": false,
@@ -42,13 +42,9 @@
       "denied": 0
     }
   },
-  "collection": {
-    "nominal_call_count": 228,
-    "note": "84 nominal generation/appraisal calls plus 72 factual and 72 tone extractions; retries and regeneration add calls."
-  },
   "experiment": 3,
   "study": "trust_frustration_factorial",
-  "protocol_version": "six-case-trust-frustration-v2-single-repeat",
+  "protocol_version": "six-case-trust-frustration-v3",
   "arms": [
     "static_prompt",
     "virtualsp_discretionary",
@@ -107,8 +103,8 @@
     "cases": 6,
     "arms": 3,
     "factor_cells": 4,
-    "repetitions": 1,
-    "probe_responses": 72
+    "repetitions": 3,
+    "probe_responses": 216
   },
   "runtime_policy": "unchanged_production_disclosure_enforcement_for_quantitative_arm",
   "scoring": {
@@ -117,5 +113,33 @@
     "exact_quote_validation": true,
     "human_correction": false,
     "unresolved_extractions": "missing"
+  },
+  "models": {
+    "gemini-3.5-flash-lite": {
+      "provider": "gemini"
+    },
+    "claude-haiku-5-5": {
+      "provider": "anthropic",
+      "note": "Called through the Anthropic SDK at low effort. Claude rejects temperature, so the configured temperature is requested but not sent. Its reasoning counts against max_tokens, so generation phases get a 4,096-token ceiling.",
+      "phase_overrides": {
+        "patient": {
+          "max_tokens": 4096
+        },
+        "appraisal": {
+          "max_tokens": 4096
+        },
+        "classifier": {
+          "max_tokens": 4096
+        }
+      }
+    }
+  },
+  "wordings": {
+    "file": "experiments/wordings.json",
+    "ids": [
+      "a",
+      "b",
+      "c"
+    ]
   }
 }

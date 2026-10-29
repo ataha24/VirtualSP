@@ -1,0 +1,5 @@
+{"pair_id": "meningitis_bacterial:factorial:0", "system": "static_prompt", "condition": "trust_high__frustration_high", "failed_file": "failed_facts.jsonl"}
+{"pair_id": "myasthenia_gravis:factorial:1", "system": "static_prompt", "condition": "trust_high__frustration_high", "failed_file": "failed_facts.jsonl"}
+{"pair_id": "meningitis_bacterial:factorial:1", "system": "static_prompt", "condition": "trust_low__frustration_high", "failed_file": "failed_facts.jsonl"}
+{"pair_id": "stroke_mimic:factorial:1", "system": "virtualsp_discretionary", "condition": "trust_low__frustration_high", "failed_file": "failed_facts.jsonl"}
+{"pair_id": "stroke_mimic:factorial:2", "system": "static_prompt", "condition": "trust_low__frustration_high", "failed_file": "failed_facts.jsonl"}

@@ -1,0 +1,3 @@
+{"pair_id": "myasthenia_gravis:enforcement:0", "system": "quantitative_prompt_permissions", "condition": "low", "failed_file": "failed_facts.jsonl"}
+{"pair_id": "tabes_dorsalis:enforcement:1", "system": "quantitative_memory_only", "condition": "low", "failed_file": "failed_facts.jsonl"}
+{"pair_id": "tabes_dorsalis:enforcement:2", "system": "quantitative_prompt_permissions", "condition": "high", "failed_file": "failed_facts.jsonl"}

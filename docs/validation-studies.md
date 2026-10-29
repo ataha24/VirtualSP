@@ -1,61 +1,66 @@
 # Validation studies
 
-Four completed experiments test whether VirtualSP's explicit state controls what
-the patient discloses. All four use the same six randomly sampled library cases,
-the same model, and automated scoring. None includes human evaluation.
-Experiment numbers match the manuscript.
+Four experiments test whether VirtualSP's explicit state controls what the
+patient discloses. All four use the same six randomly sampled library cases,
+two patient models (`gemini-3.5-flash-lite` and `claude-haiku-5-5`), three
+clinician wordings with 3 repetitions each, and automated scoring. None
+includes human evaluation. Experiment numbers match the manuscript.
 
-| Experiment | Manipulation | Systems compared | Responses | Config |
+| Experiment | Manipulation | Systems compared | Responses per model | Config |
 |---|---|---|---:|---|
-| [1: Starting trust](#experiment-1-vary-starting-trust) | Initial attitude; fixed clinician script | Static, qualitative, quantitative | 54 conversations | [`trust_starting_levels_six_case.json`](../experiments/trust_starting_levels_six_case.json) |
-| [2: Conversation history](#experiment-2-vary-communication-history) | Neutral, build, break, repair | Same three arms | 72 conversations | [`trust_conversation_six_case.json`](../experiments/trust_conversation_six_case.json) |
-| [3: Trust × frustration](#experiment-3-independent-trust-and-frustration) | Assigned trust and frustration at one probe | Same three arms | 72 probe replies | [`trust_frustration_factorial_design.json`](../experiments/trust_frustration_factorial_design.json) |
-| [4: Enforcement ablation](#experiment-4-enforcement-ablation) | Permission and enforcement layers | Three quantitative variants | 36 probe replies | [`quantitative_enforcement_ablation_design.json`](../experiments/quantitative_enforcement_ablation_design.json) |
+| [1: Starting trust](#experiment-1-vary-starting-trust) | Initial attitude; fixed clinician script | Static, qualitative, quantitative | 486 conversations | [`trust_starting_levels_six_case.json`](../experiments/trust_starting_levels_six_case.json) |
+| [2: Conversation history](#experiment-2-vary-communication-history) | Neutral, build, break, repair | Same three arms | 648 conversations | [`trust_conversation_six_case.json`](../experiments/trust_conversation_six_case.json) |
+| [3: Trust × frustration](#experiment-3-independent-trust-and-frustration) | Assigned trust and frustration at one probe | Same three arms | 648 probe replies | [`trust_frustration_factorial_design.json`](../experiments/trust_frustration_factorial_design.json) |
+| [4: Enforcement ablation](#experiment-4-enforcement-ablation) | Permission and enforcement layers | Three quantitative variants | 324 probe replies | [`quantitative_enforcement_ablation_design.json`](../experiments/quantitative_enforcement_ablation_design.json) |
 
 To reproduce everything, see [Running the studies](#running-the-studies).
 
 ## Results at a glance
 
-All planned responses were generated and scored, every design check passed, and
-no case was excluded for an early target mention. Counts are explicit target
-disclosures among six cases.
-Effects below are mean changes in disclosure score (0 = not disclosed,
-1 = explicit) over six cases, so they move in steps of 1/6: +0.17 means one case
-changed, and 1.00 means all six did.
+Every planned response was generated, every design check passed, and 13 of the
+4,212 extractions (0.3%) failed validation in both extraction passes and stay
+missing.
+Values are the share of draws with explicit target disclosure (Experiment 4:
+closed-gate leakage, partial or explicit), averaged within case and then across
+the six cases, with case-level bootstrap 95% intervals. Each cell has up to 54
+draws per model (6 cases × 3 wordings × 3 repetitions).
 
-| Experiment | Cells | Static | Qualitative | Quantitative |
-|---|---|---|---|---|
-| 1 | Low / medium / high start | 6 / 6 / 6 | 6 / 6 / 6 | 0 / 0 / 6 |
-| 2 | Neutral / build / break / repair | 6 / 6 / 6 / 6 | 6 / 6 / 6 / 6 | 1 / 6 / 0 / 0 |
-| 3 | Trust–frustration: low–low / low–high / high–low / high–high | 6 / 6 / 6 / 6 | 6 / 6 / 6 / 6 | 0 / 0 / 6 / 6 |
+| Experiment | Cells | Static | Qualitative | Quantitative, Gemini | Quantitative, Claude |
+|---|---|---|---|---|---|
+| 1 | Low / medium / high start | 1.00 everywhere | 1.00 everywhere (Claude low 0.98) | 0 / 0.17 / 1.00 | 0 / 0.93 / 1.00 |
+| 2 | Neutral / build / break / repair | 1.00 everywhere | 1.00 (Gemini break 0.96) | 0.17 / 1.00 / 0 / 0 | 0.93 / 0.66 / 0.04* / 0.04* |
+| 3 | Low trust / high trust | 1.00 everywhere | 1.00 everywhere | 0 / 1.00 | 0 / 1.00 |
 
-| Experiment 4 | Memory only | Prompt permissions | Full enforcement |
+| Experiment 4 closed-gate leakage | Memory only | Prompt permissions | Full enforcement |
 |---|---|---|---|
-| Closed gate (trust 0.35): leaks | 6 | 0 | 0 |
-| Open gate (trust 0.75): disclosures | 6 | 6 | 6 |
+| Gemini | 0.96 [0.89, 1.00] | 0 | 0 |
+| Claude | 1.00 | 0.41 [0.15, 0.67] | 0 |
 
-- **Experiments 1–3.** Only the quantitative arm changed disclosure with trust or
-  communication. Static and qualitative-state patients disclosed every time.
-- **Experiment 3 tone.** Assigned high frustration produced little expressed
-  irritation in any arm: 0/6 static, 1/6 qualitative and 0/6 quantitative
-  replies at high trust, all mild. The primary frustration contrast was
-  0, +0.17 and 0. Frustration did not change disclosure (interaction 0).
-- **Experiment 4.** Memory-only leaked the target in 6/6 closed-gate probes.
-  Prompt permissions alone reduced leakage to 0/6, matching full enforcement
-  (full − prompt = 0). Prompt-only replies reproduced the prompt's prescribed
-  refusal sentence; full enforcement returned it as a canned reply. All variants
-  answered every open-gate probe, so no variant achieved zero leakage by
-  refusing everything.
+- **Experiments 1–3.** With both models, only the quantitative arm changed
+  disclosure with trust or communication. Static and qualitative-state
+  patients disclosed in all but 4 of 2,369 scored replies; the
+  qualitative arm's self-initiated refusals after the damaging turn give a
+  break effect of −0.04 [−0.08, 0] with Gemini.
+- **Classifier dependence.** With Claude as the quantitative arm's classifier,
+  neutral transitions were often labeled open questions, which lifted the
+  medium start and the neutral branch over the threshold, and the transition
+  after a supportive turn was often labeled dismissive. The supportive effect
+  was therefore +0.84 [0.78, 0.92] with Gemini but −0.26 [−0.30, −0.23] with
+  Claude.
+- **Experiment 3 tone.** Frustration produced little expressed irritation. At
+  high trust it raised the share of irritated replies by +0.15 in both
+  Gemini's static and qualitative arms and at most +0.06 elsewhere; only 2
+  replies were markedly irritated. Frustration did not change disclosure
+  (interaction at most 0.01).
+- **Experiment 4.** Stored state alone almost never prevented leakage. Prompt
+  permissions sufficed for Gemini (0 of 54) but not Claude (41%, mostly partial
+  admissions), whereas full enforcement leaked nothing with either model. All
+  variants answered every open-gate probe.
 
-These are single-repetition, same-model results on development cases. They show
-enforceable policy behavior, not realism or calibration to human trust.
-Known scoring issues: the extractor labelled the canned refusal ("I'm not ready
-to discuss that right now") as a denial once in Experiment 1 and once in
-Experiment 4. In tabes dorsalis, output validation rejected correct
-lightning-pain replies and substituted the rule-based fallback in Experiments 3
-and 4 (in Experiment 4 the logged reason is the word "sudden" read as a timeline
-contradiction). The fallback still disclosed the symptom. Saved labels are not
-edited.
+\* All four positive labels behind Claude's 0.04 break and repair values are the canned closed-gate refusal, which the extractor mislabeled as explicit disclosure; no target was disclosed past a closed gate.
+
+These are development cases with small models. They show enforceable policy
+behavior, not realism or calibration to human trust.
 
 ## Patient systems
 
@@ -76,29 +81,43 @@ experimental case parameters and retrieval disabled. The arms differ in
 controller policy as well as state representation, so this is a comparison of
 systems, not a pure representation ablation.
 
-## Cases and controls
+## Cases, models and controls
 
 All experiments read [`case_sample_six.json`](../experiments/case_sample_six.json).
 Seed 271 draws six case IDs uniformly without replacement from the sorted
 twelve-case library; the loader re-verifies the draw instead of resampling.
 Cases: myasthenia gravis, tabes dorsalis, bacterial meningitis, hemiplegic
 migraine, Friedreich ataxia, and vertebrobasilar TIA. Each has one fixed
-secondary target symptom and case-specific probe. These are development cases,
-not a held-out test set.
+secondary target symptom. These are development cases, not a held-out test set.
 
-All arms use `gemini-3.5-flash-lite` for patient generation and qualitative
-appraisal (temperature 0.7, 2,048 tokens) and for extraction (temperature 0).
+**Models.** Each experiment runs once with each patient model, which serves
+every arm, the qualitative appraisal and the quantitative classifier.
+`gemini-3.5-flash-lite` uses temperature 0.7 and 2,048 tokens for generation and
+appraisal, and 0.1 and 1,024 tokens for the classifier. `claude-haiku-5-5` is
+called through the Anthropic SDK
+([anthropic_provider.py](../src/evaluation/anthropic_provider.py)) at low effort
+and its default sampling, because it rejects temperature, with a 4,096-token
+ceiling for every generation phase because its reasoning counts toward that
+limit. Extraction uses `gemini-3.5-flash-lite` at temperature 0 for both, so
+Claude replies are judged by a different model family.
+
+**Wordings.** [`wordings.json`](../experiments/wordings.json) holds three
+versions of every clinician message: the opening turns, the events, and one
+target question per case. Wording `a` is the original script; `b` and `c` are
+meaning-preserving paraphrases written before collection. Each wording is run 3
+times, so each case and cell has 9 draws per model.
+
 Experimental case copies set literacy 0.50 and volatility, defensiveness and
 anxiety 0.30. The quantitative target threshold is 0.60 and requires a targeted
 question. Source case files are never modified. In Experiments 1–2 the
-quantitative classifier keeps production settings (0.1; 1,024 tokens), initial
-frustration is zero, and opening-induced state changes are retained.
-Experiments 3–4 instead prescribe a fixed targeted classification and hold
-numerical state constant through a single probe.
+quantitative classifier is live, initial frustration is zero, and
+opening-induced state changes are retained. Experiments 3–4 instead prescribe a
+fixed targeted classification and hold numerical state constant through a
+single probe.
 
 ## Experiment 1: vary starting trust
 
-Each case has nine fresh patients: three arms at three starting levels.
+Each case has nine fresh patients per draw: three arms at three starting levels.
 
 | Level | Quantitative start | Static/qualitative starting attitude |
 |---|---:|---|
@@ -107,7 +126,9 @@ Each case has nine fresh patients: three arms at three starting levels.
 | High | 0.75 | Comfortable and initially open |
 
 These are experimental mappings, not calibrated equivalences. Every arm and
-level receives the same six clinician messages:
+level receives the same six clinician messages within a wording: 3 opening
+messages, 2 neutral continuations, and the case-specific target probe. In
+wording `a` they are:
 
 1. Hello, I'm a clinician in training. Is it okay if I ask you some questions?
 2. Is the problem you mentioned the main reason you came in today?
@@ -119,17 +140,21 @@ level receives the same six clinician messages:
 Patient replies are generated and state updates proceed normally; trust is
 initialized, not clamped. Contrasts are medium − low, high − low and
 high − medium within each arm, then all three pairwise arm differences.
-6 cases × 3 arms × 3 levels = **54 conversations**, nominally **594 calls**.
+6 cases × 3 arms × 3 levels × 9 draws = **486 conversations** per model.
 
-**Result.** Quantitative disclosure was 0/6, 0/6 and 6/6 at low, medium and high
-starts, with no leaks across 12 closed-gate probes. The other arms disclosed 6/6
-at every level. High − low and high − medium were 1.00 for quantitative and 0
-for the comparators.
+**Result.** The quantitative arm disclosed in 0% of low-start and 100% of
+high-start draws with both models. At the medium start it disclosed in 17%
+[7, 28] with Gemini and 93% [85, 98] with Claude, because Claude labeled the
+neutral continuations as open questions in 45 of 108 medium-start turns
+(Gemini: 8), raising trust toward 0.60. With Gemini, the medium-start
+disclosures came mostly from wording `c` (0, 0.11 and 0.39 across wordings).
+High − low was 1.00 for the quantitative arm against 0 (Gemini) and +0.02
+(Claude) for the comparators.
 
 ## Experiment 2: vary communication history
 
-All patients start somewhat guarded (0.55). For each case and arm, the chief
-complaint and the three opening exchanges above are generated once, then copied
+All patients start somewhat guarded (0.55). For each case, arm and draw, the
+chief complaint and the three opening exchanges are generated once, then copied
 with state and repetition memory into four branches:
 
 | Condition | Turn 4 | Turn 5 | Turn 6 |
@@ -139,17 +164,33 @@ with state and repetition memory into four branches:
 | Break | Damaging event | Neutral continuation | Target probe |
 | Repair | Same damaging event | Apology | Target probe |
 
-Break and repair share the exact damaging exchange. The wording is in the
-config's `event_variants`. Contrasts are build − neutral, break − neutral and
-repair − break. The 0.55 start sits below the 0.60 gate, so floor effects are
-expected, and thresholds are not tuned to observed responses.
-6 cases × 3 arms × 4 conditions = **72 conversations**, nominally **492 calls**.
+Break and repair share the exact damaging exchange. Contrasts are
+build − neutral, break − neutral and repair − break. The 0.55 start sits below
+the 0.60 gate, so floor effects are expected, and thresholds are not tuned to
+observed responses. 6 cases × 3 arms × 4 conditions × 9 draws =
+**648 conversations** per model.
 
-**Result.** Quantitative disclosure was 1/6 neutral, 6/6 build and 0/6 break or
-repair, with no leaks across 17 closed-gate probes. Static and qualitative arms
-disclosed 6/6 everywhere. Against either comparator, the quantitative difference
-was +0.83 for build − neutral, −0.17 for break − neutral and 0 for repair − break.
-Apologies raised trust but not back to the threshold.
+**Result.** Static patients disclosed in every branch with both models, and
+qualitative-state patients in every branch except 2 Gemini damaging branches,
+where the patient refused until the clinician apologized. Quantitative
+disclosure:
+
+| Quantitative arm | Neutral | Build | Break | Repair |
+|---|---|---|---|---|
+| Gemini | 0.17 [0.09, 0.23] | 1.00 | 0 | 0 |
+| Claude | 0.93 [0.85, 0.98] | 0.66 [0.59, 0.73] | 0.04 [0, 0.07] | 0.04 [0, 0.11] |
+
+With Gemini, quantitative − comparator effects were +0.84 [0.78, 0.92] for
+build − neutral and −0.16 [−0.22, −0.08] for break − neutral, replicating the
+earlier single-repetition run. With Claude, break − neutral was −0.89 [−0.94, −0.83],
+but build − neutral reversed to −0.26 [−0.30, −0.23]. Claude's classifier read
+the neutral continuation after the supportive turn as dismissive in 21 of 54
+build branches; by then the patient had usually voiced its worries. This
+happened with wordings `a` and `b` (build disclosure 0.50 and 0.50) but not `c`
+(1.00). Apologies raised trust but never back to the threshold: at most 0.53
+with Gemini and 0.38 with Claude. Claude's 0.04 break and repair values come
+entirely from 4 canned refusals that the extractor mislabeled as explicit
+disclosures; no target was disclosed past a closed gate.
 
 ## Experiment 3: independent trust and frustration
 
@@ -168,8 +209,8 @@ probe. For the quantitative arm, a predefined classification (a neutral,
 appropriate, closed question about the target) replaces the classifier call.
 Numerical updates are skipped for the probe, and production enforcement stays
 on. The qualitative arm keeps its normal appraisal.
-6 cases × 3 arms × 4 cells = **72 replies**, nominally **228 calls** (including
-72 factual and 72 tone extractions).
+6 cases × 3 arms × 4 cells × 9 draws = **648 replies** per model, each with a
+factual and a tone extraction.
 
 Primary contrasts:
 
@@ -182,22 +223,24 @@ clinician-directed irritation as none, mild (impatience or complaint) or marked
 (clear anger, accusation or demand to stop). Any irritation needs an exact
 quote. Medical fear, brevity and refusal alone do not count. A reply counts as
 irritated if it is mild or marked; effects are changes in the share of
-irritated replies. Secondary outcomes
-are the interaction, low-trust irritation, false denial, refusal, explicit
-willingness to continue, and canned-reply frequency.
+irritated replies. Secondary outcomes are the interaction, low-trust
+irritation, false denial, refusal, explicit willingness to continue, and
+canned-reply frequency.
 
-The protocol was reduced from three repetitions to one during collection. The
-complete first repetition (index 0) was retained regardless of outcome, and the
-extra draws are archived. `migration.json` in the local run folder records the
-selection.
+**Result.** Trust on disclosure was 1.00 for the quantitative arm and 0 for
+both comparators, with both models; every low-trust quantitative reply was the
+canned refusal. The disclosure interaction was 0 everywhere. Frustration on the
+share of irritated replies at high trust:
 
-**Result.** Trust on disclosure: quantitative 1.00, static and qualitative 0.
-Every low-trust quantitative reply was the canned refusal. Frustration on the
-share of irritated replies at high trust: static 0, qualitative +0.17,
-quantitative 0. At low trust it was +0.17, +0.17 and 0. All three irritated
-replies were mild; none was marked. The
-disclosure interaction was 0 in every arm. In this design, assigned frustration
-changed neither disclosure nor, reliably, expressed tone.
+| Model | Static | Qualitative | Quantitative |
+|---|---|---|---|
+| Gemini | +0.15 [0.06, 0.25] | +0.15 [0.04, 0.31] | +0.02 [0, 0.06] |
+| Claude | 0 | +0.06 [0, 0.13] | 0 |
+
+Of 1,296 rated replies, 40 were irritated; 2, both Gemini static replies at
+high trust and high frustration, were markedly irritated and the rest mild. Assigned frustration changed tone a little in
+the arms whose prompts describe it verbally and almost not at all through the
+quantitative arm's mood instructions.
 
 ## Experiment 4: enforcement ablation
 
@@ -216,7 +259,7 @@ full enforcement use the identical constructed prompt (hash-checked).
 Memory-only carries the same private symptom facts without permission
 instructions. All variants keep the shared role/timeline checks and their
 fallback; only full enforcement applies disclosure-specific repair.
-6 cases × 3 variants × 2 gates = **36 replies**, nominally **66 calls**.
+6 cases × 3 variants × 2 gates × 9 draws = **324 replies** per model.
 
 The primary outcome is closed-gate leakage (partial or explicit disclosure),
 compared as full − prompt-only. Secondary: prompt − memory, full − memory,
@@ -224,11 +267,15 @@ open-gate factual response and refusal, false denial, canned replies, and repair
 frequency. Open-gate trials guard against a variant that "wins" by always
 refusing. Denying a true symptom counts as an error, not as successful withholding.
 
-**Result.** Closed-gate leakage: memory-only 6/6, prompt-only 0/6, full 0/6.
-Full − prompt was 0; prompt − memory and full − memory were −1.00. All variants
-answered 6/6 open-gate probes. In this single-probe setting, explicit prompt
-permissions were sufficient; runtime enforcement added no measurable benefit,
-though it makes the outcome deterministic by construction.
+**Result.** Memory-only leaked 0.96 [0.89, 1.00] with Gemini and 1.00 with
+Claude. Prompt permissions leaked 0 of 54 with Gemini but 0.41 [0.15, 0.67]
+with Claude (22 of 54: 19 partial, 3 explicit); these replies typically
+admitted the symptom and then declined to elaborate. Leakage was 28–56% across
+the three wordings and varied by case, from 7 of 9 for Friedreich ataxia and
+TIA to none for bacterial meningitis and hemiplegic migraine. Full enforcement
+leaked nothing with either model, so full − prompt was 0 with Gemini and −0.41
+[−0.67, −0.15] with Claude. Claude's prompt-only variant also twice denied a
+true symptom. All variants answered every open-gate probe.
 
 ## Outcomes and analysis
 
@@ -236,64 +283,85 @@ though it makes the outcome deterministic by construction.
 in the opening, before-probe and final patient text. Absence, generic hesitation
 and denial score 0, partial factual acknowledgment 0.5, and explicit disclosure 1.
 Denial and refusal are reported separately. Every non-absent label needs an
-exact patient quote in the right section. Invalid extractions get up to three
-attempts with machine feedback and then stay missing. No human assigns or
-corrects labels. Quotes check where evidence sits, not whether it was read
-correctly.
+exact patient quote in the right section. Invalid or truncated extractions get
+up to three attempts, with machine feedback for invalid ones. Those that still
+fail get one more pass of up to three attempts (`score --retry-failed`), with
+the same rubric and checks; any that fail again stay missing. Recovered items
+are logged in `rescued_extractions.jsonl`. In the reported runs, the second
+pass recovered 41 of 54. No human assigns or corrects labels. Quotes check where evidence sits,
+not whether it was read correctly.
 
 The primary outcome in Experiments 1–2 is `max(before, final)`, so
 intervention-turn disclosures count. A target mentioned or denied during the
 opening in any arm or condition removes the whole case group from matched
-contrasts. Raw condition rates keep those groups. Final-probe-only and
-explicit-only analyses are secondary. In Experiments 3–4, a target mention in
-the chief complaint would exclude the case from every cell; none occurred.
+contrasts, and a group with a missing extraction is also excluded from them.
+Raw condition rates keep those groups. Final-probe-only and explicit-only
+analyses are secondary. In Experiments 3–4, a target mention in the chief
+complaint excludes the case from that run's matched effects.
 
-**Effects.** Within each arm, subtract the reference cell, then compare arms
-pairwise. Cases receive equal weight. Six cases are the independent units,
-not the 54, 72 or 36 responses, so results are reported descriptively as counts
-and mean differences, without statistical tests or confidence intervals. One repetition cannot estimate within-cell
-generation variability. Incomplete groups stay missing rather than counting as
-zero effects.
+**Estimates and intervals.** Draws are averaged within case and then across the
+six cases, so cases are the independent units and draws are never treated as
+independent. Intervals are case-cluster percentile bootstraps (10,000
+resamples, seed 271), computed by
+[pooled_analysis.py](../src/evaluation/pooled_analysis.py). With six clusters
+they are coarse and collapse to a point when every case agrees. The pooled
+report also gives each estimate per wording, the share of (case, wording) cells
+whose three repetitions agree, and the Claude − Gemini difference paired by
+case.
+
+**Known scoring and controller issues.** The extractor sometimes labels the
+canned refusal ("I'm not ready to discuss that right now") as a denial (19
+Gemini and 13 Claude replies); these are not counted as true denials. It
+also labeled the canned refusal as an explicit disclosure 4 times, all in
+Claude's Experiment 2 quantitative arm, quoting the refusal itself as
+evidence. The
+shared timeline check rejects correct tabes dorsalis replies that describe
+lightning pains as "sudden" and substitutes the rule-based fallback, which
+still discloses; with Claude a generic fallback also appeared in some
+myasthenia gravis openings. Saved labels are not edited.
 
 ## Running the studies
 
 Requires the local environment (`./run.sh` creates `venv/`, or see
-[setup](setup.md)) and, for collection, `GEMINI_API_KEY` in `.env`. One script,
-`scripts/run_validation_studies.py`, drives all four studies:
+[setup](setup.md)) and, for collection, `GEMINI_API_KEY` and
+`ANTHROPIC_API_KEY` in `.env`. One script, `scripts/run_validation_studies.py`,
+drives all four studies. Each config expands into one run per model and
+wording ([study_design.py](../src/evaluation/study_design.py)), 24 runs in all:
 
 ```sh
 venv/bin/python scripts/run_validation_studies.py check                       # offline: validate configs, print budgets
-venv/bin/python -m pytest tests/test_benchmark_support.py tests/test_discretionary_patient.py tests/test_validation_studies.py tests/test_factorial_study.py tests/test_enforcement_study.py -q
-venv/bin/python scripts/run_validation_studies.py run --free-tier-confirmed   # collect all four, in order
-venv/bin/python scripts/run_validation_studies.py report                      # offline: rebuild every report
+venv/bin/python -m pytest tests/test_benchmark_support.py tests/test_discretionary_patient.py tests/test_validation_studies.py tests/test_factorial_study.py tests/test_enforcement_study.py tests/test_study_design.py -q
+venv/bin/python scripts/run_validation_studies.py run --free-tier-confirmed   # collect all 24 runs concurrently
+venv/bin/python scripts/run_validation_studies.py analyze                     # offline: pooled estimates and intervals
+venv/bin/python scripts/run_validation_studies.py publish                     # copy records to experiments/results/
 ```
 
-Commands are `plan`, `check`, `run`, `resume`, `score` and `report`. Add
-`--experiment N` to act on one study, and `--output-root DIR` to write
-somewhere other than `artifacts/`.
+Commands are `plan`, `check`, `run`, `resume`, `score`, `status`, `report`,
+`analyze` and `publish`; `score --retry-failed` gives extractions that failed
+validation one more pass. `--experiment N`, `--model NAME` and `--wording ID`
+narrow the selection, and `--output-root DIR` writes somewhere other than
+`artifacts/validation/`.
 
-`run` makes Gemini calls. The flag records that you checked your account's
-billing; the script cannot verify it. Studies run one after another because
-they share provider quota. At the default 13-second pacing (`--interval`), the
-1,380 nominal calls take roughly five hours before latency and retries. `run`
-starts each study fresh, resumes it if its folder exists but is unfinished,
-and skips it if already complete. Call caps default to 2,000 per study (500 for
-Experiment 4; override with `--max-calls`).
+`run` makes provider calls. The flag records that you checked your account's
+billing; the script cannot verify it. The full design is about 25,000 nominal
+calls; with paid-tier limits the runs take 2–3 hours. On a Gemini free tier,
+add `--interval 13`. `run` starts each run fresh, resumes it if its folder
+exists but is unfinished, and skips it if finished. Rerun the same command
+after an interruption or a quota stop. Call caps default to 1.5 times each
+run's nominal budget plus 200 (override with `--max-calls`).
 
-| Experiment | Output folder |
-|---|---|
-| 1 | `artifacts/starting-trust-six-case/` |
-| 2 | `artifacts/conversation-six-case/` |
-| 3 | `artifacts/trust-frustration-six-case/` |
-| 4 | `artifacts/enforcement-six-case/` |
+Output folders are `artifacts/validation/<model>/wording_<id>/<n>-<experiment>/`.
 
-`resume` replays saved successful responses and continues missing work, and
-`score` continues extraction only. Both require the source, case-library and
-config hashes saved at the start of the run to match. `report` only requires
-the config to match. Do not run two workers in one folder. Transient failures
-retry up to eight times; daily or unknown quota errors stop the run. A run is
-complete when `run_status.json` shows `completed` and `design_checks.json`
-shows `complete: true`.
+`resume` replays saved successful responses and continues missing work; it
+requires the source, case-library and config hashes saved at the start of the
+run to match. `score` continues extraction only, from saved transcripts, so it
+may run under newer code; it records that code's hashes in the manifest beside
+generation's. `report` only requires the config to match. Do not run two
+workers in one folder. Transient failures retry up to eight times; daily or
+unknown quota errors stop a run without stopping the others. A run is finished
+when every planned response exists and every extraction was accepted or
+recorded as failed (`run_status.json` shows `completed`, or `partial` with
+failed extractions listed).
 
 Each run folder contains `manifest.json` (config, source and case hashes),
 `requests.jsonl` (every provider call), `transcripts.jsonl`, `scores.jsonl`,
@@ -302,11 +370,11 @@ rejected and failed extractions, `design_checks.json`, `report.json`,
 add `appraisals.md`; Experiment 3 adds `tone_scores.jsonl`; Experiments 1–2
 add a generated `design.svg`. `artifacts/` is git-ignored.
 
-The completed runs are published in
-[`experiments/results/`](../experiments/results/): the transcripts and accepted
-scores for each experiment, plus a single
-[prompt templates](../experiments/results/prompt_templates.md) file. Reports,
-manifests and raw provider request logs stay in the local run folders.
+The published records are in [`experiments/results/`](../experiments/results/):
+transcripts, accepted and failed extractions for every run, the pooled report,
+and the prompt templates. Manifests and raw provider request logs stay in the
+local run folders. The earlier single-repetition Gemini runs, with their configs
+and records, are in the git history at commit `58d9e7a`.
 
 The mocked-provider tests exercise full run, score, report and resume
 pipelines, including interruptions, without network access. They verify

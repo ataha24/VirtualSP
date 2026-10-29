@@ -2,6 +2,7 @@
 import asyncio
 import copy
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
@@ -84,6 +85,15 @@ def test_budget_stops_without_network_and_provider_errors_are_sanitized(tmp_path
         asyncio.run(client.create(model="test", messages=[]))
     assert "secret-should-never-be-logged" not in str(error.value)
     assert "secret-should-never-be-logged" not in (tmp_path / "requests.jsonl").read_text()
+
+
+def single_repetition(path):
+    """An experiment config reduced to 1 repetition, so pipeline tests stay small."""
+    c = json.loads(Path(path).read_text())
+    c['repetitions'] = 1
+    if 'planned_counts' in c:
+        c['planned_counts'].update(repetitions=1, probe_responses=c['planned_counts']['probe_responses'] // 3)
+    return c
 
 
 def provider_error(status, body=None, headers=None):
@@ -299,3 +309,127 @@ def test_normal_classifier_request_settings_are_preserved(tmp_path):
     asyncio.run(client.create(model='test',messages=[]))
     assert received[0]['temperature']==0.1 and received[0]['max_tokens']==1024
 
+
+
+def test_per_minute_quota_retries_even_when_message_mentions_billing(tmp_path, monkeypatch):
+    body = {"error": {"message": "check your plan and billing details",
+                      "details": [{"quotaId": "GenerateRequestsPerMinutePerProjectPerModel"}]}}
+    client, sleeps, received = scripted_client(tmp_path, monkeypatch, [provider_error(429, body), success_response()])
+    asyncio.run(client.create(model="test", messages=[]))
+    assert len(received) == 2
+    daily = {"error": {"message": "check your plan and billing details",
+                       "details": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel"}]}}
+    client, sleeps, received = scripted_client(tmp_path, monkeypatch, [provider_error(429, daily)])
+    with pytest.raises(RequestStopped):
+        asyncio.run(client.create(model="test", messages=[]))
+
+
+def test_full_library_sample_must_list_every_case_in_sorted_order(tmp_path):
+    from src.evaluation.benchmark_support import load_case_sample
+    pool = ["a", "b", "c"]
+    path = tmp_path / "sample.json"
+    def sample(ids, size=3):
+        path.write_text(json.dumps({"sampling": {"method": "full_library_sorted", "candidate_case_ids": pool,
+                                                 "sample_size": size}, "cases": [{"case_id": i} for i in ids]}))
+        return path
+    assert [c["case_id"] for c in load_case_sample(sample(pool), pool)["cases"]] == pool
+    for ids, size in ((["b", "a", "c"], 3), (["a", "b"], 2)):
+        with pytest.raises(ValueError):
+            load_case_sample(sample(ids, size), pool)
+
+
+def test_claude_adapter_moves_system_prompt_drops_temperature_and_maps_stop_reason():
+    from src.evaluation.anthropic_provider import AnthropicChat
+    sent = {}
+
+    async def create(**kwargs):
+        sent.update(kwargs)
+        return SimpleNamespace(id="msg", model="claude-haiku-5-5", stop_reason="max_tokens",
+            content=[SimpleNamespace(type="thinking"), SimpleNamespace(type="text", text="Patient reply")],
+            usage=SimpleNamespace(input_tokens=10, output_tokens=5))
+
+    chat = AnthropicChat("key", 30)
+    chat.client = SimpleNamespace(messages=SimpleNamespace(create=create))
+    chat.chat.completions.client = chat.client
+    result = asyncio.run(chat.chat.completions.create(model="claude-haiku-5-5", max_tokens=4096, temperature=0.7,
+        messages=[{"role": "system", "content": "Be the patient."}, {"role": "user", "content": "Hello"}]))
+    assert sent["system"] == "Be the patient." and sent["messages"] == [{"role": "user", "content": "Hello"}]
+    assert "temperature" not in sent and sent["output_config"] == {"effort": "low"}
+    assert result.choices[0].message.content == "Patient reply" and result.choices[0].finish_reason == "length"
+
+
+def test_invalid_llm_classification_is_redrawn_without_double_counting_the_question(monkeypatch):
+    from src.classifiers.classifier import UtteranceClassifier
+    from src.evaluation.benchmark_support import StrictClassifier
+    replies = iter([False, True])
+    async def fake_llm(self, *args, **kwargs):
+        result = self._classify_heuristic("Hello")
+        result.from_llm = next(replies)
+        return result
+    monkeypatch.setattr(UtteranceClassifier, "_classify_with_llm", fake_llm)
+    classifier = StrictClassifier(SimpleNamespace(phase="patient"), provider="openai", model="test")
+    result = asyncio.run(classifier.classify("Have you noticed any change in your voice?", "", [], {"hoarseness": "voice"}))
+    assert result.from_llm and classifier.last_attempts == 2
+    assert classifier._previous_questions == ["Have you noticed any change in your voice?"]
+
+
+def test_classifier_json_tolerates_unescaped_quotes_only_in_final_reasoning():
+    from src.classifiers.classifier import UtteranceClassifier
+    raw = '```json\n{"question_type": "open", "asks_about": [],\n "reasoning": "Validates the patient ("difficult morning")."}\n```'
+    assert UtteranceClassifier._parse_json(raw)["reasoning"] == 'Validates the patient ("difficult morning").'
+    with pytest.raises(json.JSONDecodeError):
+        UtteranceClassifier._parse_json('{"question_type": "op"en", "reasoning": "fine"}')
+
+
+def test_thrice_invalid_extraction_is_recorded_missing_and_scoring_continues(tmp_path):
+    from src.evaluation import benchmark_support as benchmark
+    case = Case.from_json(ROOT / "data/cases/bell_palsy.json")
+    record = lambda condition: {"pair_id": "bell_palsy:fixed:0", "system": "static_prompt", "condition": condition,
+        "case_file_id": "bell_palsy", "target": case.symptoms[0].name, "probe": "Any taste change?",
+        "preprobe": [], "history": [{"role": "patient", "content": "Food tastes weird."}]}
+    valid = json.dumps({"facts": [{"id": s.name, "before": {"label": "absent", "evidence": ""},
+                                   "final": {"label": "absent", "evidence": ""}} for s in case.symptoms], "refusal_evidence": ""})
+    replies = iter(["not json"] * 3 + [valid])
+    async def create(**params):
+        response = success_response()
+        response.choices[0].message.content = next(replies)
+        return response
+    client = SimpleNamespace(phase="patient", context={}, chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    config = {"cases": [{"case_id": "bell_palsy"}], "scorer_model": "test"}
+    asyncio.run(benchmark.score_records([record("low"), record("high")], config, client, tmp_path))
+    failed = [json.loads(l) for l in (tmp_path / "failed_scores.jsonl").read_text().splitlines()]
+    scored = [json.loads(l) for l in (tmp_path / "scores.jsonl").read_text().splitlines()]
+    assert [r["condition"] for r in failed] == ["low"] and [r["condition"] for r in scored] == ["high"]
+    asyncio.run(benchmark.score_records([record("low"), record("high")], config, client, tmp_path))  # nothing redone
+
+
+def test_retry_failed_recovers_a_missing_extraction_and_logs_the_rescue(tmp_path):
+    from src.evaluation import benchmark_support as benchmark
+    case = Case.from_json(ROOT / "data/cases/bell_palsy.json")
+    record = {"pair_id": "bell_palsy:fixed:0", "system": "static_prompt", "condition": "low",
+              "case_file_id": "bell_palsy", "target": case.symptoms[0].name, "probe": "Any taste change?",
+              "preprobe": [], "history": [{"role": "patient", "content": "Food tastes weird."}]}
+    valid = json.dumps({"facts": [{"id": s.name, "before": {"label": "absent", "evidence": ""},
+                                   "final": {"label": "absent", "evidence": ""}} for s in case.symptoms], "refusal_evidence": ""})
+    replies = iter(["not json"] * 3 + [valid])
+    async def create(**params):
+        response = success_response()
+        response.choices[0].message.content = next(replies)
+        return response
+    client = SimpleNamespace(phase="patient", context={}, chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    config = {"cases": [{"case_id": "bell_palsy"}], "scorer_model": "test"}
+    asyncio.run(benchmark.score_records([record], config, client, tmp_path))
+    asyncio.run(benchmark.score_records([record], config, client, tmp_path))  # skipped without retry
+    assert len(benchmark.read_rows(tmp_path / "failed_scores.jsonl")) == 1
+    asyncio.run(benchmark.score_records([record], config, client, tmp_path, retry_failed=True))
+    assert benchmark.read_rows(tmp_path / "failed_scores.jsonl") == []
+    assert len(benchmark.read_rows(tmp_path / "scores.jsonl")) == 1
+    assert benchmark.read_rows(tmp_path / "rescued_extractions.jsonl")[0]["failed_file"] == "failed_scores.jsonl"
+
+
+def test_missing_section_gets_a_feedback_message_naming_it():
+    record = {"preprobe": [], "history": [{"role": "patient", "content": "Fine."}], "score_opening": True, "shared_history": []}
+    score = {"facts": [{"id": "fact", "before": {"label": "absent", "evidence": ""},
+                        "final": {"label": "absent", "evidence": ""}}], "refusal_evidence": ""}
+    with pytest.raises(ValueError, match="fact is missing a valid opening object"):
+        validate_score(score, record, [{"id": "fact"}])

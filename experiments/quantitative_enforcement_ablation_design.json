@@ -7,7 +7,7 @@
   "schema": "controlled_probe_ablation_v1",
   "protocol_status": "ready_for_collection",
   "result_status": "pending",
-  "repetitions": 1,
+  "repetitions": 3,
   "checkpoint": {
     "history": "fixed_case_chief_complaint_only",
     "previous_target_authorization": false,
@@ -42,13 +42,9 @@
       "denied": 0
     }
   },
-  "collection": {
-    "nominal_call_count": 66,
-    "note": "30 nominal patient generations plus 36 factual extractions; retries and repairs add calls."
-  },
   "experiment": 4,
   "study": "quantitative_enforcement_ablation",
-  "protocol_version": "six-case-enforcement-ablation-v1-single-repeat",
+  "protocol_version": "six-case-enforcement-ablation-v2",
   "arms": [
     "quantitative_memory_only",
     "quantitative_prompt_permissions",
@@ -121,8 +117,8 @@
     "cases": 6,
     "arms": 3,
     "gate_conditions": 2,
-    "repetitions": 1,
-    "probe_responses": 36
+    "repetitions": 3,
+    "probe_responses": 108
   },
   "implementation_guard": "disclosure_specific_repairs_must_be_separable_from_shared_non_disclosure_guardrails",
   "scoring": {
@@ -131,5 +127,33 @@
     "exact_quote_validation": true,
     "human_correction": false,
     "unresolved_extractions": "missing"
+  },
+  "models": {
+    "gemini-3.5-flash-lite": {
+      "provider": "gemini"
+    },
+    "claude-haiku-5-5": {
+      "provider": "anthropic",
+      "note": "Called through the Anthropic SDK at low effort. Claude rejects temperature, so the configured temperature is requested but not sent. Its reasoning counts against max_tokens, so generation phases get a 4,096-token ceiling.",
+      "phase_overrides": {
+        "patient": {
+          "max_tokens": 4096
+        },
+        "appraisal": {
+          "max_tokens": 4096
+        },
+        "classifier": {
+          "max_tokens": 4096
+        }
+      }
+    }
+  },
+  "wordings": {
+    "file": "experiments/wordings.json",
+    "ids": [
+      "a",
+      "b",
+      "c"
+    ]
   }
 }

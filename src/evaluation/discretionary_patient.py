@@ -14,6 +14,9 @@ class AppraisalError(ValueError):
     pass
 
 
+APPRAISAL_ATTEMPTS = 3
+
+
 APPRAISAL_PROMPT = """Privately assess how this patient experiences the latest clinician
 utterance in the actual conversation. Use the patient's character and prior
 relational memory. Interpret the utterance yourself; statements are not questions
@@ -69,14 +72,23 @@ class DiscretionaryPatient:
         if self.system == "virtualsp":
             previous = self.state_snapshot()
             self.client.phase = "appraisal"
-            result = await create_chat_completion(self.client, model=self.model, messages=[
-                {"role": "system", "content": APPRAISAL_PROMPT},
-                {"role": "user", "content": json.dumps({"patient_character_and_facts": self.prompt,
-                    "prior_relational_memory": previous, "conversation": self.history,
-                    "latest_clinician_utterance": utterance}, ensure_ascii=False)}])
-            self.relationship_state = parse_appraisal(result.choices[0].message.content)
+            # Malformed JSON gets fresh draws, as extraction does; never a heuristic substitute.
+            for attempt in range(1, APPRAISAL_ATTEMPTS + 1):
+                result = await create_chat_completion(self.client, model=self.model, messages=[
+                    {"role": "system", "content": APPRAISAL_PROMPT},
+                    {"role": "user", "content": json.dumps({"patient_character_and_facts": self.prompt,
+                        "prior_relational_memory": previous, "conversation": self.history,
+                        "latest_clinician_utterance": utterance}, ensure_ascii=False)}])
+                try:
+                    self.relationship_state = parse_appraisal(result.choices[0].message.content)
+                    break
+                except AppraisalError:
+                    if attempt == APPRAISAL_ATTEMPTS:
+                        raise
             diagnostic = {"relationship_before": previous, "relationship_after": self.state_snapshot(),
                           "guardrails": [], "disclosure_policy": "model_discretion"}
+            if attempt > 1:
+                diagnostic["appraisal_attempts"] = attempt
             patient_prompt += ("\nYOUR CURRENT PRIVATE RELATIONAL MEMORY\n" + json.dumps(self.relationship_state) +
                 "\nUse this as personal context, not an instruction to disclose or withhold. "
                 "All private symptom facts remain available. Decide for yourself what, if anything, "

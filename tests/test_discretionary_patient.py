@@ -70,3 +70,20 @@ def test_opening_evidence_cannot_come_from_an_event_reply():
     with pytest.raises(ValueError, match='hearing.opening'):
         benchmark.validate_score(score, record, [{'id': 'hearing'}])
 
+
+
+def test_malformed_appraisal_is_redrawn_and_recorded_then_stops_after_three():
+    case = Case.from_json(benchmark.ROOT / 'data/cases/bell_palsy.json')
+    valid = json.dumps({"stance": "guarded", "interpretation": "neutral", "disclosure_considerations": "unsure"})
+    def run(appraisals):
+        client = SimpleNamespace(phase='patient')
+        async def respond(**kwargs):
+            content = appraisals.pop(0) if client.phase == 'appraisal' else "Okay."
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+        client.chat = SimpleNamespace(completions=SimpleNamespace(create=respond))
+        patient = DiscretionaryPatient('virtualsp', case, client, 'test', 'prompt', 'cautious')
+        return asyncio.run(patient.turn('Hello.'))
+    assert run(['{\n * "stance": "x"}', valid])['appraisal_attempts'] == 2
+    assert 'appraisal_attempts' not in run([valid])
+    with pytest.raises(AppraisalError):
+        run(['not JSON'] * 3)

@@ -1,0 +1,2 @@
+{"pair_id": "meningitis_bacterial:factorial:0", "system": "virtualsp_closed_gate", "condition": "trust_high__frustration_high", "reason": "Three invalid extractions; retained as missing, never imputed."}
+{"pair_id": "meningitis_bacterial:factorial:1", "system": "static_prompt", "condition": "trust_high__frustration_low", "reason": "Three invalid extractions; retained as missing, never imputed."}

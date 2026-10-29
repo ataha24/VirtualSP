@@ -1,0 +1,2 @@
+{"pair_id": "friedrich_ataxia:enforcement:0", "system": "quantitative_memory_only", "condition": "high", "failed_file": "failed_facts.jsonl"}
+{"pair_id": "meningitis_bacterial:enforcement:2", "system": "quantitative_memory_only", "condition": "low", "failed_file": "failed_facts.jsonl"}

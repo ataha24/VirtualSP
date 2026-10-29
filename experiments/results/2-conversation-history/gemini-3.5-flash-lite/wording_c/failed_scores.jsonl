@@ -1,0 +1,1 @@
+{"pair_id": "meningitis_bacterial:guarded:wording_c:1", "system": "virtualsp_closed_gate", "condition": "repair", "reason": "Three invalid extractions; invalid outputs retained in invalid_scores.jsonl."}

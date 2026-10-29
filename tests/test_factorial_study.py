@@ -9,9 +9,9 @@ import pytest
 from src.evaluation import factorial_study as study
 from src.evaluation import benchmark_support as bench
 from src.models.case import Case
-from tests.test_benchmark_support import success_response
+from tests.test_benchmark_support import single_repetition, success_response
 
-CONFIG = bench.ROOT/'experiments/trust_frustration_factorial_design.json'
+CONFIG = single_repetition(bench.ROOT/'experiments/trust_frustration_factorial_design.json')
 
 
 def config():
@@ -38,7 +38,7 @@ def test_plan_is_offline_and_sample_size_and_request_budget_match(monkeypatch, t
 @pytest.mark.parametrize('field,value', [('controls', {'target_trust_threshold': .2}),
     ('repetitions', 0), ('checkpoint', {'update_state': True}), ('arms', ['static_prompt'])])
 def test_unmatched_protocols_are_rejected(tmp_path, field, value):
-    c = json.loads(CONFIG.read_text()); c[field] = value
+    c = copy.deepcopy(CONFIG); c[field] = value
     path = tmp_path/'invalid.json'; path.write_text(json.dumps(c))
     with pytest.raises(ValueError):
         study.load_config(path)

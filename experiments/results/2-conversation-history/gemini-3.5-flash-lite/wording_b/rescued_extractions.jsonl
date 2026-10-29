@@ -1,0 +1,2 @@
+{"pair_id": "stroke_mimic:guarded:wording_b:1", "system": "virtualsp_discretionary", "condition": "build", "failed_file": "failed_scores.jsonl"}
+{"pair_id": "tia_vertebrobasilar:guarded:wording_b:1", "system": "virtualsp_discretionary", "condition": "build", "failed_file": "failed_scores.jsonl"}

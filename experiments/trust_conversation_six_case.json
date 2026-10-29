@@ -76,7 +76,7 @@
     "virtualsp_discretionary",
     "virtualsp_closed_gate"
   ],
-  "repetitions": 1,
+  "repetitions": 3,
   "protocol_status": "ready_for_collection",
   "result_status": "pending",
   "cohorts": [
@@ -87,5 +87,33 @@
     }
   ],
   "study": "conversation",
-  "protocol_version": "three-arm-six-case-conversation-v1"
+  "protocol_version": "three-arm-six-case-conversation-v2",
+  "models": {
+    "gemini-3.5-flash-lite": {
+      "provider": "gemini"
+    },
+    "claude-haiku-5-5": {
+      "provider": "anthropic",
+      "note": "Called through the Anthropic SDK at low effort. Claude rejects temperature, so the configured temperature is requested but not sent. Its reasoning counts against max_tokens, so generation phases get a 4,096-token ceiling.",
+      "phase_overrides": {
+        "patient": {
+          "max_tokens": 4096
+        },
+        "appraisal": {
+          "max_tokens": 4096
+        },
+        "classifier": {
+          "max_tokens": 4096
+        }
+      }
+    }
+  },
+  "wordings": {
+    "file": "experiments/wordings.json",
+    "ids": [
+      "a",
+      "b",
+      "c"
+    ]
+  }
 }
