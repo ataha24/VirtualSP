@@ -215,11 +215,12 @@ VirtualSP/
 │   ├── engine/         # DialogueEngine, ResponseGenerator (patient prompt)
 │   ├── classifiers/    # UtteranceClassifier
 │   ├── rag/            # KnowledgeRetriever, CaseBuilder
-│   ├── evaluation/     # Metrics, baselines
+│   ├── evaluation/     # The four validation studies
 │   └── api/            # FastAPI endpoints, session tokens
 ├── web/                # Clinic UI and the How it works page
 ├── data/cases/         # JSON case files
-├── scripts/            # Index building, walkthrough data, RAG demo
+├── experiments/        # Validation study configurations
+├── scripts/            # Study runners, index building, walkthrough data, RAG demo
 ├── tests/              # Unit and integration tests
 ├── docs/               # Setup, deployment, API key guide, API reference
 ├── Dockerfile, fly.toml
@@ -240,9 +241,21 @@ tokens, API integration, and transcript export. CI runs on every push and pull r
 
 ## Evaluation
 
-Compared against a **static LLM SP** (no state tracking) and a **prompt-engineered SP** (behavior
-described in the prompt, no explicit state), on diagnostic accuracy and time to localization,
-information yield per question, trust trajectory, and novice-versus-expert variance.
+Four completed experiments on the same six randomly sampled cases test whether explicit state
+controls disclosure. Experiments 1–3 compare a static prompted LLM, VirtualSP with qualitative
+(LLM-appraised text) state, and VirtualSP with quantitative state. Experiment 4 ablates the
+enforcement layers within the quantitative system.
+
+| Experiment | Varies | Finding |
+|---|---|---|
+| 1. Starting trust | Low / medium / high initial attitude, fixed script | Quantitative disclosed 0/6, 0/6, 6/6; the other arms 6/6 at every level |
+| 2. Conversation history | Neutral / build / break / repair | Quantitative 1/6, 6/6, 0/6, 0/6; the other arms 6/6 everywhere |
+| 3. Trust × frustration | Assigned trust and frustration at one probe | Trust controlled quantitative disclosure (+1.00); frustration barely changed expressed irritation in any arm |
+| 4. Enforcement ablation | Memory only / prompt permissions / runtime enforcement | Memory only leaked 6/6 closed gates; prompt permissions and full enforcement leaked 0/6 |
+
+All scoring is automated, with one repetition and no human evaluation. These results show
+enforceable disclosure control, not clinical realism. Transcripts and scored records are in [experiments/results/](experiments/results/). Methods, full results, and a one-command
+rerun (`scripts/run_validation_studies.py`) are in [docs/validation-studies.md](docs/validation-studies.md).
 
 ---
 

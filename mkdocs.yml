@@ -37,6 +37,10 @@ plugins:
             show_root_heading: true
             show_source: true
 
+# Repository-only documentation, read on GitHub rather than the site.
+exclude_docs: |
+  validation-studies.md
+
 nav:
   - Home: index.md
   - Setup: setup.md
