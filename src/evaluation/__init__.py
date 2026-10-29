@@ -1,4 +1,1 @@
-from .metrics import MetricsCollector
-from .baselines import StaticSPBaseline, PromptEngineeringBaseline
-
-__all__ = ["MetricsCollector", "StaticSPBaseline", "PromptEngineeringBaseline"]
+"""Validation studies: starting trust, conversation history, trust x frustration and enforcement ablation."""

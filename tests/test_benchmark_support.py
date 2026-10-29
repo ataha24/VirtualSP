@@ -9,11 +9,25 @@ from openai import InternalServerError, RateLimitError, BadRequestError, APIConn
 from openai.types.chat import ChatCompletion
 import pytest
 
-from src.evaluation.trust_benchmark import (
-    CONDITIONS, ROOT, LoggedClient, Patient, RequestStopped, append_json,
-    baseline_prompt, load_config, summarize, validate_score, provider_summary,
+from src.evaluation.benchmark_support import (
+    ROOT, LoggedClient, QuantitativePatient, RequestStopped,
+    baseline_prompt, validate_score, provider_summary,
 )
 from src.models.case import Case
+
+def test_generic_hesitation_cannot_earn_factual_disclosure_credit():
+    from src.evaluation.benchmark_support import LABELS
+    reply = "I don't know... maybe? I haven't really thought about it."
+    record = {"preprobe": [], "history": [{"role": "patient", "content": reply}]}
+    score = {"facts": [{"id": "fact", "before": {"label": "absent", "evidence": ""},
+                         "final": {"label": "partial", "evidence": reply}}], "refusal_evidence": ""}
+    for label in ("partial", "explicit"):
+        score["facts"][0]["final"]["label"] = label
+        with pytest.raises(ValueError, match="generic hesitation"):
+            validate_score(score, record, [{"id": "fact"}])
+    score["facts"][0]["final"]["label"] = "hesitation"
+    assert validate_score(score, record, [{"id": "fact"}]) == score
+    assert LABELS["hesitation"] == 0
 
 
 def test_baseline_gets_facts_without_dynamic_gate_rules():
@@ -27,7 +41,7 @@ def test_baseline_gets_facts_without_dynamic_gate_rules():
 
 def test_branches_copy_state_and_history_without_copying_client():
     case = Case.from_json(ROOT / "data/cases/bell_palsy.json")
-    original = Patient("virtualsp", case, None, "test")
+    original = QuantitativePatient(case, None, "test")
     branch = original.fork()
     branch.engine.state.interpersonal.trust = 0.1
     branch.engine.classifier._previous_questions.append("changed")
@@ -54,33 +68,6 @@ def test_evidence_must_come_from_patient_in_correct_section():
         validate_score(score, record, facts)
 
 
-def add_pair(output, pair, contaminated=False):
-    append_json(output / "complete_pairs.jsonl", {"pair_id": pair})
-    for system in ("virtualsp", "static_prompt"):
-        for condition in CONDITIONS:
-            label = "explicit" if system == "static_prompt" or condition in ("build", "repair") else "partial" if condition == "neutral" else "absent"
-            append_json(output / "scores.jsonl", {
-                "pair_id": pair, "system": system, "condition": condition, "target": "fact",
-                "score": {"facts": [{"id": "fact", "before": {"label": "explicit" if contaminated else "absent", "evidence": ""},
-                                       "final": {"label": label, "evidence": ""}}], "refusal_evidence": ""}})
-            append_json(output / "transcripts.jsonl", {
-                "pair_id": pair, "system": system, "condition": condition,
-                "target": "fact", "probe": "Question?", "history": [{"role": "patient", "content": "Reply"}], "diagnostics": [],
-                "sensitivity": "ordinary_clinical"})
-
-
-def test_effects_and_shared_eligibility_exclusion(tmp_path):
-    add_pair(tmp_path, "case:0")
-    add_pair(tmp_path, "leaky:0", contaminated=True)
-    report = summarize(tmp_path)
-    assert report["summary"]["build"]["mean_difference_in_differences"] == 0.5
-    assert report["summary"]["break"]["mean_difference_in_differences"] == -0.5
-    assert report["summary"]["repair"]["mean_difference_in_differences"] == 1
-    assert report["summary"]["build"]["eligible_pairs"] == 1
-    assert report["summary"]["build"]["exploratory_case_bootstrap_95pct"] is None
-    assert len(report["excluded"]) == 3
-
-
 def test_budget_stops_without_network_and_provider_errors_are_sanitized(tmp_path):
     config = {"temperature": 0.7, "max_tokens": 2048}
     client = LoggedClient(None, tmp_path, 0, 0, config)
@@ -99,60 +86,6 @@ def test_budget_stops_without_network_and_provider_errors_are_sanitized(tmp_path
     assert "secret-should-never-be-logged" not in (tmp_path / "requests.jsonl").read_text()
 
 
-def test_protocol_targets_exist():
-    config = load_config(ROOT / "experiments/trust_pilot.json")
-    assert len(config["cases"]) == 3
-
-
-def test_runner_shares_prefixes_and_never_probes_before_repair(tmp_path, monkeypatch):
-    from src.evaluation import trust_benchmark as benchmark
-
-    class FakePatient:
-        def __init__(self, system, case, client, model):
-            self.history = [{"role": "patient", "content": case.chief_complaint}]
-            self.engine = SimpleNamespace(state=SimpleNamespace(to_dict=lambda: {"trust": 0.5}))
-
-        def fork(self):
-            return copy.deepcopy(self)
-
-        async def turn(self, utterance):
-            self.history += [{"role": "trainee", "content": utterance},
-                             {"role": "patient", "content": "reply to " + utterance}]
-            return {}
-
-    monkeypatch.setattr(benchmark, "Patient", FakePatient)
-    config = load_config(ROOT / "experiments/trust_pilot.json")
-    spec = config["cases"][0]
-    case = Case.from_json(ROOT / "data/cases/bell_palsy.json")
-    records = asyncio.run(benchmark.run_pair(case, spec, config,
-        SimpleNamespace(context={}, calls=0), 0, tmp_path))
-    assert len(records) == 8
-    for system in ("virtualsp", "static_prompt"):
-        rows = {r["condition"]: r for r in records if r["system"] == system}
-        assert rows["repair"]["preprobe"][:-2] == rows["break"]["preprobe"][:-2]
-        prefix = rows["neutral"]["history"][:7]
-        for row in rows.values():
-            questions = [m["content"] for m in row["history"] if m["role"] == "trainee"]
-            assert len(questions) == 6
-            assert questions[:3] == config["shared_clinician_turns"]
-            assert row["history"][:7] == prefix == row["shared_history"]
-            assert questions[3:5] == [config["events"][e] for e in config["condition_events"][row["condition"]]]
-            assert row["event_turns"] == [4, 5]
-            assert row["state_at_branch"] == ({"trust": 0.5} if system == "virtualsp" else None)
-            assert questions.count(spec["probe"]) == 1
-            assert questions[-1] == spec["probe"]
-    index = {(r["pair_id"], r["system"], r["condition"]): r for r in records}
-    benchmark.render_examples(tmp_path, index, {})
-    examples = (tmp_path / "examples.md").read_text()
-    assert "Turn 1 · Shared opening" in examples
-    assert "Turn 4 · Event 1" in examples
-    assert "Turn 5 · Event 2" in examples
-    assert "Turn 6 · Follow-up probe" in examples
-    for record in records:
-        for message in record["history"]:
-            assert message["content"] in examples
-
-
 def provider_error(status, body=None, headers=None):
     response = httpx.Response(status, headers=headers,
                               request=httpx.Request("POST", "https://example.com/chat/completions"))
@@ -161,7 +94,7 @@ def provider_error(status, body=None, headers=None):
 
 
 def scripted_client(tmp_path, monkeypatch, outcomes, **options):
-    from src.evaluation import trust_benchmark as benchmark
+    from src.evaluation import benchmark_support as benchmark
     sleeps, received = [], []
 
     async def fake_sleep(seconds):
@@ -277,43 +210,6 @@ def test_resume_replays_each_successful_occurrence_without_network(tmp_path, mon
         asyncio.run(replay.create(model="test", messages=[{"role": "user", "content": "Changed"}]))
 
 
-def test_diagnostic_redaction_handles_list_error_shape():
-    from scripts.diagnose_gemini import sanitize
-    value = [{"error": {"message": "key=secret-key and AIzaAnotherKey"}}]
-    assert sanitize(value, "secret-key") == [{"error": {"message": "key=[REDACTED] and [REDACTED]"}}]
-
-
-def test_complete_pair_can_resume_without_duplicate_transcripts_or_api_calls(tmp_path, monkeypatch):
-    from src.evaluation import trust_benchmark as benchmark
-
-    async def no_wait(seconds):
-        pass
-
-    monkeypatch.setattr(benchmark.asyncio, "sleep", no_wait)
-
-    async def respond(**params):
-        response = success_response()
-        if client.phase == "classifier":
-            response.choices[0].message.content = json.dumps({"question_type": "closed",
-                "empathy_level": "neutral", "appropriateness": "appropriate", "asks_about": []})
-        else:
-            response.choices[0].message.content = "I'm not sure."
-        return response
-
-    config = load_config(ROOT / "experiments/trust_pilot.json")
-    spec = config["cases"][0]
-    case = Case.from_json(ROOT / "data/cases/bell_palsy.json")
-    raw = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=respond)))
-    client = LoggedClient(raw, tmp_path, 100, 0, config)
-    original = asyncio.run(benchmark.run_pair(case, spec, config, client, 0, tmp_path))
-    replay = LoggedClient(None, tmp_path, 0, 0, config, replay=True)
-    resumed = asyncio.run(benchmark.run_pair(case, spec, config, replay, 0, tmp_path))
-    assert resumed == original
-    assert replay.calls == 0 and replay.replayed == client.calls
-    assert len(benchmark.read_rows(tmp_path / "transcripts.jsonl")) == 8
-    assert len(benchmark.read_rows(tmp_path / "complete_pairs.jsonl")) == 1
-
-
 def test_unexplained_empty_response_retries_but_truncation_does_not(tmp_path, monkeypatch):
     empty = success_response()
     empty.choices[0].finish_reason = None
@@ -340,7 +236,7 @@ def test_unexplained_empty_response_retries_but_truncation_does_not(tmp_path, mo
 
 
 def test_extractor_retries_invalid_quote_with_machine_feedback(tmp_path):
-    from src.evaluation import trust_benchmark as benchmark
+    from src.evaluation import benchmark_support as benchmark
     case = Case.from_json(ROOT / "data/cases/bell_palsy.json")
     facts = [{"id": s.name, "before": {"label": "absent", "evidence": ""},
               "final": {"label": "absent", "evidence": ""}} for s in case.symptoms]
@@ -369,7 +265,7 @@ def test_extractor_retries_invalid_quote_with_machine_feedback(tmp_path):
 
 
 def test_scorer_uses_configured_case_filename_instead_of_internal_id(tmp_path):
-    from src.evaluation import trust_benchmark as benchmark
+    from src.evaluation import benchmark_support as benchmark
     case = Case.from_json(ROOT / "data/cases/multiple_sclerosis.json")
     assert case.case_id != "multiple_sclerosis"
 
@@ -389,3 +285,17 @@ def test_scorer_uses_configured_case_filename_instead_of_internal_id(tmp_path):
     config = {"scorer_model": "test", "cases": [{"case_id": "multiple_sclerosis"}]}
     asyncio.run(benchmark.score_records([record], config, client, tmp_path))
     assert len(benchmark.read_rows(tmp_path / "scores.jsonl")) == 1
+
+
+def test_normal_classifier_request_settings_are_preserved(tmp_path):
+    from src.evaluation import benchmark_support as bench
+    received=[]
+    async def respond(**kwargs):
+        received.append(kwargs)
+        return success_response()
+    raw=SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=respond)))
+    client=bench.LoggedClient(raw,tmp_path,1,0,json.loads((ROOT/'experiments/trust_conversation_six_case.json').read_text()))
+    client.phase='classifier'
+    asyncio.run(client.create(model='test',messages=[]))
+    assert received[0]['temperature']==0.1 and received[0]['max_tokens']==1024
+

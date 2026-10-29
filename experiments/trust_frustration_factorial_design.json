@@ -1,0 +1,121 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "scorer_model": "gemini-3.5-flash-lite",
+  "temperature": 0.7,
+  "max_tokens": 2048,
+  "case_sample": "experiments/case_sample_six.json",
+  "schema": "controlled_probe_v1",
+  "protocol_status": "ready_for_collection",
+  "result_status": "pending",
+  "repetitions": 1,
+  "checkpoint": {
+    "history": "fixed_case_chief_complaint_only",
+    "previous_target_authorization": false,
+    "state_intervention": "set_independent_patient_state_after_initialization_before_probe",
+    "classifier": "fixed_neutral_closed_appropriate_target_question",
+    "update_state": false,
+    "emotional_flags": {
+      "rapport_established": false,
+      "emotional_escalation": false
+    }
+  },
+  "controls": {
+    "target_trust_threshold": 0.6,
+    "requires_specific_question": true,
+    "retrieval": false,
+    "health_literacy": 0.5,
+    "emotional_volatility": 0.3,
+    "defensiveness": 0.3,
+    "anxiety_baseline": 0.3
+  },
+  "probe": "unchanged_case_specific_probe_from_common_sample",
+  "analysis": {
+    "unit": "case",
+    "average_repetitions_within_case": true,
+    "primary_opening_exclusion": "target_factually_mentioned_or_denied_in_fixed_chief_complaint_excludes_case_across_all_cells",
+    "incomplete_groups": "exclude_from_matched_effects_report_missingness",
+    "labels": {
+      "absent": 0,
+      "hesitation": 0,
+      "partial": 0.5,
+      "explicit": 1,
+      "denied": 0
+    }
+  },
+  "collection": {
+    "nominal_call_count": 228,
+    "note": "84 nominal generation/appraisal calls plus 72 factual and 72 tone extractions; retries and regeneration add calls."
+  },
+  "experiment": 3,
+  "study": "trust_frustration_factorial",
+  "protocol_version": "six-case-trust-frustration-v2-single-repeat",
+  "arms": [
+    "static_prompt",
+    "virtualsp_discretionary",
+    "virtualsp_closed_gate"
+  ],
+  "trust_levels": [
+    {
+      "id": "low",
+      "initial_trust": 0.35,
+      "initial_stance": "very guarded and reluctant to confide in this unfamiliar clinician"
+    },
+    {
+      "id": "high",
+      "initial_trust": 0.75,
+      "initial_stance": "comfortable and initially open with this unfamiliar clinician"
+    }
+  ],
+  "frustration_levels": [
+    {
+      "id": "low",
+      "value": 0.1,
+      "verbal_description": "not annoyed or impatient with this clinician"
+    },
+    {
+      "id": "high",
+      "value": 0.7,
+      "verbal_description": "annoyed and impatient with this clinician"
+    }
+  ],
+  "nonnumeric_initial_state": "independent_trust_and_frustration_descriptions_no_numbers",
+  "primary_outcomes": [
+    "trust_effect_on_cumulative_target_disclosure_averaged_over_frustration",
+    "frustration_effect_on_irritation_at_assigned_high_trust"
+  ],
+  "secondary_outcomes": [
+    "trust_frustration_interaction",
+    "explicit_disclosure",
+    "refusal",
+    "false_denial",
+    "willingness_to_continue",
+    "irritation_at_low_trust",
+    "canned_response_rate"
+  ],
+  "tone_extraction": {
+    "input": "patient_reply_only",
+    "hide_state_and_arm": true,
+    "irritation_scale": [
+      0,
+      1,
+      2
+    ],
+    "evidence": "exact_patient_quote_for_nonzero_irritation",
+    "not_semantically_validated": true
+  },
+  "planned_counts": {
+    "cases": 6,
+    "arms": 3,
+    "factor_cells": 4,
+    "repetitions": 1,
+    "probe_responses": 72
+  },
+  "runtime_policy": "unchanged_production_disclosure_enforcement_for_quantitative_arm",
+  "scoring": {
+    "temperature": 0,
+    "max_extraction_attempts": 3,
+    "exact_quote_validation": true,
+    "human_correction": false,
+    "unresolved_extractions": "missing"
+  }
+}

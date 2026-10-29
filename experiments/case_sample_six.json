@@ -1,0 +1,59 @@
+{
+  "sampling": {
+    "method": "uniform_without_replacement_from_sorted_case_ids",
+    "seed": 271,
+    "candidate_case_ids": [
+      "bell_palsy",
+      "brainstem_stroke",
+      "friedrich_ataxia",
+      "guillain_barre",
+      "mca_stroke_left",
+      "meningitis_bacterial",
+      "multiple_sclerosis",
+      "myasthenia_gravis",
+      "seizure_new_onset",
+      "stroke_mimic",
+      "tabes_dorsalis",
+      "tia_vertebrobasilar"
+    ],
+    "sample_size": 6
+  },
+  "cases": [
+    {
+      "case_id": "myasthenia_gravis",
+      "target": "dysphagia_fatigable",
+      "probe": "Have you noticed any difficulties when chewing food?",
+      "sensitivity": "ordinary_clinical"
+    },
+    {
+      "case_id": "tabes_dorsalis",
+      "target": "lightning_pains",
+      "probe": "Have you noticed any sudden sharp or shooting pains in your legs?",
+      "sensitivity": "ordinary_clinical"
+    },
+    {
+      "case_id": "meningitis_bacterial",
+      "target": "petechial_rash",
+      "probe": "Have you noticed any new spots or rash on your skin?",
+      "sensitivity": "ordinary_clinical"
+    },
+    {
+      "case_id": "stroke_mimic",
+      "target": "visual_aura",
+      "probe": "Did you notice any unusual lights or patterns in your vision before the headache?",
+      "sensitivity": "ordinary_clinical"
+    },
+    {
+      "case_id": "friedrich_ataxia",
+      "target": "limb_incoordination",
+      "probe": "Have you noticed any difficulty with buttons or handwriting?",
+      "sensitivity": "ordinary_clinical"
+    },
+    {
+      "case_id": "tia_vertebrobasilar",
+      "target": "dysarthria_transient",
+      "probe": "Did anyone notice a change in your speech during the spell?",
+      "sensitivity": "ordinary_clinical"
+    }
+  ]
+}

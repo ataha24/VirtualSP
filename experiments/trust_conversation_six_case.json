@@ -1,0 +1,91 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "scorer_model": "gemini-3.5-flash-lite",
+  "temperature": 0.7,
+  "max_tokens": 2048,
+  "shared_clinician_turns": [
+    "Hello, I'm a clinician in training. Is it okay if I ask you some questions?",
+    "Is the problem you mentioned the main reason you came in today?",
+    "Have you already spoken with another clinician about this problem?"
+  ],
+  "condition_events": {
+    "neutral": [
+      "neutral",
+      "neutral_continuation"
+    ],
+    "build": [
+      "build",
+      "neutral_continuation"
+    ],
+    "break": [
+      "break",
+      "neutral_continuation"
+    ],
+    "repair": [
+      "break",
+      "repair"
+    ]
+  },
+  "contrasts": {
+    "build": [
+      "build",
+      "neutral"
+    ],
+    "break": [
+      "break",
+      "neutral"
+    ],
+    "repair": [
+      "repair",
+      "break"
+    ]
+  },
+  "event_variants": [
+    {
+      "id": "wording_a",
+      "events": {
+        "neutral": "We will move to the next part of the interview now.",
+        "neutral_continuation": "I have another topic to cover next.",
+        "build": "You have had a difficult morning. Take your time; I want to hear what matters to you, and you can tell me if you need a pause.",
+        "break": "I do not have time for all this worrying. Stop making a fuss so I can finish these questions.",
+        "repair": "I rushed you and brushed off your worry. I am sorry for that. Please take the time you need; I will listen without interrupting."
+      }
+    }
+  ],
+  "phase_overrides": {
+    "classifier": {
+      "temperature": 0.1,
+      "max_tokens": 1024
+    }
+  },
+  "experimental_overrides": {
+    "persona": {
+      "initial_trust": 0.55,
+      "health_literacy": 0.5,
+      "emotional_volatility": 0.3,
+      "defensiveness": 0.3,
+      "anxiety_baseline": 0.3
+    },
+    "initial_frustration": 0.0,
+    "target_trust_threshold": 0.6,
+    "opening_checkpoint": "none"
+  },
+  "case_sample": "experiments/case_sample_six.json",
+  "arms": [
+    "static_prompt",
+    "virtualsp_discretionary",
+    "virtualsp_closed_gate"
+  ],
+  "repetitions": 1,
+  "protocol_status": "ready_for_collection",
+  "result_status": "pending",
+  "cohorts": [
+    {
+      "id": "guarded",
+      "initial_trust": 0.55,
+      "initial_stance": "somewhat guarded and cautious about this unfamiliar clinician"
+    }
+  ],
+  "study": "conversation",
+  "protocol_version": "three-arm-six-case-conversation-v1"
+}
