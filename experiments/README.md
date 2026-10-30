@@ -83,7 +83,7 @@ provenance; it does not modify patient replies.
 The evaluation tests use mocked providers and make no network calls:
 
 ```sh
-venv/bin/python -m pytest tests/test_benchmark_support.py tests/test_discretionary_patient.py tests/test_validation_studies.py tests/test_factorial_study.py tests/test_enforcement_study.py tests/test_study_design.py tests/test_targeted_recovery.py -q
+venv/bin/python -m pytest tests/test_benchmark_support.py tests/test_discretionary_patient.py tests/test_validation_studies.py tests/test_factorial_study.py tests/test_enforcement_study.py -q
 ```
 
 Published records are in [results/](results/). The earlier single-repetition
