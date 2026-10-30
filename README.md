@@ -241,21 +241,25 @@ tokens, API integration, and transcript export. CI runs on every push and pull r
 
 ## Evaluation
 
-Four completed experiments on the same six randomly sampled cases test whether explicit state
-controls disclosure. Experiments 1–3 compare a static prompted LLM, VirtualSP with qualitative
-(LLM-appraised text) state, and VirtualSP with quantitative state. Experiment 4 ablates the
-enforcement layers within the quantitative system.
+Four experiments on six randomly sampled development cases test whether explicit relational
+state makes disclosure respond to starting attitude and communication history. Experiments 1–3
+compare a static prompted LLM, qualitative-state VirtualSP and quantitative-state VirtualSP.
+The comparators receive behavioral cues but decide whether to withhold; the quantitative
+system implements an explicit disclosure policy. Experiment 4 compares its enforcement layers.
+
+Every experiment uses Gemini 3.5 Flash-Lite and Claude Haiku 5.5, three clinician wordings,
+and three repetitions per wording. Scoring is automated, with no human evaluation.
 
 | Experiment | Varies | Finding |
 |---|---|---|
-| 1. Starting trust | Low / medium / high initial attitude, fixed script | Quantitative disclosed 0/6, 0/6, 6/6; the other arms 6/6 at every level |
-| 2. Conversation history | Neutral / build / break / repair | Quantitative 1/6, 6/6, 0/6, 0/6; the other arms 6/6 everywhere |
-| 3. Trust × frustration | Assigned trust and frustration at one probe | Trust controlled quantitative disclosure (+1.00); frustration barely changed expressed irritation in any arm |
-| 4. Enforcement ablation | Memory only / prompt permissions / runtime enforcement | Memory only leaked 6/6 closed gates; prompt permissions and full enforcement leaked 0/6 |
+| 1. Starting attitude | Low / medium / high initial attitude | Quantitative patients disclosed in no low-start and all high-start conversations with both models; medium-start disclosure was 17% with Gemini and 93% with Claude |
+| 2. Communication history | Neutral / supportive / damaging / repair | Quantitative disclosure responded to communication; the supportive effect was +0.83 with Gemini but −0.26 with Claude because of classifier behavior; repair did not restore disclosure |
+| 3. Assigned trust and frustration | Low/high trust crossed with low/high frustration | Trust changed quantitative disclosure by +1.00, versus less than 0.01 in the comparators; frustration had little effect on tone |
+| 4. Enforcement ablation | Memory only / prompt permissions / full enforcement | Closed-gate leakage was 96%/100% with memory only, 0%/41% with prompt permissions (Gemini/Claude), and 0% with full enforcement; every variant answered every open-gate probe |
 
-All scoring is automated, with one repetition and no human evaluation. These results show
-enforceable disclosure control, not clinical realism. Transcripts and scored records are in [experiments/results/](experiments/results/). Methods, full results, and a one-command
-rerun (`scripts/run_validation_studies.py`) are in [docs/validation-studies.md](docs/validation-studies.md).
+These descriptive results show enforceable disclosure control; they do not establish clinical
+realism or educational benefit. See the [study summary](docs/validation-studies.md),
+[transcripts and scores](experiments/results/), and [configurations and run instructions](experiments/README.md).
 
 ---
 
