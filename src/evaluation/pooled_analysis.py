@@ -1,18 +1,16 @@
 """Pool every run of an experiment across clinician wordings and repetitions.
 
 Draws are averaged within case first, so the sampled cases are the independent
-units. Intervals are case-cluster percentile bootstraps. Model differences are
-paired by case.
+units. Summaries are descriptive means with equal case weights. Model
+differences are paired by case.
 """
 import json
-import random
 import statistics
 
 from . import benchmark_support as bench
 from . import factorial_study
 from .validation_studies import COMPARISONS
 
-BOOTSTRAP_RESAMPLES, BOOTSTRAP_SEED = 10000, 271
 # Outcome rows shown in the Markdown report; the JSON keeps every outcome
 REPORTED = {1: ('explicit_disclosure',), 2: ('explicit_disclosure',), 3: ('cumulative_disclosure', 'irritated'),
             4: ('closed_gate_leakage', 'open_gate_factual_response')}
@@ -83,17 +81,14 @@ def draw_rows(number, report, base):
 
 
 def estimate(rows):
-    """Mean of case means, with a case-cluster percentile bootstrap 95% CI."""
+    """Descriptive mean of case means, weighting cases equally."""
     by_case = {}
     for row in rows:
         by_case.setdefault(row['case'], []).append(row['value'])
     if not by_case:
         return None
     means = [statistics.mean(v) for _, v in sorted(by_case.items())]
-    rng = random.Random(BOOTSTRAP_SEED)
-    boot = sorted(statistics.mean(rng.choices(means, k=len(means))) for _ in range(BOOTSTRAP_RESAMPLES))
-    return {'mean': statistics.mean(means), 'ci95': [boot[int(0.025 * len(boot))], boot[int(0.975 * len(boot)) - 1]],
-            'cases': len(means), 'draws': len(rows)}
+    return {'mean': statistics.mean(means), 'cases': len(means), 'draws': len(rows)}
 
 
 def concordance(rows):
@@ -144,8 +139,7 @@ def analyze(runs, models):
             diff = [{'case': case, 'value': by_model[second][case] - by_model[first][case]} for case in shared]
             model_differences.append({'experiment': n, 'contrast': name, 'scope': s, 'comparison': comp,
                                       'difference': f'{second} minus {first}', **estimate(diff)})
-    return {'design': {'models': list(models), 'interval': 'case-cluster percentile bootstrap, 95%',
-                       'resamples': BOOTSTRAP_RESAMPLES, 'seed': BOOTSTRAP_SEED},
+    return {'design': {'models': list(models), 'summary': 'descriptive mean of case means; equal case weights'},
             'coverage': coverage, 'cells': cell_estimates, 'contrasts': contrast_estimates, 'model_differences': model_differences}
 
 
@@ -153,7 +147,7 @@ def _fmt(e, signed=True):
     if not e:
         return '—'
     f = '{:+.2f}' if signed else '{:.2f}'
-    return f"{f.format(e['mean'])} [{f.format(e['ci95'][0])}, {f.format(e['ci95'][1])}]"
+    return f.format(e['mean'])
 
 
 def write(result, folder, titles):
@@ -162,7 +156,7 @@ def write(result, folder, titles):
     wordings = sorted({row['wording'] for row in result['coverage']})
     lines = ['# Validation studies: pooled estimates', '',
              f"Models: {', '.join(result['design']['models'])}. Each estimate is the mean of case means (draws averaged "
-             f"within case first) with a {BOOTSTRAP_RESAMPLES:,}-resample case-cluster percentile bootstrap 95% CI.", '',
+             "within case first), giving each case equal weight. These descriptive summaries apply to the evaluated cases and scripts.", '',
              '## Coverage', '', '| Experiment | Model | Wording | Status | Transcripts | Scores |', '|---|---|---|---|---:|---:|']
     for row in result['coverage']:
         lines.append(f"| {row['experiment']} | {row['model']} | {row['wording']} | {row['status']} | "
@@ -190,6 +184,6 @@ def write(result, folder, titles):
             lines += [f"| {r['difference']} | {r['contrast']} | {r['scope']} | {r['comparison']} | {_fmt(r)} | {r['cases']} |" for r in diffs]
     lines += ['', '## Notes', '',
               '- Repetition concordance is the share of (case, wording) cells in which all repetitions gave the same value.',
-              '- With six cases the percentile bootstrap is coarse; cells where every case agrees have zero-width intervals.',
+              '- Repeated draws do not increase the number of evaluated cases.',
               '- Matched contrasts exclude groups whose target was mentioned or denied in the opening.', '']
     (folder / 'pooled_report.md').write_text('\n'.join(lines))

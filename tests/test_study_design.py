@@ -50,7 +50,22 @@ def test_single_repetition_helper_still_loads():
 def test_pooled_estimate_averages_draws_within_case_first():
     rows = [{'case': 'a', 'value': 1.0}] * 8 + [{'case': 'b', 'value': 0.0}]
     estimate = pooled_analysis.estimate(rows)
-    assert estimate['mean'] == 0.5 and estimate['cases'] == 2 and estimate['draws'] == 9
-    assert estimate['ci95'] == [0.0, 1.0]
+    assert estimate == {'mean': 0.5, 'cases': 2, 'draws': 9}
     rows = [{'case': c, 'value': 1.0} for c in 'abcdef']
-    assert pooled_analysis.estimate(rows)['ci95'] == [1.0, 1.0]
+    assert pooled_analysis.estimate(rows) == {'mean': 1.0, 'cases': 6, 'draws': 6}
+    assert pooled_analysis.estimate([]) is None
+
+
+def test_pooled_report_exports_only_descriptive_estimates(tmp_path):
+    estimate = pooled_analysis.estimate([{'case': 'a', 'value': 1.0}, {'case': 'b', 'value': 0.0}])
+    result = {'design': {'models': ['first', 'second'], 'summary': 'descriptive mean of case means; equal case weights'},
+              'coverage': [{'experiment': 1, 'model': 'first', 'wording': 'a', 'status': 'completed'}],
+              'cells': [{'model': 'first', 'experiment': 1, 'arm': 'static_prompt', 'condition': 'low',
+                         'outcome': 'explicit_disclosure', 'pooled': estimate, 'by_wording': {'a': estimate},
+                         'repetition_concordance': 1.0}], 'contrasts': [], 'model_differences': []}
+    pooled_analysis.write(result, tmp_path, {1: 'starting trust'})
+    assert json.loads((tmp_path / 'pooled_report.json').read_text()) == result
+    report = (tmp_path / 'pooled_report.md').read_text()
+    assert 'equal weight' in report
+    assert '| 0.50 | 0.50 |' in report
+    assert 'bootstrap' not in report and '95%' not in report and 'ci95' not in report
