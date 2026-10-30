@@ -28,10 +28,10 @@ case and then across the six cases with equal case weights.
 | `targeted_recovery.jsonl` | Original and recovered extractions, repaired fields, scorer model and recovery-script hash; only invalid fields changed, with full validation retained |
 | [prompt_templates.md](prompt_templates.md) | The patient, appraisal, classifier and extraction prompt templates, shared by both models |
 
-Run manifests, per-run and pooled reports, and raw provider request logs are not
-included. New runs write all of these to `artifacts/validation/` (git-ignored) by
-default; `scripts/run_validation_studies.py analyze` rebuilds the pooled report from
-the records, and `publish` copies the files above here.
+Run manifests, reports and raw provider request logs are not included. New runs
+write all of these to `artifacts/validation/` (git-ignored) by default, and
+`scripts/run_validation_studies.py publish` copies the files above here. Pooled
+estimates across wordings, repetitions and models can be built with `analyze`.
 
 The earlier single-repetition Gemini runs are in the git history at commit
 `58d9e7a`.
