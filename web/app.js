@@ -1804,6 +1804,7 @@ class NeuroSim {
                                             ${score}
                                         </div>
                                         <p class="source-excerpt">${escapeHtml(source.content)}</p>
+                                        ${sourceUrl ? `<a class="source-full-link" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">View full source ↗</a>` : ''}
                                     </li>
                                 `;
                             }).join('')}
@@ -1833,6 +1834,7 @@ class NeuroSim {
                         .source-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
                         .source-title { font-weight: 600; overflow-wrap: anywhere; }
                         .source-title a { color: #245678; text-underline-offset: 3px; }
+                        .source-full-link { display: inline-block; margin-top: 0.75rem; color: #245678; text-underline-offset: 3px; }
                         .source-score { font-size: 0.75rem; color: #6b7280; white-space: nowrap; }
                         .transcript-source .source-excerpt { margin: 0.5rem 0 0; line-height: 1.6; overflow-wrap: anywhere; }
                         p { margin-bottom: 1em; line-height: 1.6; }
