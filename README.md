@@ -2,10 +2,10 @@
 
 # VirtualSP
 
-**A history-taking simulator in which disclosure depends on communication.**
+**Practice history taking with patients who respond to rapport.**
 
-Each symptom is released only when you ask about it and the patient's trust is high enough.
-Trust changes with how you communicate, by rules you can inspect.
+Build trust and ask targeted questions to uncover the full history. Patients share a symptom only
+when you ask about it and they trust you enough to answer.
 
 [![Run Tests](https://github.com/ataha24/VirtualSP/actions/workflows/test.yml/badge.svg)](https://github.com/ataha24/VirtualSP/actions/workflows/test.yml)
 [![Deploy](https://github.com/ataha24/VirtualSP/actions/workflows/deploy.yml/badge.svg)](https://github.com/ataha24/VirtualSP/actions/workflows/deploy.yml)
@@ -18,7 +18,7 @@ Trust changes with how you communicate, by rules you can inspect.
 
 ---
 
-> *When Patients Remember: Enforcing Interpersonal Consequences in LLM-Based Clinical Simulations*
+> *Explicit State and Interpersonal Consequences in LLM-Based Clinical Simulation*
 
 A language model plays the patient, but **it does not decide what the patient reveals**. An explicit
 state machine does. Every question you ask is classified, moves the patient's trust and frustration
