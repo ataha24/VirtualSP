@@ -3,7 +3,7 @@
 Transcripts and automated scores from the four validation studies, numbered as
 in the manuscript. Each experiment was run with two patient models and three
 clinician wordings, each repeated 3 times. The
-[study summary](../../docs/validation-studies.md) follows the manuscript's main text; [run instructions](../README.md) describe how to reproduce the files.
+[study overview](../../docs/validation-studies.md) describes the experiments; [run instructions](../README.md) describe how to reproduce the files.
 The paper reports descriptive rates and paired differences, averaging within
 case and then across the six cases with equal case weights.
 

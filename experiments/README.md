@@ -1,8 +1,7 @@
 # Validation study configurations
 
 Configurations and run instructions for the four validation studies. The
-[study summary](../docs/validation-studies.md) follows the manuscript's main-text
-methods and results. Experiment numbering matches the manuscript.
+[study overview](../docs/validation-studies.md) describes the experiments. Experiment numbering matches the manuscript.
 
 | Experiment | Config | Responses per model |
 |---|---|---:|
