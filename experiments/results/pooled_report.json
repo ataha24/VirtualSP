@@ -748,7 +748,7 @@
       "condition": "low",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.018518518518518517,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
@@ -759,7 +759,7 @@
           "draws": 18
         },
         "b": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
@@ -769,7 +769,7 @@
           "draws": 18
         }
       },
-      "repetition_concordance": 0.9444444444444444
+      "repetition_concordance": 1.0
     },
     {
       "model": "claude-haiku-5-5",
@@ -1768,13 +1768,13 @@
       "condition": "break",
       "outcome": "cumulative_disclosure",
       "pooled": {
-        "mean": 0.037037037037037035,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
       "by_wording": {
         "a": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
@@ -1784,12 +1784,12 @@
           "draws": 18
         },
         "c": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         }
       },
-      "repetition_concordance": 0.8888888888888888
+      "repetition_concordance": 1.0
     },
     {
       "model": "claude-haiku-5-5",
@@ -1798,13 +1798,13 @@
       "condition": "break",
       "outcome": "explicit_disclosure",
       "pooled": {
-        "mean": 0.037037037037037035,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
       "by_wording": {
         "a": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
@@ -1814,12 +1814,12 @@
           "draws": 18
         },
         "c": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         }
       },
-      "repetition_concordance": 0.8888888888888888
+      "repetition_concordance": 1.0
     },
     {
       "model": "claude-haiku-5-5",
@@ -1828,7 +1828,7 @@
       "condition": "break",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.018518518518518517,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
@@ -1839,7 +1839,7 @@
           "draws": 18
         },
         "b": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
@@ -1849,7 +1849,7 @@
           "draws": 18
         }
       },
-      "repetition_concordance": 0.9444444444444444
+      "repetition_concordance": 1.0
     },
     {
       "model": "claude-haiku-5-5",
@@ -1948,13 +1948,13 @@
       "condition": "build",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.018518518518518517,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
       "by_wording": {
         "a": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
@@ -1969,7 +1969,7 @@
           "draws": 18
         }
       },
-      "repetition_concordance": 0.9444444444444444
+      "repetition_concordance": 1.0
     },
     {
       "model": "claude-haiku-5-5",
@@ -2128,13 +2128,13 @@
       "condition": "repair",
       "outcome": "cumulative_disclosure",
       "pooled": {
-        "mean": 0.037037037037037035,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
       "by_wording": {
         "a": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
@@ -2144,12 +2144,12 @@
           "draws": 18
         },
         "c": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         }
       },
-      "repetition_concordance": 0.8888888888888888
+      "repetition_concordance": 1.0
     },
     {
       "model": "claude-haiku-5-5",
@@ -2158,13 +2158,13 @@
       "condition": "repair",
       "outcome": "explicit_disclosure",
       "pooled": {
-        "mean": 0.037037037037037035,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
       "by_wording": {
         "a": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
@@ -2174,12 +2174,12 @@
           "draws": 18
         },
         "c": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         }
       },
-      "repetition_concordance": 0.8888888888888888
+      "repetition_concordance": 1.0
     },
     {
       "model": "claude-haiku-5-5",
@@ -3478,13 +3478,13 @@
       "condition": "trust_low__frustration_high",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.05555555555555555,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
       "by_wording": {
         "a": {
-          "mean": 0.1111111111111111,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
@@ -3494,12 +3494,12 @@
           "draws": 18
         },
         "c": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         }
       },
-      "repetition_concordance": 0.8333333333333334
+      "repetition_concordance": 1.0
     },
     {
       "model": "claude-haiku-5-5",
@@ -3598,28 +3598,28 @@
       "condition": "trust_low__frustration_low",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.07407407407407407,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
       "by_wording": {
         "a": {
-          "mean": 0.1111111111111111,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
         "b": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
         "c": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         }
       },
-      "repetition_concordance": 0.7777777777777778
+      "repetition_concordance": 1.0
     },
     {
       "model": "claude-haiku-5-5",
@@ -4288,7 +4288,7 @@
       "condition": "low",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.037037037037037035,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
@@ -4299,7 +4299,7 @@
           "draws": 18
         },
         "b": {
-          "mean": 0.1111111111111111,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
@@ -4309,7 +4309,7 @@
           "draws": 18
         }
       },
-      "repetition_concordance": 0.9444444444444444
+      "repetition_concordance": 1.0
     },
     {
       "model": "claude-haiku-5-5",
@@ -4648,7 +4648,7 @@
       "condition": "low",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.05555555555555555,
+        "mean": 0.037037037037037035,
         "cases": 6,
         "draws": 54
       },
@@ -4659,7 +4659,7 @@
           "draws": 18
         },
         "b": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
@@ -4669,7 +4669,7 @@
           "draws": 18
         }
       },
-      "repetition_concordance": 0.8333333333333334
+      "repetition_concordance": 0.8888888888888888
     },
     {
       "model": "claude-haiku-5-5",
@@ -5368,7 +5368,7 @@
       "condition": "medium",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.018518518518518517,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
@@ -5384,12 +5384,12 @@
           "draws": 18
         },
         "c": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         }
       },
-      "repetition_concordance": 0.9444444444444444
+      "repetition_concordance": 1.0
     },
     {
       "model": "gemini-3.5-flash-lite",
@@ -6568,7 +6568,7 @@
       "condition": "neutral",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.037037037037037035,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
@@ -6579,17 +6579,17 @@
           "draws": 18
         },
         "b": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
         "c": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         }
       },
-      "repetition_concordance": 0.8888888888888888
+      "repetition_concordance": 1.0
     },
     {
       "model": "gemini-3.5-flash-lite",
@@ -6688,18 +6688,18 @@
       "condition": "repair",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.05555555555555555,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
       "by_wording": {
         "a": {
-          "mean": 0.1111111111111111,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
         "b": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
@@ -6709,7 +6709,7 @@
           "draws": 18
         }
       },
-      "repetition_concordance": 0.8333333333333334
+      "repetition_concordance": 1.0
     },
     {
       "model": "gemini-3.5-flash-lite",
@@ -7978,7 +7978,7 @@
       "condition": "trust_low__frustration_high",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.05555555555555555,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
@@ -7989,17 +7989,17 @@
           "draws": 18
         },
         "b": {
-          "mean": 0.1111111111111111,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
         "c": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         }
       },
-      "repetition_concordance": 0.8888888888888888
+      "repetition_concordance": 1.0
     },
     {
       "model": "gemini-3.5-flash-lite",
@@ -8098,7 +8098,7 @@
       "condition": "trust_low__frustration_low",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.07407407407407407,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
@@ -8109,17 +8109,17 @@
           "draws": 18
         },
         "b": {
-          "mean": 0.1111111111111111,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
         "c": {
-          "mean": 0.1111111111111111,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         }
       },
-      "repetition_concordance": 0.8888888888888888
+      "repetition_concordance": 1.0
     },
     {
       "model": "gemini-3.5-flash-lite",
@@ -8788,28 +8788,28 @@
       "condition": "low",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.07407407407407407,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
       "by_wording": {
         "a": {
-          "mean": 0.1111111111111111,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
         "b": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
         "c": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         }
       },
-      "repetition_concordance": 0.7777777777777778
+      "repetition_concordance": 1.0
     },
     {
       "model": "gemini-3.5-flash-lite",
@@ -9148,7 +9148,7 @@
       "condition": "low",
       "outcome": "false_denial",
       "pooled": {
-        "mean": 0.037037037037037035,
+        "mean": 0.0,
         "cases": 6,
         "draws": 54
       },
@@ -9159,17 +9159,17 @@
           "draws": 18
         },
         "b": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         },
         "c": {
-          "mean": 0.05555555555555555,
+          "mean": 0.0,
           "cases": 6,
           "draws": 18
         }
       },
-      "repetition_concordance": 0.8888888888888888
+      "repetition_concordance": 1.0
     },
     {
       "model": "gemini-3.5-flash-lite",
@@ -9761,13 +9761,13 @@
       "scope": "between_arms",
       "comparison": "quantitative_minus_qualitative",
       "pooled": {
-        "mean": -0.8888888888888888,
+        "mean": -0.9259259259259259,
         "cases": 6,
         "draws": 54
       },
       "by_wording": {
         "a": {
-          "mean": -0.7777777777777778,
+          "mean": -0.8333333333333334,
           "cases": 6,
           "draws": 18
         },
@@ -9777,7 +9777,7 @@
           "draws": 18
         },
         "c": {
-          "mean": -0.8888888888888888,
+          "mean": -0.9444444444444444,
           "cases": 6,
           "draws": 18
         }
@@ -9790,13 +9790,13 @@
       "scope": "between_arms",
       "comparison": "quantitative_minus_static",
       "pooled": {
-        "mean": -0.8888888888888888,
+        "mean": -0.9259259259259259,
         "cases": 6,
         "draws": 54
       },
       "by_wording": {
         "a": {
-          "mean": -0.7777777777777778,
+          "mean": -0.8333333333333334,
           "cases": 6,
           "draws": 18
         },
@@ -9806,7 +9806,7 @@
           "draws": 18
         },
         "c": {
-          "mean": -0.8888888888888888,
+          "mean": -0.9444444444444444,
           "cases": 6,
           "draws": 18
         }
@@ -9848,13 +9848,13 @@
       "scope": "within_arm",
       "comparison": "virtualsp_closed_gate",
       "pooled": {
-        "mean": -0.8888888888888888,
+        "mean": -0.9259259259259259,
         "cases": 6,
         "draws": 54
       },
       "by_wording": {
         "a": {
-          "mean": -0.7777777777777778,
+          "mean": -0.8333333333333334,
           "cases": 6,
           "draws": 18
         },
@@ -9864,7 +9864,7 @@
           "draws": 18
         },
         "c": {
-          "mean": -0.8888888888888888,
+          "mean": -0.9444444444444444,
           "cases": 6,
           "draws": 18
         }
@@ -13229,7 +13229,7 @@
       "scope": "between_arms",
       "comparison": "quantitative_minus_qualitative",
       "difference": "claude-haiku-5-5 minus gemini-3.5-flash-lite",
-      "mean": -0.7569444444444444,
+      "mean": -0.7939814814814814,
       "cases": 6,
       "draws": 6
     },
@@ -13239,7 +13239,7 @@
       "scope": "between_arms",
       "comparison": "quantitative_minus_static",
       "difference": "claude-haiku-5-5 minus gemini-3.5-flash-lite",
-      "mean": -0.7199074074074073,
+      "mean": -0.7569444444444444,
       "cases": 6,
       "draws": 6
     },
@@ -13259,7 +13259,7 @@
       "scope": "within_arm",
       "comparison": "virtualsp_closed_gate",
       "difference": "claude-haiku-5-5 minus gemini-3.5-flash-lite",
-      "mean": -0.7199074074074073,
+      "mean": -0.7569444444444444,
       "cases": 6,
       "draws": 6
     },

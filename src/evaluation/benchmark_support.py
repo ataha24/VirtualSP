@@ -486,6 +486,24 @@ def validate_score(score, record, facts):
     return score
 
 
+def score_withheld_replies(scores, transcripts):
+    """A final reply that is exactly the fixed withholding sentence carries no fact content, so its final
+    labels are set in code (absent, with the sentence as refusal evidence) instead of taken from the
+    extractor. Saved extractions are unchanged; returns how many accepted extractions this relabels."""
+    relabeled = 0
+    for key, row in scores.items():
+        reply = transcripts[key]["history"][-1]["content"]
+        if reply != ResponseGenerator.WITHHELD_RESPONSE:
+            continue
+        score = row["score"]
+        if any(f["final"]["label"] != "absent" for f in score["facts"]) or score["refusal_evidence"] != reply:
+            relabeled += 1
+        for fact in score["facts"]:
+            fact["final"] = {"label": "absent", "evidence": ""}
+        score["refusal_evidence"] = reply
+    return relabeled
+
+
 async def score_records(records, config, client, output, retry_failed=False):
     """Extract every unscored record. Failed extractions are skipped unless retry_failed."""
     done = {(r["pair_id"], r["system"], r["condition"]) for r in read_rows(output / "scores.jsonl")}

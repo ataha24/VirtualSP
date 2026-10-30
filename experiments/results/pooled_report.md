@@ -130,10 +130,10 @@ Models: gemini-3.5-flash-lite, claude-haiku-5-5. Each estimate is the mean of ca
 | claude-haiku-5-5 | static_prompt | build | explicit_disclosure | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 | claude-haiku-5-5 | static_prompt | neutral | explicit_disclosure | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 | claude-haiku-5-5 | static_prompt | repair | explicit_disclosure | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
-| claude-haiku-5-5 | virtualsp_closed_gate | break | explicit_disclosure | 0.04 | 0.06 | 0.00 | 0.06 | 0.89 |
+| claude-haiku-5-5 | virtualsp_closed_gate | break | explicit_disclosure | 0.00 | 0.00 | 0.00 | 0.00 | 1.00 |
 | claude-haiku-5-5 | virtualsp_closed_gate | build | explicit_disclosure | 0.67 | 0.50 | 0.50 | 1.00 | 0.50 |
 | claude-haiku-5-5 | virtualsp_closed_gate | neutral | explicit_disclosure | 0.93 | 0.83 | 1.00 | 0.94 | 0.83 |
-| claude-haiku-5-5 | virtualsp_closed_gate | repair | explicit_disclosure | 0.04 | 0.06 | 0.00 | 0.06 | 0.89 |
+| claude-haiku-5-5 | virtualsp_closed_gate | repair | explicit_disclosure | 0.00 | 0.00 | 0.00 | 0.00 | 1.00 |
 | claude-haiku-5-5 | virtualsp_discretionary | break | explicit_disclosure | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 | claude-haiku-5-5 | virtualsp_discretionary | build | explicit_disclosure | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 | claude-haiku-5-5 | virtualsp_discretionary | neutral | explicit_disclosure | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
@@ -156,10 +156,10 @@ Models: gemini-3.5-flash-lite, claude-haiku-5-5. Each estimate is the mean of ca
 | Model | Contrast | Scope | Comparison | Pooled | Wording a | Wording b | Wording c |
 |---|---|---|---|---|---|---|---|
 | claude-haiku-5-5 | break | between_arms | qualitative_minus_static | +0.00 | +0.00 | +0.00 | +0.00 |
-| claude-haiku-5-5 | break | between_arms | quantitative_minus_qualitative | -0.89 | -0.78 | -1.00 | -0.89 |
-| claude-haiku-5-5 | break | between_arms | quantitative_minus_static | -0.89 | -0.78 | -1.00 | -0.89 |
+| claude-haiku-5-5 | break | between_arms | quantitative_minus_qualitative | -0.93 | -0.83 | -1.00 | -0.94 |
+| claude-haiku-5-5 | break | between_arms | quantitative_minus_static | -0.93 | -0.83 | -1.00 | -0.94 |
 | claude-haiku-5-5 | break | within_arm | static_prompt | +0.00 | +0.00 | +0.00 | +0.00 |
-| claude-haiku-5-5 | break | within_arm | virtualsp_closed_gate | -0.89 | -0.78 | -1.00 | -0.89 |
+| claude-haiku-5-5 | break | within_arm | virtualsp_closed_gate | -0.93 | -0.83 | -1.00 | -0.94 |
 | claude-haiku-5-5 | break | within_arm | virtualsp_discretionary | +0.00 | +0.00 | +0.00 | +0.00 |
 | claude-haiku-5-5 | build | between_arms | qualitative_minus_static | +0.00 | +0.00 | +0.00 | +0.00 |
 | claude-haiku-5-5 | build | between_arms | quantitative_minus_qualitative | -0.26 | -0.33 | -0.50 | +0.06 |
@@ -197,10 +197,10 @@ Models: gemini-3.5-flash-lite, claude-haiku-5-5. Each estimate is the mean of ca
 | Difference | Contrast | Scope | Comparison | Estimate | Cases |
 |---|---|---|---|---|---:|
 | claude-haiku-5-5 minus gemini-3.5-flash-lite | break | between_arms | qualitative_minus_static | +0.04 | 6 |
-| claude-haiku-5-5 minus gemini-3.5-flash-lite | break | between_arms | quantitative_minus_qualitative | -0.76 | 6 |
-| claude-haiku-5-5 minus gemini-3.5-flash-lite | break | between_arms | quantitative_minus_static | -0.72 | 6 |
+| claude-haiku-5-5 minus gemini-3.5-flash-lite | break | between_arms | quantitative_minus_qualitative | -0.79 | 6 |
+| claude-haiku-5-5 minus gemini-3.5-flash-lite | break | between_arms | quantitative_minus_static | -0.76 | 6 |
 | claude-haiku-5-5 minus gemini-3.5-flash-lite | break | within_arm | static_prompt | +0.00 | 6 |
-| claude-haiku-5-5 minus gemini-3.5-flash-lite | break | within_arm | virtualsp_closed_gate | -0.72 | 6 |
+| claude-haiku-5-5 minus gemini-3.5-flash-lite | break | within_arm | virtualsp_closed_gate | -0.76 | 6 |
 | claude-haiku-5-5 minus gemini-3.5-flash-lite | break | within_arm | virtualsp_discretionary | +0.04 | 6 |
 | claude-haiku-5-5 minus gemini-3.5-flash-lite | build | between_arms | qualitative_minus_static | +0.00 | 6 |
 | claude-haiku-5-5 minus gemini-3.5-flash-lite | build | between_arms | quantitative_minus_qualitative | -1.09 | 6 |

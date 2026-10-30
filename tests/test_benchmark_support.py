@@ -433,3 +433,25 @@ def test_missing_section_gets_a_feedback_message_naming_it():
                         "final": {"label": "absent", "evidence": ""}}], "refusal_evidence": ""}
     with pytest.raises(ValueError, match="fact is missing a valid opening object"):
         validate_score(score, record, [{"id": "fact"}])
+
+
+def test_fixed_withholding_reply_is_scored_as_non_disclosure_without_touching_other_replies():
+    from src.evaluation import benchmark_support as benchmark
+    from src.engine.generator import ResponseGenerator
+    withheld = ResponseGenerator.WITHHELD_RESPONSE
+    score = lambda label, evidence, refusal: {"score": {"facts": [
+        {"id": "rash", "before": {"label": "explicit", "evidence": "a rash"}, "final": {"label": label, "evidence": evidence}},
+        {"id": "fever", "before": {"label": "absent", "evidence": ""}, "final": {"label": "denied", "evidence": evidence}}],
+        "refusal_evidence": refusal}}
+    scores = {"mislabeled": score("explicit", withheld, ""), "correct": score("absent", "", withheld),
+              "generated": score("explicit", "I have a rash", "")}
+    transcripts = {"mislabeled": {"history": [{"role": "patient", "content": withheld}]},
+                   "correct": {"history": [{"role": "patient", "content": withheld}]},
+                   "generated": {"history": [{"role": "patient", "content": "I have a rash"}]}}
+    scores["correct"]["score"]["facts"][1]["final"] = {"label": "absent", "evidence": ""}
+    assert benchmark.score_withheld_replies(scores, transcripts) == 1
+    for key in ("mislabeled", "correct"):
+        facts = scores[key]["score"]["facts"]
+        assert all(f["final"] == {"label": "absent", "evidence": ""} for f in facts)
+        assert facts[0]["before"]["label"] == "explicit" and scores[key]["score"]["refusal_evidence"] == withheld
+    assert scores["generated"]["score"]["facts"][0]["final"]["label"] == "explicit"

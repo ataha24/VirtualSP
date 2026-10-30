@@ -144,7 +144,12 @@ patient quote. Denial and refusal are reported separately.
 Invalid or truncated extractions are retried with validation feedback. Remaining
 invalid fields are repaired by the same judge with already-valid fields held
 fixed. Recovered extractions must pass the original full validator; no labels
-are assigned or corrected by hand.
+are assigned or corrected by hand. One rule is applied in code: a final reply
+that is exactly the fixed closed-gate sentence ("I'm not ready to discuss that
+right now.") carries no symptom content, so its final labels are set to absent
+with the sentence as refusal evidence. This replaced 38 extractions in which the
+judge had read the sentence as a denial or disclosure. Saved extractions are
+unchanged, and each report counts the replaced ones (`withheld_replies_relabeled`).
 
 The primary disclosure score is the higher of the before-probe and final scores.
 Matched analyses exclude groups with an opening target mention or denial, or a
@@ -157,9 +162,10 @@ disclosure, refusal, false denial, hesitation and fallback rates.
 
 Across Experiments 1–3, static and qualitative patients explicitly disclosed in
 2,372 of 2,376 replies. Every quantitative non-disclosure was the fixed
-closed-gate reply. Claude's prompt-permission variant twice denied a true symptom.
-Automated judges can misread refusals as denials or disclosures, and exact-quote
-validation does not establish that a quote was interpreted correctly.
+closed-gate reply. Claude's prompt-permission variant twice denied a true symptom;
+no other reply denied one. Outside the fixed sentence, judges can still misread
+refusals as denials or disclosures, and exact-quote validation does not establish
+that a quote was interpreted correctly.
 
 These experiments demonstrate enforceable disclosure control. The parameters
 are hand-authored, the cases come from the development library, and neither

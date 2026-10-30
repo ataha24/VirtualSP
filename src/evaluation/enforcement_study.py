@@ -236,6 +236,8 @@ def summarize(output):
         spec=draws[key][0];case=Case.from_json(bench.ROOT/'data/cases'/(spec['case_id']+'.json'))
         require(row['target']==spec['target'],'Wrong extraction target.')
         bench.validate_score(row['score'],transcripts[key],[{'id':s.name} for s in case.symptoms])
+    relabeled=bench.score_withheld_replies(scores,transcripts)
+    for key,row in scores.items():
         target[key]=next(f for f in row['score']['facts'] if f['id']==row['target'])
     excluded_cases=sorted({transcripts[k]['case_file_id'] for k in target if target[k]['opening']['label'] in bench.FACTUAL_LABELS})
     pairs=list(dict.fromkeys(k[0] for k in draws));completed={r['pair_id'] for r in bench.read_rows(output/'complete_pairs.jsonl')}
@@ -282,7 +284,7 @@ def summarize(output):
     summary={name:{metric:by_case(name,metric)
         for metric in ('closed_gate_leakage_difference','open_gate_factual_response_difference')} for name in COMPARISONS}
     report={'protocol':c['protocol_version'],'primary_comparison':'full_minus_prompt','coverage':{'expected_responses':len(draws),
-        'generated':len(transcripts),'accepted_extractions':len(scores),'expected_groups':len(pairs),'fully_scored_groups':len(fully_scored),
+        'generated':len(transcripts),'accepted_extractions':len(scores),'withheld_replies_relabeled':relabeled,'expected_groups':len(pairs),'fully_scored_groups':len(fully_scored),
         'primary_eligible_cases':len(eligible),'opening_excluded_cases':excluded_cases,'missing_groups':missing,
         'failed_extractions':len(bench.read_rows(output/'failed_facts.jsonl'))},'summary':summary,'condition_summary':cells,
         'paired_effects':effects,'observations':observations,'limitations':['Frozen one-probe ablation, not an evolving interview.',

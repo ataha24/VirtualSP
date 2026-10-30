@@ -302,6 +302,7 @@ def summarize(output):
         bench.validate_score(row['score'], transcripts[key], [{'id': s.name} for s in case.symptoms])
     for key, row in tones.items():
         validate_tone(row['score'], transcripts[key]['history'][-1]['content'])
+    relabeled = bench.score_withheld_replies(facts, transcripts)
     target = lambda key: next(f for f in facts[key]['score']['facts'] if f['id'] == facts[key]['target'])
     excluded_cases = sorted({transcripts[k]['case_file_id'] for k in facts if target(k)['opening']['label'] in bench.FACTUAL_LABELS})
     completed = {r['pair_id'] for r in bench.read_rows(output/'complete_pairs.jsonl')}
@@ -364,7 +365,7 @@ def summarize(output):
                 for name in ('cumulative_disclosure', 'explicit', 'refusal', 'false_denial', 'irritation', 'canned_response', 'fallback')}
             cells.append({'arm': arm, 'condition': condition, 'n': len(rows), 'estimates': rates})
     report = {'protocol': c['protocol_version'], 'coverage': {'expected_responses': len(draws), 'generated': len(transcripts),
-        'factual_extractions': len(facts), 'tone_extractions': len(tones), 'expected_groups': len(pairs),
+        'factual_extractions': len(facts), 'withheld_replies_relabeled': relabeled, 'tone_extractions': len(tones), 'expected_groups': len(pairs),
         'completed_generation_groups': len(completed), 'opening_excluded_cases': excluded_cases,
         'missing_groups': missing, 'failed_fact_extractions': len(bench.read_rows(output/'failed_facts.jsonl')),
         'failed_tone_extractions': len(bench.read_rows(output/'failed_tone.jsonl'))},

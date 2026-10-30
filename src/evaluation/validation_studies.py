@@ -222,6 +222,7 @@ def summarize(output):
             len(scores) == len(bench.read_rows(output / 'scores.jsonl')), 'Duplicate artifact records.')
     checks = design_checks(list(transcripts.values()), config)
     require(set(scores) <= set(transcripts), 'Extraction has no matching transcript.')
+    relabeled = bench.score_withheld_replies(scores, transcripts)
     require(all(row['target'] == transcripts[key]['target'] for key, row in scores.items()),
             'Extraction target differs from transcript.')
     bench.write_json(output / 'design_checks.json', checks)
@@ -301,7 +302,7 @@ def summarize(output):
     report = {'protocol': config['protocol_version'], 'study': config['study'], 'coverage': {
         'expected_groups': expected_groups, 'completed_generation_groups': len(completed),
         'expected_conversations': plan(config)['conversations'], 'generated_conversations': len(transcripts),
-        'accepted_extractions': len(scores), 'failed_extractions': len(bench.read_rows(output / 'failed_scores.jsonl')), 'fully_scored_groups': len({r['pair_id'] for r in conditions}),
+        'accepted_extractions': len(scores), 'failed_extractions': len(bench.read_rows(output / 'failed_scores.jsonl')), 'withheld_replies_relabeled': relabeled, 'fully_scored_groups': len({r['pair_id'] for r in conditions}),
         'missing_generation_groups': sorted(expected_pairs - completed),
         'primary_eligible_groups': len({r['pair_id'] for r in effects}),
         'opening_excluded_groups': sum(r['reason'] == 'target mentioned or denied in an opening' for r in excluded)},
