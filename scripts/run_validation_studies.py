@@ -189,9 +189,6 @@ def main():
             for name in PUBLISHED:
                 if (output / name).exists():
                     shutil.copyfile(output / name, target / name)
-        for name in ('pooled_report.md', 'pooled_report.json'):
-            if (args.output_root / 'analysis' / name).exists():
-                shutil.copyfile(args.output_root / 'analysis' / name, RESULTS / name)
         print(f'Published {len(runs)} runs to {RESULTS.relative_to(ROOT)}')
         return
 

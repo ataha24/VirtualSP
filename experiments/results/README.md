@@ -26,12 +26,12 @@ case and then across the six cases with equal case weights.
 | `failed_scores.jsonl`, `failed_facts.jsonl`, `failed_tone.jsonl` | Records of unresolved invalid extractions, when present; these are not imputed |
 | `rescued_extractions.jsonl` | Extractions accepted after an initial failure, including targeted field recovery |
 | `targeted_recovery.jsonl` | Original and recovered extractions, repaired fields, scorer model and recovery-script hash; only invalid fields changed, with full validation retained |
-| [pooled_report.md](pooled_report.md) | Descriptive case-averaged estimates by condition, contrast, wording and model, including repetition concordance (`pooled_report.json` holds the machine-readable results) |
 | [prompt_templates.md](prompt_templates.md) | The patient, appraisal, classifier and extraction prompt templates, shared by both models |
 
-Run manifests, reports and raw provider request logs are not included. New runs
-write all of these to `artifacts/validation/` (git-ignored) by default, and
-`scripts/run_validation_studies.py publish` copies the files above here.
+Run manifests, per-run and pooled reports, and raw provider request logs are not
+included. New runs write all of these to `artifacts/validation/` (git-ignored) by
+default; `scripts/run_validation_studies.py analyze` rebuilds the pooled report from
+the records, and `publish` copies the files above here.
 
 The earlier single-repetition Gemini runs are in the git history at commit
 `58d9e7a`.

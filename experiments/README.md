@@ -59,8 +59,8 @@ Saved runs are under
 `artifacts/validation/<model>/wording_<id>/<n>-<experiment>/`. Each contains the
 manifest, transcripts, scores, request logs, design checks and per-run reports.
 Pooled reports are under `artifacts/validation/analysis/`. The `publish` command
-copies transcripts, scores, scoring audit records and pooled reports into
-[results/](results/); it does not publish the application.
+copies transcripts, scores and scoring audit records into [results/](results/);
+it does not publish the application.
 
 ## Scoring saved responses
 
