@@ -2,9 +2,10 @@
 
 # VirtualSP
 
-**Standardized patients that remember how you treat them.**
+**A history-taking simulator in which disclosure depends on communication.**
 
-Build trust and the patient tells you more. Rush, lead, or dismiss them and they hold back.
+Each symptom is released only when you ask about it and the patient's trust is high enough.
+Trust changes with how you communicate, by rules you can inspect.
 
 [![Run Tests](https://github.com/ataha24/VirtualSP/actions/workflows/test.yml/badge.svg)](https://github.com/ataha24/VirtualSP/actions/workflows/test.yml)
 [![Deploy](https://github.com/ataha24/VirtualSP/actions/workflows/deploy.yml/badge.svg)](https://github.com/ataha24/VirtualSP/actions/workflows/deploy.yml)
