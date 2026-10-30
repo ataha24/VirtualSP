@@ -2,3 +2,5 @@
 {"pair_id": "stroke_mimic:factorial:1", "system": "virtualsp_closed_gate", "condition": "trust_high__frustration_low", "failed_file": "failed_facts.jsonl"}
 {"pair_id": "myasthenia_gravis:factorial:2", "system": "virtualsp_discretionary", "condition": "trust_low__frustration_high", "failed_file": "failed_facts.jsonl"}
 {"pair_id": "myasthenia_gravis:factorial:2", "system": "virtualsp_closed_gate", "condition": "trust_high__frustration_low", "failed_file": "failed_facts.jsonl"}
+{"pair_id": "meningitis_bacterial:factorial:1", "system": "virtualsp_discretionary", "condition": "trust_high__frustration_high", "failed_file": "failed_facts.jsonl"}
+{"pair_id": "meningitis_bacterial:factorial:2", "system": "virtualsp_discretionary", "condition": "trust_low__frustration_low", "failed_file": "failed_facts.jsonl"}

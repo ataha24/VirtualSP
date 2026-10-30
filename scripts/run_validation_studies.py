@@ -46,7 +46,7 @@ PROVIDER_KEYS = {'gemini': 'GEMINI_API_KEY', 'anthropic': 'ANTHROPIC_API_KEY'}
 RESULTS = ROOT / 'experiments/results'
 # Published per run: responses, accepted extractions, and extractions that failed validation
 PUBLISHED = ('transcripts.jsonl', 'scores.jsonl', 'tone_scores.jsonl', 'failed_scores.jsonl', 'failed_facts.jsonl', 'failed_tone.jsonl',
-             'rescued_extractions.jsonl')
+             'rescued_extractions.jsonl', 'targeted_recovery.jsonl')
 
 
 def run_status(output):

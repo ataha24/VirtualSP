@@ -1,1 +1,2 @@
 {"pair_id": "stroke_mimic:enforcement:0", "system": "quantitative_full_enforcement", "condition": "high", "failed_file": "failed_facts.jsonl"}
+{"pair_id": "myasthenia_gravis:enforcement:0", "system": "quantitative_prompt_permissions", "condition": "high", "failed_file": "failed_facts.jsonl"}
