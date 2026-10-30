@@ -250,16 +250,15 @@ system implements an explicit disclosure policy. Experiment 4 compares its enfor
 Every experiment uses Gemini 3.5 Flash-Lite and Claude Haiku 5.5, three clinician wordings,
 and three repetitions per wording. Scoring is automated, with no human evaluation.
 
-| Experiment | Varies | Finding |
-|---|---|---|
-| 1. Starting attitude | Low / medium / high initial attitude | Quantitative patients disclosed in no low-start and all high-start conversations with both models; medium-start disclosure was 17% with Gemini and 93% with Claude |
-| 2. Communication history | Neutral / supportive / damaging / repair | Quantitative disclosure responded to communication; the supportive effect was +0.83 with Gemini but −0.26 with Claude because of classifier behavior; repair did not restore disclosure |
-| 3. Assigned trust and frustration | Low/high trust crossed with low/high frustration | Trust changed quantitative disclosure by +1.00, versus less than 0.01 in the comparators; frustration had little effect on tone |
-| 4. Enforcement ablation | Memory only / prompt permissions / full enforcement | Closed-gate leakage was 96%/100% with memory only, 0%/41% with prompt permissions (Gemini/Claude), and 0% with full enforcement; every variant answered every open-gate probe |
+| Experiment | Varies |
+|---|---|
+| 1. Starting attitude | Low / medium / high initial attitude |
+| 2. Communication history | Neutral / supportive / damaging / repair |
+| 3. Assigned trust and frustration | Low/high trust crossed with low/high frustration |
+| 4. Enforcement ablation | Memory only / prompt permissions / full enforcement |
 
-These descriptive results show enforceable disclosure control; they do not establish clinical
-realism or educational benefit. See the [study summary](docs/validation-studies.md),
-[transcripts and scores](experiments/results/), and [configurations and run instructions](experiments/README.md).
+See the [study design](docs/validation-studies.md), [transcripts and scores](experiments/results/),
+and [configurations and run instructions](experiments/README.md).
 
 ---
 
