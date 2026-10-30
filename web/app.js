@@ -1266,6 +1266,11 @@ class NeuroSim {
                     this.openLabsImaging();
                 }
             }
+            // A category was requested without naming a test
+            if (data.unspecified_study_request) {
+                const examples = data.unspecified_study_request === 'labs' ? 'a CBC or BMP' : 'an MRI or CT of the head';
+                this.showToast('info', 'Preceptor', `Which ${data.unspecified_study_request} would you like? Name the specific test, such as ${examples}.`, 6000);
+            }
 
             // Update turn count
             this.turnCount = data.turn_number;

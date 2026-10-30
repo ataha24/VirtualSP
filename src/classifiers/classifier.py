@@ -57,6 +57,11 @@ class UtteranceClassification:
     is_imaging_request: bool = False
     requested_imaging_type: Optional[str] = None
 
+    # Case studies the LLM judged this utterance to order; None when it was not asked to judge
+    requested_studies: Optional[List[str]] = None
+    # "labs" or "imaging" when that category was requested without naming a test
+    unspecified_study_request: Optional[str] = None
+
     # Gated symptoms this utterance specifically asks about, in any wording
     asked_about_symptoms: List[str] = field(default_factory=list)
     # True when an LLM produced this classification (and so asked_about_symptoms)
@@ -137,6 +142,8 @@ class UtteranceClassification:
             "reasoning": self.reasoning,
             "is_imaging_request": self.is_imaging_request,
             "requested_imaging_type": self.requested_imaging_type,
+            "requested_studies": self.requested_studies,
+            "unspecified_study_request": self.unspecified_study_request,
             "asked_about_symptoms": self.asked_about_symptoms,
         }
 
@@ -205,6 +212,20 @@ Respond in JSON format:
     "reasoning": "brief explanation"
 }}"""
 
+    # Added to the prompt only when the case has studies, so callers without them get it unchanged
+    STUDY_PROMPT = """- requests_studies: names, exactly as written in the study list below, of tests the trainee orders
+  or asks to see the results of in this utterance, in any wording (e.g. "let's check your sodium"
+  orders a metabolic panel). Mentioning a test without ordering it now ("you may need an MRI later",
+  "my brother had a CT") orders none. A request for labs, bloodwork or imaging that does not say
+  which test orders none of them. Use [] if none apply.
+- unspecified_study_request: "labs" or "imaging" if the trainee asks for that category without
+  naming or describing a specific test in it; otherwise null.
+
+Studies available for this case:
+{study_list}
+
+"""
+
     def __init__(self, llm_client=None, provider: str = "openai", model: str = None):
         self.llm_client = llm_client
         self.provider = provider
@@ -217,6 +238,7 @@ Respond in JSON format:
         patient_last_statement: str = "",
         conversation_context: str = "",
         symptom_topics: Optional[Dict[str, str]] = None,
+        available_studies: Optional[Dict[str, List[str]]] = None,
     ) -> UtteranceClassification:
         """
         Classify a trainee utterance.
@@ -241,6 +263,7 @@ Respond in JSON format:
                 patient_last_statement,
                 conversation_context,
                 symptom_topics or {},
+                available_studies,
             )
         else:
             # Fallback to heuristic classification
@@ -249,6 +272,10 @@ Respond in JSON format:
         classification.repeats_question = is_repeat
         
         # Share test aliases with discovery so every recognized request has a type.
+        if classification.requested_studies is not None:
+            classification.is_imaging_request = bool(classification.requested_studies or
+                                                      classification.unspecified_study_request)
+            return classification
         request_types = study_request_types(trainee_utterance)
         if request_types:
             classification.is_imaging_request = True
@@ -263,6 +290,7 @@ Respond in JSON format:
         patient_last_statement: str,
         conversation_context: str,
         symptom_topics: Dict[str, str],
+        available_studies: Optional[Dict[str, List[str]]] = None,
     ) -> UtteranceClassification:
         """Use LLM for classification with structured output"""
         prompt = self.CLASSIFICATION_PROMPT.format(
@@ -271,6 +299,17 @@ Respond in JSON format:
             trainee_utterance=trainee_utterance,
             symptom_topics="\n".join(f"- {k}: {v}" for k, v in symptom_topics.items()) or "(none)",
         )
+        study_names = [name for names in (available_studies or {}).values() for name in names]
+        if study_names:
+            study_list = "\n".join(f"{category.capitalize()}: {'; '.join(names)}"
+                                   for category, names in available_studies.items() if names)
+            prompt = prompt.replace("Symptoms the patient has not mentioned yet",
+                                    self.STUDY_PROMPT.format(study_list=study_list) +
+                                    "Symptoms the patient has not mentioned yet", 1)
+            prompt = prompt.replace('    "reasoning": "brief explanation"',
+                                    '    "requests_studies": ["study name", ...],\n'
+                                    '    "unspecified_study_request": "labs|imaging|null",\n'
+                                    '    "reasoning": "brief explanation"', 1)
         
         try:
             if self.provider in ["ollama", "huggingface"]:
@@ -314,6 +353,10 @@ Respond in JSON format:
                 confidence=0.85,
                 reasoning=result.get("reasoning", ""),
                 asked_about_symptoms=[s for s in result.get("asks_about") or [] if s in symptom_topics],
+                requested_studies=[n for n in dict.fromkeys(result.get("requests_studies") or []) if n in study_names]
+                if study_names else None,
+                unspecified_study_request=result.get("unspecified_study_request")
+                if study_names and result.get("unspecified_study_request") in ("labs", "imaging") else None,
                 from_llm=True,
             )
         except LLMRateLimitedError:

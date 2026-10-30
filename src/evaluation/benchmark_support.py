@@ -286,6 +286,8 @@ class StrictClassifier(UtteranceClassifier):
         return result
 
     async def classify(self, *args, **kwargs):
+        # Studies are not part of the experiments; keep their classifier prompt unchanged
+        kwargs.pop("available_studies", None)
         self.llm_client.phase = "classifier"
         try:
             result = await super().classify(*args, **kwargs)

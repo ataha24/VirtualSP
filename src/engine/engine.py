@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 from ..models.state import PatientState, Symptom
 from ..models.case import Case
-from ..study_requests import matching_studies
+from ..study_requests import matching_studies, unspecified_request
 from ..classifiers.classifier import UtteranceClassifier, UtteranceClassification
 from .generator import ResponseGenerator
 from ..rag.schemas import RetrievedKnowledge
@@ -41,6 +41,7 @@ class TurnResult:
     guardrail_actions: List[dict] = field(default_factory=list)
     discovered_study: Optional[str] = None  # Name of a lab/imaging study unlocked this turn
     discovered_studies: List[str] = field(default_factory=list)
+    unspecified_study_request: Optional[str] = None  # "labs"/"imaging" asked for without naming a test
     rag_sources: Optional[List[dict]] = None  # RAG chunks used during generation
 
 
@@ -150,6 +151,10 @@ class DialogueEngine:
                 s.name: s.layperson_description
                 for s in self.state.clinical.get_undisclosed_symptoms()
             },
+            available_studies={
+                category: [study["name"] for study in self.case.available_studies.get(category, [])]
+                for category in ("labs", "imaging")
+            },
         )
         
         # Step 2: Update state based on classification
@@ -229,9 +234,14 @@ class DialogueEngine:
         })
         self.state.turn_count += 1
         
-        # Match the utterance against case studies, including multiple requests.
-        # An absent/unknown classifier type must never match an arbitrary study.
-        requested_studies = matching_studies(trainee_utterance, self.case.available_studies)
+        # The LLM classifier judges which case studies were ordered; without it,
+        # match named tests. A generic request names no test and orders nothing.
+        if classification.requested_studies is not None:
+            requested_studies = classification.requested_studies
+            unspecified = classification.unspecified_study_request
+        else:
+            requested_studies = matching_studies(trainee_utterance, self.case.available_studies)
+            unspecified = unspecified_request(trainee_utterance)
         discovered_studies = [name for name in requested_studies
                               if name not in self.state.clinical.discovered_studies]
         for name in discovered_studies:
@@ -248,6 +258,7 @@ class DialogueEngine:
             guardrail_actions=guardrail_actions,
             discovered_study=discovered_studies[0] if discovered_studies else None,
             discovered_studies=discovered_studies,
+            unspecified_study_request=unspecified,
             rag_sources=rag_sources,
         )
 

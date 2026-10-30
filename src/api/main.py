@@ -105,6 +105,7 @@ class TurnResponse(BaseModel):
     debug: Optional[dict] = None
     discovered_studies: List[str] = Field(default_factory=list)
     discovered_study: Optional[str] = None
+    unspecified_study_request: Optional[str] = None
     rag_sources: Optional[List[dict]] = None
 
 
@@ -829,6 +830,7 @@ async def process_turn(
         debug=debug_payload,
         discovered_study=getattr(result, 'discovered_study', None),
         discovered_studies=getattr(result, 'discovered_studies', []),
+        unspecified_study_request=getattr(result, 'unspecified_study_request', None),
         rag_sources=getattr(result, 'rag_sources', None),
     )
 

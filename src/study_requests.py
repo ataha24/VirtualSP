@@ -1,6 +1,7 @@
 """Shared, whole-word study names used by classification and discovery."""
 
 import re
+from typing import Optional
 
 
 # Keep modalities separate: CT must never match CTA, nor MRI match MRA.
@@ -70,11 +71,23 @@ def _regions(text: str) -> set[str]:
             if any(re.search(rf"\b{term}\b", text) for term in terms)}
 
 
-def matching_studies(utterance: str, available_studies: dict) -> list[str]:
-    """Match explicit tests or a whole category, never an empty substring.
+def _specific_categories(specific: set[str]) -> set[str]:
+    return {"imaging" if key in MODALITIES | {"EEG", "EKG"} else "labs" for key in specific}
 
-    Generic words accompanying a named test ("CBC labs", "MRI scan") do not
-    expand the request to every study in that category.
+
+def unspecified_request(utterance: str) -> Optional[str]:
+    """"labs" or "imaging" when that category is requested without naming a test in it."""
+    requested = set(study_request_types(utterance))
+    named = _specific_categories(requested - {"labs", "imaging"})
+    return next((category for category in ("labs", "imaging") if category in requested and category not in named), None)
+
+
+def matching_studies(utterance: str, available_studies: dict) -> list[str]:
+    """Match explicitly named tests, never an empty substring.
+
+    A generic request ("labs", "a scan") matches nothing: the learner must say
+    which test (see unspecified_request). Generic words accompanying a named
+    test ("CBC labs", "MRI scan") are ignored.
     """
     normalized = _normalize(utterance)
     mentions = _study_mentions(normalized)
@@ -91,14 +104,8 @@ def matching_studies(utterance: str, available_studies: dict) -> list[str]:
                    for study in available_studies.get(category, [])]
         for category in ("imaging", "labs")
     }
-    # A named modality suppresses generic "scan"; a named lab suppresses "labs".
-    specific_categories = {
-        "imaging" if key in MODALITIES | {"EEG", "EKG"} else "labs"
-        for key in specific
-    }
     matches = []
     for category, studies in study_types.items():
-        generic = category in requested and category not in specific_categories
         for study, types in studies:
             name = _normalize(study.get("name", ""))
             exact_name = bool(name and not types and re.search(rf"\b{re.escape(name)}\b", normalized))
@@ -106,6 +113,6 @@ def matching_studies(utterance: str, available_studies: dict) -> list[str]:
                 any(not regions or regions <= _regions(name) for regions in scopes[key])
                 for key in specific & types
             )
-            if generic or named_match or exact_name:
+            if named_match or exact_name:
                 matches.append(study["name"])
     return list(dict.fromkeys(matches))

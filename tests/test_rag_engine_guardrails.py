@@ -88,7 +88,7 @@ class DummyClassifier:
     def reset(self):
         return None
 
-    async def classify(self, trainee_utterance, patient_last_statement="", conversation_context="", symptom_topics=None):
+    async def classify(self, trainee_utterance, patient_last_statement="", conversation_context="", symptom_topics=None, available_studies=None):
         return UtteranceClassification(
             question_type=QuestionType.CLOSED,
             empathy_level=EmpathyLevel.NEUTRAL,
@@ -219,7 +219,7 @@ def test_guardrail_ignores_everyday_words_shared_with_undisclosed_symptoms():
 @pytest.mark.asyncio
 async def test_gated_symptom_unlocks_when_classifier_flags_question_in_other_words():
     class TopicClassifier(DummyClassifier):
-        async def classify(self, trainee_utterance, patient_last_statement="", conversation_context="", symptom_topics=None):
+        async def classify(self, trainee_utterance, patient_last_statement="", conversation_context="", symptom_topics=None, available_studies=None):
             assert "hyperacusis" in symptom_topics
             result = await super().classify(trainee_utterance)
             result.asked_about_symptoms = ["hyperacusis"]
@@ -261,7 +261,7 @@ async def test_gated_symptom_unlocks_when_classifier_flags_question_in_other_wor
 @pytest.mark.asyncio
 async def test_empathy_phrase_does_not_unlock_symptom_sharing_its_words():
     class LLMClassifier(DummyClassifier):
-        async def classify(self, trainee_utterance, patient_last_statement="", conversation_context="", symptom_topics=None):
+        async def classify(self, trainee_utterance, patient_last_statement="", conversation_context="", symptom_topics=None, available_studies=None):
             result = await super().classify(trainee_utterance)
             result.from_llm = True  # the LLM saw no symptom question here
             return result
