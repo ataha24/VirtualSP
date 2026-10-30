@@ -10,7 +10,10 @@ STUDY_ALIASES = {
     "CT": ("ct", "computed tomography", "cat scan"),
     "CTA": ("cta", "ct angiography", "ct angiogram"),
     "CBC": ("cbc", "complete blood count"),
-    "BMP": ("bmp", "basic metabolic panel"),
+    # No case has a separate CMP; it contains the BMP, so chemistry requests return the BMP.
+    "BMP": ("bmp", "basic metabolic panel", "cmp", "comprehensive metabolic panel", "metabolic panel",
+            "chem panel", "chemistry panel", "chemistries", "chem", "chems", "gen chem",
+            "general chemistry", "chem 7", "chem7", "chem 14", "chem14", "electrolytes", "lytes"),
     "glucose": ("glucose", "blood sugar"),
     "coagulation": ("coagulation", "coagulation studies", "coags", "pt", "inr", "ptt"),
     "lipid": ("lipid panel", "lipids", "cholesterol"),
@@ -21,7 +24,8 @@ STUDY_ALIASES = {
     "syphilis": ("syphilis", "syphilis serology", "rpr", "vdrl"),
     "EEG": ("eeg", "electroencephalogram"),
     "EKG": ("ekg", "ecg", "electrocardiogram", "electrocardiography"),
-    "labs": ("lab", "labs", "laboratory tests", "blood work", "bloodwork", "blood tests"),
+    "labs": ("lab", "labs", "laboratory tests", "lab tests", "blood work", "bloodwork", "blood test",
+             "blood tests", "bloods"),
     "imaging": ("imaging", "scan", "scans"),
 }
 
@@ -37,7 +41,7 @@ def _study_mentions(normalized: str) -> list[tuple[int, int, str]]:
     matches = []
     for key, aliases in STUDY_ALIASES.items():
         for alias in aliases:
-            plural = "s?" if alias in {"mri", "mra", "ct", "cta", "cbc", "bmp", "eeg", "ekg", "ecg"} else ""
+            plural = "s?" if alias in {"mri", "mra", "ct", "cta", "cbc", "bmp", "cmp", "eeg", "ekg", "ecg"} else ""
             for match in re.finditer(rf"\b{re.escape(alias)}{plural}\b", normalized):
                 matches.append((match.start(), match.end(), key))
     accepted = []
